@@ -618,8 +618,63 @@ export function clusterRows(detections: Detection[]): Detection[][] {
     if (gap > medianHeight * ROW_GAP_FACTOR) rawRows.push([]);
     rawRows[rawRows.length - 1].push(sorted[i]);
   }
-  const rows = rescueRotatedStrays(rawRows);
+  const rows = rescueRotatedStrays(rawRows.flatMap(splitStackedLevels));
   return rows.filter((r) => r.length >= MIN_ROW_DETECTIONS || isAllBonusTiles(r) || isPairOnlyRow(r));
+}
+
+// How many tiles of one cluster have to sit over or under another of its
+// tiles before the cluster is taken for two rows run together - more than
+// a winning tile laid on top of the hand accounts for (itself and the two
+// it rests on).
+const STACKED_LEVELS_MIN_TILES = 4;
+// How far a tile's centre may sit above or below the last tile of a row
+// being traced (in tile heights) and still be the next tile of that row.
+const ROW_TRACE_STEP = 0.5;
+
+// clusterRows splits on height alone, so on a photo tilted a few degrees
+// two rows close together run into one: across fourteen tiles a 4-degree
+// slope climbs a whole tile height, and the top of one row is then level
+// with the bottom of the other. What gives such a cluster away is tiles
+// sitting over one another - one row never has those, beyond a winning
+// tile laid on top. It's taken apart by tracing each row left to right,
+// every tile joining the row whose last tile it's level with, which
+// follows a slope where a fixed height band can't. Anything else comes
+// back as it was.
+function splitStackedLevels(row: Detection[]): Detection[][] {
+  if (row.length < MIN_ROW_DETECTIONS * 2) return [row];
+  const heights = row.map((d) => d.box[3] - d.box[1]).sort((a, b) => a - b);
+  const h = heights[Math.floor(heights.length / 2)];
+  const overlapsInX = (a: Detection, b: Detection) =>
+    Math.min(a.box[2], b.box[2]) - Math.max(a.box[0], b.box[0]) > 0.5 * Math.min(a.box[2] - a.box[0], b.box[2] - b.box[0]);
+  const stacked = row.filter((a) =>
+    row.some((b) => b !== a && overlapsInX(a, b) && Math.abs(detectionCenterY(a) - detectionCenterY(b)) > h * ROW_GAP_FACTOR)
+  );
+  if (stacked.length < STACKED_LEVELS_MIN_TILES) return [row];
+  const centerX = (d: Detection) => (d.box[0] + d.box[2]) / 2;
+  const traces: Detection[][] = [];
+  for (const d of [...row].sort((a, b) => centerX(a) - centerX(b))) {
+    let nearest: Detection[] | null = null;
+    let nearestStep = h * ROW_TRACE_STEP;
+    for (const trace of traces) {
+      const step = Math.abs(detectionCenterY(trace[trace.length - 1]) - detectionCenterY(d));
+      if (step <= nearestStep) {
+        nearest = trace;
+        nearestStep = step;
+      }
+    }
+    if (nearest) nearest.push(d);
+    else traces.push([d]);
+  }
+  const meanY = (r: Detection[]) => r.reduce((sum, d) => sum + detectionCenterY(d), 0) / r.length;
+  const levels = traces.filter((t) => t.length >= MIN_ROW_DETECTIONS);
+  if (levels.length < 2) return [row];
+  // A tile or two left over (one laid on top, say) stays with the row
+  // nearest it, as it would have before.
+  for (const stray of traces.filter((t) => t.length < MIN_ROW_DETECTIONS).flat()) {
+    const y = detectionCenterY(stray);
+    levels.reduce((a, b) => (Math.abs(meanY(b) - y) < Math.abs(meanY(a) - y) ? b : a)).push(stray);
+  }
+  return levels.sort((a, b) => meanY(a) - meanY(b));
 }
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
@@ -668,6 +723,42 @@ function hasBonusTile(row: Detection[]): boolean {
 // anything other than the declared side, however few tiles it has.
 function isAllBonusTiles(row: Detection[]): boolean {
   return row.length > 0 && row.every((d) => !d.tile);
+}
+
+// A row that is some hand's bonus tiles: all bonus tiles, or bonus tiles
+// with a single real tile among them. The model's weak spot is the bonus
+// tiles (竹 has been read as 北), so one real tile in a row of flowers is
+// far likelier a flower misread than a tile of anyone's hand - and taking
+// the row as bonus tiles puts that misread in front of the user, in the
+// Declared box, where dropping the row lost the flowers without a word.
+function isBonusRow(row: Detection[]): boolean {
+  const bonus = row.filter((d) => !d.tile).length;
+  return bonus > 0 && row.length - bonus <= 1 && bonus >= row.length - bonus;
+}
+
+// How far from a hand's row (in tile heights above or below it, and tile
+// widths past either end) a row of bonus tiles can lie and still be that
+// hand's. Flowers are set down by the hand - in front of the rack, a
+// couple of tile heights off at most; a lone flower across the table is
+// another player's.
+const BESIDE_ROW_MAX_TILES = 3;
+
+function isBesideRow(row: Detection[], hand: Detection[]): boolean {
+  const span = (r: Detection[]) => ({
+    x1: Math.min(...r.map((d) => d.box[0])),
+    y1: Math.min(...r.map((d) => d.box[1])),
+    x2: Math.max(...r.map((d) => d.box[2])),
+    y2: Math.max(...r.map((d) => d.box[3])),
+  });
+  const mid = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+  const tileW = mid(hand.map((d) => d.box[2] - d.box[0]));
+  const tileH = mid(hand.map((d) => d.box[3] - d.box[1]));
+  const a = span(row);
+  const b = span(hand);
+  const reach = BESIDE_ROW_MAX_TILES;
+  return (
+    a.y2 >= b.y1 - tileH * reach && a.y1 <= b.y2 + tileH * reach && a.x2 >= b.x1 - tileW * reach && a.x1 <= b.x2 + tileW * reach
+  );
 }
 
 // A row of exactly 2 identical real tiles - the smallest a concealed row
@@ -719,6 +810,40 @@ const ROTATION_OUTLIER_MARGIN = 1.15;
 // somehow more than one candidate qualifies, e.g. a concealed kong's two
 // turned end tiles, only the most extreme is reported - callers that just
 // want a yes/no signal only care whether this returns non-null at all).
+// A box has to be at least this share of the usual box's area to be taken
+// for the 食胡 tile. See findWinningTile.
+const WINNING_TILE_MIN_AREA = 0.75;
+
+// The tile set apart as the 食胡 tile, for whoever applies a scanned hand:
+// findRotatedOutlier's pick, but only among tiles seen whole. A tile half
+// hidden - under a winning tile laid on top of the row, or cut by the edge
+// of the photo - has an odd-shaped box too, and by shape alone it can beat
+// the tile that was really turned. Its box is smaller, though, where a
+// turned tile's is the same size as any other: so the small ones are left
+// out first. (Only here: the row-finding uses of findRotatedOutlier look
+// at tiles further off, which are smaller for that reason alone.) Failing
+// a turned tile, one lying off the row's line is taken instead.
+export function findWinningTile<T extends { box: [number, number, number, number]; tile: Tile | null }>(items: T[]): T | null {
+  if (items.length < 3) return null;
+  const area = (d: T) => (d.box[2] - d.box[0]) * (d.box[3] - d.box[1]);
+  const areas = items.map(area).sort((a, b) => a - b);
+  const usual = areas[Math.floor(areas.length / 2)];
+  const whole = items.filter((d) => area(d) >= usual * WINNING_TILE_MIN_AREA);
+  const turned = findRotatedOutlier(whole);
+  if (turned) return turned;
+  // Not turned, then - but a winning tile is as often laid on top of the
+  // row, or set down just clear of it, the same way up as the rest. The
+  // one real tile sitting off the row's line by half a tile or more is it;
+  // two or more such tiles are something else (a second row caught by the
+  // crop), and say nothing.
+  const centerY = (d: T) => (d.box[1] + d.box[3]) / 2;
+  const mid = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+  const lineY = mid(whole.map(centerY));
+  const tileH = mid(whole.map((d) => d.box[3] - d.box[1]));
+  const offLine = whole.filter((d) => d.tile !== null && Math.abs(centerY(d) - lineY) > tileH * 0.5);
+  return offLine.length === 1 ? offLine[0] : null;
+}
+
 export function findRotatedOutlier<T extends { box: [number, number, number, number]; tile: Tile | null }>(
   items: T[]
 ): T | null {
@@ -1106,9 +1231,15 @@ export function selectHandRows(
   const rows = allRows.filter((row) => !isMessy(row));
   const completeRows = rows.filter(isCompleteHandRow);
   if (completeRows.length === 1) {
-    const bonusRows = rows.filter(isAllBonusTiles);
-    const keep = bonusRows.length === 1 ? [completeRows[0], bonusRows[0]] : [completeRows[0]];
-    return rows.filter((r) => keep.includes(r)); // keeps clusterRows' top-to-bottom order
+    // The hand's bonus tiles: every bonus row lying beside it (see
+    // isBonusRow, isBesideRow), taken together as one declared row - two
+    // flowers set down apart from each other are still its flowers. One
+    // further off is somebody else's.
+    const hand = completeRows[0];
+    const bonus = rows.filter((r) => r !== hand && isBonusRow(r) && isBesideRow(r, hand)).flat();
+    if (bonus.length === 0) return [hand];
+    const meanY = (r: Detection[]) => r.reduce((sum, d) => sum + detectionCenterY(d), 0) / r.length;
+    return meanY(bonus) <= meanY(hand) ? [bonus, hand] : [hand, bonus]; // clusterRows' top-to-bottom order
   }
   if (rows.length <= 2) return rows;
   const plausible = rows.filter(isPlausibleHandRow);
@@ -1176,6 +1307,17 @@ export function splitMixedRow(row: Detection[]): { declared: Detection[]; concea
 // extendDeclaredToGap.
 const DECLARED_GAP_MIN_TILES = 0.15;
 
+// ...and it has to stand out from the row's other gaps by this much: a
+// gap that sets melds apart is one of a kind (or one of two or three),
+// while tiles whose boxes just don't quite meet leave a gap like it at
+// most of the row's joins. One photo - a hand of honour triplets laid
+// edge to edge after three flowers, on a set with thick clear backs - had
+// such gaps all along it; the widest happened to fall after the fourth
+// triplet, and twelve concealed tiles went to the declared side. Measured
+// against the gap three quarters of the way up the row's other gaps, so
+// a second set-apart group doesn't hide the first.
+const DECLARED_GAP_STANDOUT = 2.5;
+
 // A row whose bonus tiles sit at one end can also hold declared melds
 // between them and the concealed hand, set apart from it by a gap: one
 // photo had "1f 345p | 456p 22m 33m 44m 55m 3s 5s" with the 4s laid
@@ -1183,28 +1325,49 @@ const DECLARED_GAP_MIN_TILES = 0.15;
 // widest such gap over to the declared side, but only when they form
 // complete melds - a concealed hand can have gaps of its own between
 // groups, and without the bonus tiles marking which end is declared, or
-// the melds check, a gap alone says nothing. `real` must be the row's real
-// tiles, `bonusOnLeft` which end the bonus tiles sit at. Returns the real
+// the melds check, a gap alone says nothing. And the gap has to be unlike
+// the rest of the row's - see DECLARED_GAP_STANDOUT. `real` must be the
+// row's real tiles, `bonusOnLeft` which end the bonus tiles sit at. Returns the real
 // tiles that move to the declared side (possibly none).
 // Exported for direct unit testing.
 export function extendDeclaredToGap(real: Detection[], bonusOnLeft: boolean): Detection[] {
   if (real.length < 3) return [];
   const centerX = (d: Detection) => (d.box[0] + d.box[2]) / 2;
+  // The winning tile, turned and laid on or above the row, is no part of
+  // the row's left-to-right order: lying over a declared meld it would sit
+  // among that meld's tiles and spoil it. It's left out here, and so stays
+  // on the concealed side.
+  const turned = findRotatedOutlier(real);
   // Ordered starting from the bonus end.
-  const ordered = [...real].sort((a, b) => (bonusOnLeft ? centerX(a) - centerX(b) : centerX(b) - centerX(a)));
+  const ordered = real
+    .filter((d) => d !== turned)
+    .sort((a, b) => (bonusOnLeft ? centerX(a) - centerX(b) : centerX(b) - centerX(a)));
   const widths = real.map((d) => d.box[2] - d.box[0]).sort((a, b) => a - b);
   const minGap = widths[Math.floor(widths.length / 2)] * DECLARED_GAP_MIN_TILES;
-  let best: Detection[] = [];
-  let bestGap = minGap;
-  // Edge of everything so far nearest the concealed side - a running
-  // max/min, since boxes of neighbouring tiles overlap a little.
+  // The gap after each tile but the last, measured from the edge of
+  // everything so far nearest the concealed side - a running max/min,
+  // since boxes of neighbouring tiles overlap a little (a negative gap).
+  const gaps: number[] = [];
   let edge = bonusOnLeft ? -Infinity : Infinity;
-  for (let k = 0; k < ordered.length - 2; k++) {
+  for (let k = 0; k < ordered.length - 1; k++) {
     edge = bonusOnLeft ? Math.max(edge, ordered[k].box[2]) : Math.min(edge, ordered[k].box[0]);
     const next = ordered[k + 1];
-    const gap = bonusOnLeft ? next.box[0] - edge : edge - next.box[2];
+    gaps.push(bonusOnLeft ? next.box[0] - edge : edge - next.box[2]);
+  }
+  // What a join in this row usually looks like, leaving join `k` out.
+  const usualGapWithout = (k: number): number => {
+    const others = gaps
+      .filter((_, i) => i !== k)
+      .map((g) => Math.max(0, g))
+      .sort((a, b) => a - b);
+    return others.length > 0 ? others[Math.floor((others.length - 1) * 0.75)] : 0;
+  };
+  let best: Detection[] = [];
+  let bestGap = minGap;
+  for (let k = 0; k < ordered.length - 2; k++) {
+    const gap = gaps[k];
     const segment = ordered.slice(0, k + 1);
-    if (gap > bestGap && canFormOnlyMelds(realTiles(segment))) {
+    if (gap > bestGap && gap >= usualGapWithout(k) * DECLARED_GAP_STANDOUT && canFormOnlyMelds(realTiles(segment))) {
       bestGap = gap;
       best = segment;
     }
@@ -1221,6 +1384,18 @@ export function extendDeclaredToGap(real: Detection[], bonusOnLeft: boolean): De
 export interface DetectedRegions {
   concealed: RowRegion;
   declared?: RowRegion;
+  // Set when this fit rests on a reading of a gap in the hand's own row
+  // (see extendDeclaredToGap) - a guess: melds on either side of such a gap
+  // usually make a winning hand whichever way they're read, scored
+  // differently, so "it's a winning hand" can't settle it. Whoever shows
+  // these regions should show them before acting on them.
+  //  - "melds-declared": the melds before the gap went to the declared
+  //    side; `plain` is the same row with nothing moved (bonus tiles alone
+  //    declared, or no declared region at all).
+  //  - "melds-apart": melds look set apart, but where two boxes can't take
+  //    them in (at the far end from the bonus tiles, or in the hand's row
+  //    when the bonus tiles have a row of their own), so nothing was moved.
+  guess?: { kind: "melds-declared"; plain: { concealed: RowRegion; declared?: RowRegion } } | { kind: "melds-apart" };
 }
 
 // A structural subset of HTMLImageElement (its two natural dimensions),
@@ -1467,8 +1642,65 @@ function cropToWindow(image: HTMLImageElement, win: ImageWindow): HTMLCanvasElem
 // in - keeping the merged result only if it actually finds more rows.
 // The extra passes only ever run on that fallback path, so a photo the
 // first pass already handles costs nothing more.
-export async function detectRowRegions(image: HTMLImageElement): Promise<DetectedRegions | null> {
-  const { detections } = await detectTiles(letterbox(image));
+// Whether a photo was taken with the phone on its side: the hand runs up
+// the photo instead of across it. A phone held flat over a table often
+// can't tell which way up it is, and stamps the photo with the wrong
+// turn. The tiles say so themselves - lying on their sides they're wider
+// than tall (an upright tile is about three wide to four tall), and each
+// has its neighbours above and below it, not left and right. Both have to
+// hold: one sideways winning tile, or a loose discard pile, is neither.
+// Exported for direct unit testing; `detections` is a whole-photo read.
+export function looksSideways(detections: Detection[]): boolean {
+  if (detections.length < 6) return false;
+  const shapes = detections.map((d) => (d.box[2] - d.box[0]) / (d.box[3] - d.box[1])).sort((a, b) => a - b);
+  if (shapes[Math.floor(shapes.length / 2)] <= 1.1) return false;
+  const overlap = (a1: number, a2: number, b1: number, b2: number) => Math.min(a2, b2) - Math.max(a1, b1);
+  let stacked = 0;
+  let abreast = 0;
+  for (let i = 0; i < detections.length; i++) {
+    for (let j = i + 1; j < detections.length; j++) {
+      const [ax1, ay1, ax2, ay2] = detections[i].box;
+      const [bx1, by1, bx2, by2] = detections[j].box;
+      const w = Math.min(ax2 - ax1, bx2 - bx1);
+      const h = Math.min(ay2 - ay1, by2 - by1);
+      const inX = overlap(ax1, ax2, bx1, bx2);
+      const inY = overlap(ay1, ay2, by1, by2);
+      // Touching neighbours: lined up on one axis, no more than half a
+      // tile apart on the other.
+      if (inX > w * 0.5 && inY > -h * 0.5 && inY < h * 0.5) stacked++;
+      if (inY > h * 0.5 && inX > -w * 0.5 && inX < w * 0.5) abreast++;
+    }
+  }
+  return stacked >= 4 && stacked > abreast * 2;
+}
+
+// A complete hand's row with no bonus tile in it gets one closer look at
+// the strip around it for flowers set down beside the hand - in front of
+// the rack, or behind. The whole-photo read is where bonus tiles get
+// missed (they're the model's weak spot, and small at that size), and
+// nothing else would ever look there: growRowEnds only looks along the
+// row's own line. One more read, and only for such a hand. Returns the
+// bonus tiles found above or below the row (those in line with it are
+// growRowEnds' to find), in the whole photo's frame.
+async function findBonusBeside(image: HTMLImageElement, hand: Detection[]): Promise<Detection[]> {
+  const base = rowToRegion(hand, image);
+  const scale = Math.min(IMG_SIZE / image.naturalWidth, IMG_SIZE / image.naturalHeight);
+  const heights = hand.map((d) => d.box[3] - d.box[1]).sort((a, b) => a - b);
+  const reach = (BESIDE_ROW_MAX_TILES * heights[Math.floor(heights.length / 2)]) / scale / image.naturalHeight;
+  const top = Math.max(0, base.y - reach);
+  const look = { ...base, y: top, h: Math.min(1, base.y + base.h + reach) - top };
+  const { detections } = await detectTiles(letterbox(cropRegion(image, look)));
+  const found = remapDetections(detections, photoCrop(look, image), photoCrop({ x: 0, y: 0, w: 1, h: 1 }, image));
+  const handTop = Math.min(...hand.map((d) => d.box[1]));
+  const handBottom = Math.max(...hand.map((d) => d.box[3]));
+  return found.filter((d) => !d.tile && (detectionCenterY(d) < handTop || detectionCenterY(d) > handBottom));
+}
+
+// `firstRead` is the whole-photo read when the caller already has one (the
+// scan reads the photo first to see which way up it is - see
+// looksSideways), so it isn't made twice.
+export async function detectRowRegions(image: HTMLImageElement, firstRead?: Detection[]): Promise<DetectedRegions | null> {
+  const detections = firstRead ?? (await detectTiles(letterbox(image))).detections;
   const clustered = clusterRows(detections);
   const messy = await confirmMessyRows(image, clustered);
   let rows = selectHandRows(clustered, (row) => messy.has(row));
@@ -1484,6 +1716,15 @@ export async function detectRowRegions(image: HTMLImageElement): Promise<Detecte
     const detailedMessy = await confirmMessyRows(image, detailedClustered);
     const detailedRows = selectHandRows(detailedClustered, (row) => detailedMessy.has(row));
     if (detailedRows.length > rows.length) rows = detailedRows;
+  }
+  // See findBonusBeside.
+  if (rows.length === 1 && isCompleteHandRow(rows[0]) && rows[0].every((d) => d.tile)) {
+    const hand = rows[0];
+    const bonus = await findBonusBeside(image, hand);
+    if (bonus.length > 0) {
+      const meanY = (r: Detection[]) => r.reduce((sum, d) => sum + detectionCenterY(d), 0) / r.length;
+      rows = meanY(bonus) <= meanY(hand) ? [bonus, hand] : [hand, bonus];
+    }
   }
   // Look just past each chosen row's ends for tiles the low-resolution
   // read missed (see growRowEnds), so the box doesn't stop short of them.
@@ -1614,14 +1855,64 @@ export function regionsFromRows(rows: Detection[][], image: ImageSize): Detected
       rowToRegion(declaredRow, image, ROW_PAD_X, DECLARED_ROW_MIN_EDGE_PAD_TILES),
       rowToRegion(concealedRow, image)
     );
-    return { declared, concealed };
+    // Bonus tiles in a row of their own, and melds set apart within the
+    // hand's row: declared melds, most likely, lying where the Declared box
+    // can't reach them - see DetectedRegions.guess.
+    const handTiles = concealedRow.filter((d) => d.tile);
+    const apart =
+      isAllBonusTiles(declaredRow) &&
+      (extendDeclaredToGap(handTiles, true).length > 0 || extendDeclaredToGap(handTiles, false).length > 0);
+    return apart ? { declared, concealed, guess: { kind: "melds-apart" } } : { declared, concealed };
   }
 
   if (rows.length === 1) {
+    const row = rows[0];
+    // Two boxes side by side over the one row: `declaredTiles` at the
+    // `declaredOnLeft` end, the rest of the hand beside them.
+    //
+    // Bonus tiles often sit right up against the hand on the rack, so the
+    // two halves' padded boxes can overlap by a few pixels - meet them
+    // at the midpoint between the tiles' own facing edges instead. But a
+    // gap of half a tile or more between the two groups most likely
+    // hides a tile the read missed there - and a bonus tile, since those
+    // are what the model misses (the hand's own tiles read reliably) -
+    // so then the whole gap goes to the declared half, the boundary sitting
+    // right at the hand's own edge, instead of the midpoint cutting that
+    // missed tile in half and leaving it half-visible to both scans.
+    const sideBySide = (declaredTiles: Detection[], concealedTiles: Detection[], declaredOnLeft: boolean) => {
+      const [leftTiles, rightTiles] = declaredOnLeft ? [declaredTiles, concealedTiles] : [concealedTiles, declaredTiles];
+      const leftTight = rowToRegion(leftTiles, image, 0);
+      const rightTight = rowToRegion(rightTiles, image, 0);
+      const gap = rightTight.x - (leftTight.x + leftTight.w);
+      const scale = Math.min(IMG_SIZE / image.naturalWidth, IMG_SIZE / image.naturalHeight);
+      const widths = row.map((d) => d.box[2] - d.box[0]).sort((a, b) => a - b);
+      const tileW = widths[Math.floor(widths.length / 2)] / scale / image.naturalWidth;
+      const boundary =
+        gap < tileW / 2 ? (leftTight.x + leftTight.w + rightTight.x) / 2 : declaredOnLeft ? rightTight.x : leftTight.x + leftTight.w;
+      // The declared half gets extra room at its outer end (see
+      // BONUS_SPLIT_MIN_EDGE_PAD_TILES); the concealed half doesn't.
+      const outerPad = (half: Detection[]) => (half === declaredTiles ? BONUS_SPLIT_MIN_EDGE_PAD_TILES : 0);
+      const left = rowToRegion(leftTiles, image, SPLIT_PAD_X, outerPad(leftTiles));
+      const right = rowToRegion(rightTiles, image, SPLIT_PAD_X, outerPad(rightTiles));
+      // The left half stops a hair short of the boundary: floating-point
+      // rounding could otherwise leave its right edge a fraction past the
+      // right half's left edge, which counts as an overlap - both for
+      // App.tsx's own overlap check (rejecting the whole fit) and, before
+      // this, for resolveVerticalOverlap (which then sliced the bonus box
+      // into a thin strip under its tiles). Seen on a real photo.
+      const trimmedLeft = { ...left, w: Math.min(left.x + left.w, boundary - SPLIT_GAP) - left.x };
+      const rightX = Math.max(right.x, boundary);
+      const trimmedRight = { ...right, x: rightX, w: right.x + right.w - rightX };
+      const [declaredHalf, concealedHalf] = declaredOnLeft ? [trimmedLeft, trimmedRight] : [trimmedRight, trimmedLeft];
+      // Side by side by construction - never trimmed vertically.
+      return { declared: declaredHalf, concealed: concealedHalf };
+    };
+    const without = (tiles: Detection[], taken: Detection[]) => tiles.filter((d) => !taken.includes(d));
+
     // A fully concealed hand (nothing declared, so no second row ever
     // forms) can still carry its own bonus tiles within that one row -
     // see splitMixedRow.
-    const split = splitMixedRow(rows[0]);
+    const split = splitMixedRow(row);
     if (split) {
       // Only a clean side-by-side split if every bonus tile sits on the same
       // side of every real tile. Bonus tiles at both ends of the row, or in
@@ -1632,54 +1923,35 @@ export function regionsFromRows(rows: Detection[][], image: ImageSize): Detected
       const bonusXs = split.declared.map(centerX);
       const realXs = split.concealed.map(centerX);
       const bonusOnLeft = Math.max(...bonusXs) < Math.min(...realXs);
-      if (!bonusOnLeft && Math.min(...bonusXs) <= Math.max(...realXs)) return { concealed: rowToRegion(rows[0], image) };
+      if (!bonusOnLeft && Math.min(...bonusXs) <= Math.max(...realXs)) return { concealed: rowToRegion(row, image) };
+      const plain = sideBySide(split.declared, split.concealed, bonusOnLeft);
       // Declared melds set apart beside the bonus tiles join them - see
-      // extendDeclaredToGap.
-      const declaredMelds = extendDeclaredToGap(split.concealed, bonusOnLeft);
-      split.declared.push(...declaredMelds);
-      split.concealed = split.concealed.filter((d) => !declaredMelds.includes(d));
-      // Bonus tiles often sit right up against the hand on the rack, so the
-      // two halves' padded boxes can overlap by a few pixels - meet them
-      // at the midpoint between the tiles' own facing edges instead. But a
-      // gap of half a tile or more between the two groups most likely
-      // hides a tile the read missed there - and a bonus tile, since those
-      // are what the model misses (the hand's own tiles read reliably) -
-      // so then the whole gap goes to the bonus half, the boundary sitting
-      // right at the hand's own edge, instead of the midpoint cutting that
-      // missed tile in half and leaving it half-visible to both scans.
-      const [leftTiles, rightTiles] = bonusOnLeft ? [split.declared, split.concealed] : [split.concealed, split.declared];
-      const leftTight = rowToRegion(leftTiles, image, 0);
-      const rightTight = rowToRegion(rightTiles, image, 0);
-      const gap = rightTight.x - (leftTight.x + leftTight.w);
-      const scale = Math.min(IMG_SIZE / image.naturalWidth, IMG_SIZE / image.naturalHeight);
-      const widths = rows[0].map((d) => d.box[2] - d.box[0]).sort((a, b) => a - b);
-      const tileW = widths[Math.floor(widths.length / 2)] / scale / image.naturalWidth;
-      const boundary =
-        gap < tileW / 2 ? (leftTight.x + leftTight.w + rightTight.x) / 2 : bonusOnLeft ? rightTight.x : leftTight.x + leftTight.w;
-      // The bonus half gets extra room at its outer end (see
-      // BONUS_SPLIT_MIN_EDGE_PAD_TILES); the concealed half doesn't.
-      const bonusPad = (half: Detection[]) => (half === split.declared ? BONUS_SPLIT_MIN_EDGE_PAD_TILES : 0);
-      const left = rowToRegion(leftTiles, image, SPLIT_PAD_X, bonusPad(leftTiles));
-      const right = rowToRegion(rightTiles, image, SPLIT_PAD_X, bonusPad(rightTiles));
-      // The left half stops a hair short of the boundary: floating-point
-      // rounding could otherwise leave its right edge a fraction past the
-      // right half's left edge, which counts as an overlap - both for
-      // App.tsx's own overlap check (rejecting the whole fit) and, before
-      // this, for resolveVerticalOverlap (which then sliced the bonus box
-      // into a thin strip under its tiles). Seen on a real photo.
-      const trimmedLeft = { ...left, w: Math.min(left.x + left.w, boundary - SPLIT_GAP) - left.x };
-      const rightX = Math.max(right.x, boundary);
-      const trimmedRight = { ...right, x: rightX, w: right.x + right.w - rightX };
-      const [declaredHalf, concealedHalf] = bonusOnLeft ? [trimmedLeft, trimmedRight] : [trimmedRight, trimmedLeft];
-      // Side by side by construction - never trimmed vertically.
-      return { declared: declaredHalf, concealed: concealedHalf };
+      // extendDeclaredToGap. That's a reading of a gap, so the plain one
+      // goes along with it - see DetectedRegions.guess.
+      const melds = extendDeclaredToGap(split.concealed, bonusOnLeft);
+      if (melds.length > 0) {
+        return {
+          ...sideBySide([...split.declared, ...melds], without(split.concealed, melds), bonusOnLeft),
+          guess: { kind: "melds-declared", plain },
+        };
+      }
+      // Melds set apart at the far end from the bonus tiles can't share a
+      // box with them: nothing moves, but it's said.
+      return extendDeclaredToGap(split.concealed, !bonusOnLeft).length > 0 ? { ...plain, guess: { kind: "melds-apart" } } : plain;
     }
-    // Nothing to split the row by content (no bonus tiles at all) - most
-    // likely a fully concealed hand with nothing declared and no bonus
-    // tiles either. Still worth fitting the sole Concealed region around
-    // it rather than giving up entirely - the caller can always add a
-    // Declared region by hand afterward if this guess turns out wrong.
-    return { concealed: rowToRegion(rows[0], image) };
+    // No bonus tiles to say which end is the declared one - most likely a
+    // fully concealed hand with nothing declared. But melds set apart from
+    // the rest by a gap at either end read the same way here as beside
+    // bonus tiles: declared, with the whole row as one Concealed box as
+    // the other reading. Otherwise the sole Concealed region goes around
+    // the row - the caller can always add a Declared region by hand.
+    const real = row.filter((d) => d.tile);
+    const whole = { concealed: rowToRegion(row, image) };
+    for (const fromLeft of [true, false]) {
+      const melds = extendDeclaredToGap(real, fromLeft);
+      if (melds.length > 0) return { ...sideBySide(melds, without(row, melds), fromLeft), guess: { kind: "melds-declared", plain: whole } };
+    }
+    return whole;
   }
 
   return null;
