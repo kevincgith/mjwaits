@@ -3032,9 +3032,11 @@ img.tile-face {
   gap: 0.6rem;
 }
 
+/* The photo runs the card's full width: a hand is a long strip, and every
+   pixel across is a little more of each tile to check the read against. */
 .scan-review-region {
   width: 100%;
-  max-width: 420px;
+  max-width: 640px;
 }
 
 .scan-review-region-title {
@@ -3061,20 +3063,15 @@ img.tile-face {
   border-radius: var(--radius-sm);
 }
 
-/* Two regions side by side share the row instead of each claiming the full
-   420px - shrinks to fit, wrapping back to stacked on narrow screens. */
-.scan-review-images:has(.scan-review-region:nth-child(2)) .scan-review-region {
-  flex: 1 1 200px;
-  max-width: 300px;
-}
+/* Two regions stack, each the full width: every region carries its own
+   row of tiles under its photo, and that row needs the width. */
 
-/* Boxes are drawn in the same pixel coordinate space as the (letterbox-
-   padding-cropped) review image itself - see DetectionOverlay's viewBox,
-   sized from each region's own imageWidth/imageHeight rather than the
-   model's fixed square input - scaled to overlay the image beneath
-   regardless of its displayed size. The <svg> itself ignores pointer
-   events so taps outside a box fall through to nothing; only the boxes
-   (DetectionBox's own pointer-events: auto) are interactive. */
+/* Boxes are drawn in the same pixel coordinate space as the review image
+   itself - see DetectionOverlay's viewBox, sized from each region's own
+   imageWidth/imageHeight - scaled to overlay the image beneath regardless
+   of its displayed size. The <svg> itself ignores pointer events; the
+   boxes take taps (DetectionBox), and so does the photo around them
+   (.detection-add: a tap there adds a missed tile). */
 .scan-review-boxes {
   position: absolute;
   inset: 0;
@@ -3086,6 +3083,13 @@ img.tile-face {
 .detection-box {
   pointer-events: auto;
   cursor: pointer;
+}
+
+/* The photo outside every box: a tap there boxes a tile the scan missed. */
+.detection-add {
+  pointer-events: auto;
+  fill: transparent;
+  cursor: copy;
 }
 
 .detection-hit {
@@ -3113,30 +3117,88 @@ img.tile-face {
   stroke-dasharray: 6 4;
 }
 
+/* A box with no name yet - a likely miss the review offers, or one being
+   added by hand. */
+.detection-box.unnamed .detection-outline {
+  stroke: var(--warning-accent-1);
+  stroke-dasharray: 2 4;
+  fill: color-mix(in srgb, var(--warning-accent-1) 18%, transparent);
+}
+
 .detection-box.editing .detection-outline {
   stroke: var(--accent);
   stroke-width: 3;
+  stroke-dasharray: none;
 }
 
-.detection-label-bg {
-  fill: var(--detect-green);
+/* The read, as tiles (ScanReadRow): one per box, in the photo's order. */
+.scan-read-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.1rem;
+  margin-top: 0.4rem;
 }
 
-.detection-box.bonus .detection-label-bg {
-  fill: var(--text-subtle);
+.scan-read-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.1rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  /* The mark for "check me" / "being corrected" is a ring drawn inside the
+     button's own box, so no tile moves when one gains or loses it. */
+  box-shadow: inset 0 0 0 2px transparent;
 }
 
-.detection-box.recovered .detection-label-bg {
-  fill: var(--warning-accent-1);
+.scan-read-tile.is-bonus {
+  opacity: 0.75;
 }
 
-.detection-box.editing .detection-label-bg {
-  fill: var(--accent);
+.scan-read-tile.needs-check {
+  background: var(--warning-bg-2);
+  box-shadow: inset 0 0 0 2px var(--warning-accent-1);
 }
 
-.detection-label {
-  font: 13px ui-monospace, SFMono-Regular, Menlo, monospace;
-  fill: var(--on-accent);
+.scan-read-tile.unnamed {
+  background: var(--warning-bg-3);
+  box-shadow: inset 0 0 0 2px var(--warning-border);
+}
+
+.scan-read-tile.editing {
+  background: var(--accent-bg);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* "?" - a box with no name yet - and "+", to add a missed tile: both the
+   size of a tile in the row, so the row keeps one rhythm. */
+.scan-read-unknown,
+.scan-read-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--tile-hand) * 0.72);
+  height: var(--tile-hand);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.scan-read-unknown {
+  color: var(--warning-text);
+}
+
+.scan-read-add {
+  margin-left: 0.2rem;
+  padding: 0;
+  border: 1.5px dashed var(--accent-border-dashed);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
 }
 
 .correction-panel {
@@ -3152,10 +3214,61 @@ img.tile-face {
 .correction-panel-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.6rem;
   font-size: var(--text-sm);
   color: var(--text-strong);
+}
+
+/* The tile in question, cut from the photo (see closeUpStyle) - what the
+   picker's answer is checked against. */
+.correction-close-up {
+  flex: none;
+  border-radius: var(--radius-sm);
+  background-repeat: no-repeat;
+  background-color: var(--surface-sunken);
+  box-shadow: 0 0 0 1px var(--accent-border-light);
+}
+
+.correction-panel-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.correction-read {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.correction-confidence {
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+.correction-panel-close {
+  align-self: flex-start;
+}
+
+/* The tile the rules themselves point to: the one that makes the rest of
+   the scan a winning hand. */
+.correction-completing {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--accent-border-light);
+}
+
+.correction-completing-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent);
 }
 
 .correction-panel-close {
@@ -3209,8 +3322,35 @@ img.tile-face {
   color: var(--text-faint);
 }
 
-.scan-review-hint.recovered {
+/* "Check 2 tiles": opens the first tile the scan wasn't sure of. */
+.scan-review-check {
+  align-self: flex-start;
+  margin: 0.15rem 0;
+  padding: 0.3rem 0.6rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg-2);
+  box-shadow: inset 0 0 0 1px var(--warning-border);
   color: var(--warning-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.scan-review-check-note {
+  font-weight: 400;
+}
+
+.scan-review-status {
+  font-size: var(--text-sm);
+  color: var(--warning-text);
+}
+
+.scan-review-status.ok {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .scan-review-actions {

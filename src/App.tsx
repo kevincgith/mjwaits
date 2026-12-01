@@ -11,6 +11,8 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
@@ -149,6 +151,7 @@ import {
   type RecheckedDetection,
   type ScanProgress,
 } from "./lib/vision";
+import { boxAfterLast, boxAt, findGaps, photoOrder } from "./lib/scanReview";
 import {
   groupDeclaredTiles,
   isEightPairsHand,
@@ -267,7 +270,11 @@ async function loadImageFile(file: File): Promise<HTMLImageElement> {
 // display even after a correction. `recovery` is non-null when the re-check
 // pass (see HandScanner's detectRegions) added this tile or changed its
 // name - drawn dashed in review so the user knows to double-check it, and
-// cleared once they tap and pick a tile for it themselves.
+// cleared once they tap and pick a tile for it themselves. `origin` is set
+// on a box the model never drew: "manual" for one the user added where a
+// tile was missed, "gap" for a tile-sized space in a row that the review
+// offers as a likely miss (see findGaps). Either starts with no tile, so it
+// counts for nothing until it's named; a named gap becomes "manual".
 interface ReviewDetection {
   id: number;
   tile: Tile | null;
@@ -276,6 +283,22 @@ interface ReviewDetection {
   confidence: number;
   box: [number, number, number, number];
   recovery: RecheckedDetection["recovery"];
+  origin?: "manual" | "gap";
+}
+
+// Whether a detection stands for a tile at all - a box nobody has named yet
+// (a fresh manual add, a gap, a class the app doesn't know) doesn't.
+const isNamed = (d: ReviewDetection): boolean => d.tile !== null || d.bonus !== null;
+
+// What leaves the review step - to the caller's checks and to onConfirm:
+// only the boxes that stand for a tile.
+const namedRegions = (regions: { detections: ReviewDetection[] }[]): { detections: ReviewDetection[] }[] =>
+  regions.map((r) => ({ detections: r.detections.filter(isNamed) }));
+
+// The tile a model class name stands for ("9m" - rank then suit letter, see
+// tileClassLabel), or null for a bonus class or one the app doesn't know.
+function classNameTile(className: string): Tile | null {
+  return allTileKinds().find((t) => tileClassLabel(t) === className) ?? null;
 }
 
 // One cropped region's scan review state. `imageUrl` and each detection's
@@ -292,19 +315,17 @@ interface ScanReviewRegion {
   detections: ReviewDetection[];
 }
 
+// The longer side, in pixels, of the photo a review region shows - enough
+// for a tile's close-up to be read, small enough to keep as a data URL.
+const REVIEW_IMAGE_SIDE = 1600;
+
 const sameTile = (a: Tile | null, b: Tile): boolean => a !== null && a.suit === b.suit && a.rank === b.rank;
 const sameBonusTile = (a: BonusTile | null, b: BonusTile): boolean => a !== null && a.kind === b.kind && a.rank === b.rank;
 
 // Formats a tile the same way the model's class names do (rank then suit
-// letter, e.g. "4t", "4b", "1z") so a corrected box's label stays visually
-// consistent with an uncorrected one's raw class name.
+// letter, e.g. "4t", "4b", "1z") - how classNameTile reads one back.
 function tileClassLabel(t: Tile): string {
   return `${t.rank}${t.suit}`;
-}
-// Same idea as tileClassLabel, for the "f"/"s" bonus classes (see
-// classToBonusTile in vision.ts).
-function bonusClassLabel(b: BonusTile): string {
-  return `${b.rank}${b.kind === "flower" ? "f" : "s"}`;
 }
 
 // All 8 bonus tile kinds (4 seasons then 4 flowers, as the table sets
@@ -330,13 +351,15 @@ function rankedCorrectionRows(original: Tile | null): { suit: Suit; tiles: Tile[
 }
 
 // One detected tile's bounding box, rendered as an interactive SVG group in
-// the same pixel coordinate space as the (letterbox-padding-cropped) review
-// image (see the viewBox on DetectionOverlay's <svg>), so it lines up with
-// the image
-// beneath it regardless of how large that image is actually displayed.
-// Tapping it opens the correction picker for that detection. A separate,
-// wider invisible rect beneath the visible outline pads out the tap target
-// for boxes that are small relative to a touchscreen fingertip.
+// the same pixel coordinate space as the review image (see the viewBox on
+// DetectionOverlay's <svg>), so it lines up with the image beneath it
+// regardless of how large that image is actually displayed. Tapping it
+// opens the correction picker for that detection. A separate, wider
+// invisible rect beneath the visible outline pads out the tap target for
+// boxes that are small relative to a touchscreen fingertip. It carries no
+// name of its own: on a phone a tile here is a few millimetres wide, and a
+// label that size hid the face it named - what each box was read as is in
+// the row of tiles under the photo (ScanReadRow), in the same order.
 function DetectionBox({
   detection,
   editing,
@@ -348,50 +371,120 @@ function DetectionBox({
 }) {
   const tap = useTap(onSelect);
   const [x1, y1, x2, y2] = detection.box;
-  const included = detection.tile !== null;
-  const label = detection.tile
-    ? tileClassLabel(detection.tile)
-    : detection.bonus
-      ? bonusClassLabel(detection.bonus)
-      : detection.originalClassName;
-  const labelWidth = label.length * 7.5 + 6;
-  const groupClass = ["detection-box", included ? "included" : "bonus", detection.recovery && "recovered", editing && "editing"]
+  const pad = (x2 - x1) * 0.12;
+  const groupClass = [
+    "detection-box",
+    detection.tile ? "included" : detection.bonus ? "bonus" : "unnamed",
+    detection.recovery && "recovered",
+    editing && "editing",
+  ]
     .filter(Boolean)
     .join(" ");
-  const ariaLabel = detection.recovery
-    ? `Check tile ${label} - ${detection.recovery === "added" ? "found" : "renamed"} on a second look`
-    : `Correct detected tile ${label}`;
   return (
-    <g className={groupClass} role="button" tabIndex={0} aria-label={ariaLabel} {...tap}>
-      <rect className="detection-hit" x={x1 - 6} y={y1 - 6} width={x2 - x1 + 12} height={y2 - y1 + 12} />
+    <g className={groupClass} role="button" tabIndex={0} aria-label={detectionAriaLabel(detection)} {...tap}>
+      <rect className="detection-hit" x={x1 - pad} y={y1 - pad} width={x2 - x1 + pad * 2} height={y2 - y1 + pad * 2} />
       <rect className="detection-outline" x={x1} y={y1} width={x2 - x1} height={y2 - y1} />
-      <rect className="detection-label-bg" x={x1} y={y2 - 16} width={labelWidth} height={16} />
-      <text className="detection-label" x={x1 + 3} y={y2 - 1}>
-        {label}
-      </text>
     </g>
   );
+}
+
+// What a detection is, in words - shared by its box on the photo and its
+// tile in the row beneath.
+function detectionAriaLabel(detection: ReviewDetection): string {
+  const name = detection.tile ? tileLabel(detection.tile) : detection.bonus ? bonusTileLabel(detection.bonus) : null;
+  if (!name) return detection.origin === "gap" ? "A tile may have been missed here - name it" : "Name this tile";
+  if (detection.recovery) return `Check ${name} - ${detection.recovery === "added" ? "found" : "renamed"} on a second look`;
+  return `Correct ${name}`;
 }
 
 function DetectionOverlay({
   detections,
   editingId,
   onSelect,
+  onAddAt,
   imageWidth,
   imageHeight,
 }: {
   detections: ReviewDetection[];
   editingId: number | null;
   onSelect: (id: number) => void;
+  // A tap on the photo outside every box, in the image's own pixels: a tile
+  // the scan missed, to be boxed there.
+  onAddAt: (x: number, y: number) => void;
   imageWidth: number;
   imageHeight: number;
 }) {
+  // A plain click, not useTap: the spot matters here, and useTap's handler
+  // carries no event. The document's stray-click guard lets it through - it
+  // lands where its own touch went down (see lastTouchDown).
+  const addAt = (e: ReactMouseEvent<SVGRectElement>) => {
+    const frame = e.currentTarget.ownerSVGElement?.getBoundingClientRect();
+    if (!frame || frame.width === 0 || frame.height === 0) return;
+    onAddAt(((e.clientX - frame.left) / frame.width) * imageWidth, ((e.clientY - frame.top) / frame.height) * imageHeight);
+  };
   return (
     <svg className="scan-review-boxes" viewBox={`0 0 ${imageWidth} ${imageHeight}`} preserveAspectRatio="none">
+      <rect className="detection-add" x={0} y={0} width={imageWidth} height={imageHeight} onClick={addAt} />
       {detections.map((d) => (
         <DetectionBox key={d.id} detection={d} editing={d.id === editingId} onSelect={() => onSelect(d.id)} />
       ))}
     </svg>
+  );
+}
+
+// One tile of ScanReadRow: what a box on the photo was read as, drawn as
+// the tile itself. A "?" stands for a box with no name yet.
+function ScanReadTile({ detection, editing, onSelect }: { detection: ReviewDetection; editing: boolean; onSelect: () => void }) {
+  const tap = useTap(onSelect);
+  const classes = [
+    "scan-read-tile",
+    detection.recovery && "needs-check",
+    !isNamed(detection) && "unnamed",
+    detection.tile === null && detection.bonus !== null && "is-bonus",
+    editing && "editing",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <button type="button" className={classes} aria-label={detectionAriaLabel(detection)} {...tap}>
+      {detection.tile ? (
+        <TileGlyphSpan tile={detection.tile} large />
+      ) : detection.bonus ? (
+        <BonusGlyphSpan tile={detection.bonus} large />
+      ) : (
+        <span className="scan-read-unknown" aria-hidden="true">
+          ?
+        </span>
+      )}
+    </button>
+  );
+}
+
+// What the scan read, as a row of the app's own tiles in the order they lie
+// on the photo above - checking a scan is then comparing two rows, at a
+// size a thumb can hit. Tapping a tile opens the same correction picker its
+// box does; the + at the end adds a tile the scan missed.
+function ScanReadRow({
+  detections,
+  editingId,
+  onSelect,
+  onAdd,
+}: {
+  detections: ReviewDetection[];
+  editingId: number | null;
+  onSelect: (id: number) => void;
+  onAdd: () => void;
+}) {
+  const ordered = useMemo(() => photoOrder(detections), [detections]);
+  return (
+    <div className="scan-read-row">
+      {ordered.map((d) => (
+        <ScanReadTile key={d.id} detection={d} editing={d.id === editingId} onSelect={() => onSelect(d.id)} />
+      ))}
+      <button type="button" className="scan-read-add" onClick={onAdd} aria-label="Add a tile the scan missed" title="Add a missed tile">
+        +
+      </button>
+    </div>
   );
 }
 
@@ -406,20 +499,52 @@ function DetectionOverlay({
 // "not a tile" pick that leaves a phantom box behind.
 type Correction = { tile: Tile } | { bonus: BonusTile };
 
+// How tall the correction panel's close-up of the tile is drawn, in CSS px.
+const CLOSE_UP_HEIGHT = 96;
+
+// The close-up's style: the region's own review image as a background,
+// scaled and shifted so just this box (and a little of its neighbours, to
+// place it) shows.
+function closeUpStyle(region: ScanReviewRegion, box: ReviewDetection["box"]): CSSProperties {
+  const [x1, y1, x2, y2] = box;
+  const pad = (y2 - y1) * 0.12;
+  const scale = CLOSE_UP_HEIGHT / (y2 - y1 + pad * 2);
+  return {
+    width: Math.round((x2 - x1 + pad * 2) * scale),
+    height: CLOSE_UP_HEIGHT,
+    backgroundImage: `url(${region.imageUrl})`,
+    backgroundSize: `${region.imageWidth * scale}px ${region.imageHeight * scale}px`,
+    backgroundPosition: `${-(x1 - pad) * scale}px ${-(y1 - pad) * scale}px`,
+  };
+}
+
 function CorrectionPanel({
   detection,
+  region,
+  completing,
   onPick,
+  onKeep,
   onRemove,
   onCancel,
 }: {
   detection: ReviewDetection;
+  // The region the detection lies in - its photo is where the close-up
+  // comes from.
+  region: ScanReviewRegion;
+  // The tiles that, put in this box, make the scan a hand that adds up -
+  // empty when it already does, or when nothing would.
+  completing: Tile[];
   onPick: (correction: Correction) => void;
+  // Given for a tile the re-check flagged: the read is right as it stands.
+  onKeep?: () => void;
   onRemove: () => void;
   onCancel: () => void;
 }) {
   const rows = useMemo(() => rankedCorrectionRows(detection.tile), [detection.tile]);
   const hasPromotedRow = detection.tile !== null;
   const bonusPromoted = detection.bonus !== null;
+  const readTile = classNameTile(detection.originalClassName);
+  const readBonus = readTile ? null : classToBonusTile(detection.originalClassName);
   const bonusRow = (
     <div className={`suit-row ${bonusPromoted ? "correction-row-primary" : ""}`}>
       {CORRECTION_BONUS_TILES.map((b) => (
@@ -435,14 +560,41 @@ function CorrectionPanel({
   return (
     <div className="correction-panel">
       <div className="correction-panel-header">
-        <span>
-          Model guessed <strong>{detection.originalClassName}</strong> ({Math.round(detection.confidence * 100)}%) - tap
-          the right tile:
+        <span className="correction-close-up" style={closeUpStyle(region, detection.box)} role="img" aria-label="This tile on the photo" />
+        <span className="correction-panel-text">
+          {readTile || readBonus ? (
+            <>
+              <span className="correction-read">
+                Read as
+                {readTile ? <TileGlyphSpan tile={readTile} /> : <BonusGlyphSpan tile={readBonus!} label />}
+                <span className="correction-confidence">{Math.round(detection.confidence * 100)}%</span>
+              </span>
+              <span>
+                {detection.recovery === "added"
+                  ? "Found on a second look. Tap the right tile:"
+                  : detection.recovery === "reclassified"
+                    ? "Renamed on a second look. Tap the right tile:"
+                    : "Tap the right tile:"}
+              </span>
+            </>
+          ) : (
+            <span>{detection.origin === "gap" ? "A tile may have been missed here. Which one?" : "Which tile is this?"}</span>
+          )}
         </span>
         <button type="button" className="correction-panel-close" onClick={onCancel} aria-label="Cancel correction" data-back-close="over">
           ✕
         </button>
       </div>
+      {completing.length > 0 && (
+        <div className="correction-completing">
+          <span className="correction-completing-label">Makes a winning hand</span>
+          <div className="suit-row">
+            {completing.map((t) => (
+              <TileButton key={tileLabel(t)} tile={t} onClick={() => onPick({ tile: t })} selected={sameTile(detection.tile, t)} />
+            ))}
+          </div>
+        </div>
+      )}
       <div className="tile-picker correction-picker">
         {bonusPromoted && bonusRow}
         {rows.map(({ suit, tiles }, i) => (
@@ -468,8 +620,13 @@ function CorrectionPanel({
         )}
       </div>
       <div className="correction-panel-actions">
+        {onKeep && (
+          <button type="button" className="correction-panel-keep" onClick={onKeep}>
+            It's right
+          </button>
+        )}
         <button type="button" className="correction-panel-remove" onClick={onRemove}>
-          Not a tile - remove box
+          {isNamed(detection) || detection.origin !== "gap" ? "Not a tile - remove box" : "Nothing here"}
         </button>
       </div>
     </div>
@@ -1848,18 +2005,73 @@ const HandScanner = forwardRef<
     [scanPreview]
   );
   const regionIssues = useMemo(
-    () => (scanPreview && regionIssue ? scanPreview.regions.map((r, i) => regionIssue(r.detections, i)) : null),
+    () => (scanPreview && regionIssue ? namedRegions(scanPreview.regions).map((r, i) => regionIssue(r.detections, i)) : null),
     [scanPreview, regionIssue]
   );
   const hasBlockingError = regionIssues?.some((issue) => issue?.blocking) ?? false;
-  const editingDetection = useMemo(() => {
+  // The detection being corrected, and the region it lies in.
+  const editing = useMemo(() => {
     if (editingDetectionId === null || !scanPreview) return null;
     for (const region of scanPreview.regions) {
-      const found = region.detections.find((d) => d.id === editingDetectionId);
-      if (found) return found;
+      const detection = region.detections.find((d) => d.id === editingDetectionId);
+      if (detection) return { detection, region };
     }
     return null;
   }, [editingDetectionId, scanPreview]);
+
+  // The tiles the re-check flagged and nobody has looked at yet, in the
+  // order the review shows them: regions last-to-first (as rendered below),
+  // each as it reads on the photo.
+  const flaggedIn = (preview: { regions: ScanReviewRegion[] }): ReviewDetection[] =>
+    [...preview.regions].reverse().flatMap((r) => photoOrder(r.detections).filter((d) => d.recovery));
+  const flagged = useMemo(() => (scanPreview ? flaggedIn(scanPreview) : []), [scanPreview]);
+
+  // The first space the review marked as a likely missed tile and nobody
+  // has named or dismissed yet - what "A tile may be missing" opens.
+  const likelyMiss = useMemo(
+    () => (scanPreview ? [...scanPreview.regions].reverse().flatMap((r) => photoOrder(r.detections)).find((d) => d.origin === "gap") : undefined),
+    [scanPreview]
+  );
+
+  // "Does the scan add up as it stands?" by the caller's own check (Scoring:
+  // a legal winning hand) - null when the caller has none (the Calculator).
+  // Read through the ref, like the scan itself: the hand around the scan can
+  // change while review is open.
+  const addsUp = useMemo(
+    () => (scanPreview && autoApply ? (autoApplyRef.current?.(namedRegions(scanPreview.regions)) ?? null) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scanPreview, autoApply]
+  );
+
+  // For the box being corrected: every tile that, put there, makes the scan
+  // add up. One misread (or one missed tile) in an otherwise right hand is
+  // the usual case, and the rules then name the tile outright - so it's
+  // offered first. Nothing to offer when the scan adds up already, or when
+  // the caller has no such check.
+  const completingTiles = useMemo(() => {
+    const check = autoApplyRef.current;
+    if (!editing || !scanPreview || !check || addsUp) return [];
+    const withTile = (tile: Tile) =>
+      scanPreview.regions.map((r) => ({
+        detections: r.detections.flatMap((d) => (d.id === editing.detection.id ? [{ ...d, tile, bonus: null }] : isNamed(d) ? [d] : [])),
+      }));
+    return allTileKinds().filter((t) => check(withTile(t)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing, scanPreview, addsUp]);
+
+  // A box added by hand and left without a name is no use to anyone: it's
+  // dropped as soon as the picker moves off it.
+  const withoutUnnamedManual = (preview: { regions: ScanReviewRegion[] }, keepId: number | null) => ({
+    regions: preview.regions.map((region) => ({
+      ...region,
+      detections: region.detections.filter((d) => d.id === keepId || d.origin !== "manual" || isNamed(d)),
+    })),
+  });
+  // Opens the correction picker on a detection (or closes it, with null).
+  const openDetection = (id: number | null) => {
+    setScanPreview((prev) => (prev ? withoutUnnamedManual(prev, id) : prev));
+    setEditingDetectionId(id);
+  };
 
   // Applies `updater` to the single detection with matching id across
   // whichever region it lives in; a null return removes it (used by
@@ -1880,18 +2092,96 @@ const HandScanner = forwardRef<
         : prev
     );
   };
-  const correctDetection = (id: number, correction: Correction) => {
-    updateDetection(id, (d) => ({
+  // Once a flagged tile has been dealt with, the picker moves straight to
+  // the next one still waiting - checking them is then one tap each - and
+  // closes after the last. Anything else just closes it.
+  const afterHandling = (id: number, wasFlagged: boolean) => {
+    const next = wasFlagged ? flagged.find((d) => d.id !== id) : undefined;
+    setEditingDetectionId(next ? next.id : null);
+  };
+  const correctDetection = (detection: ReviewDetection, correction: Correction) => {
+    updateDetection(detection.id, (d) => ({
       ...d,
       tile: "tile" in correction ? correction.tile : null,
       bonus: "bonus" in correction ? correction.bonus : null,
       recovery: null, // the user has now looked at it and picked it themselves
+      origin: d.origin ? "manual" : undefined, // a named gap is a tile the user added
     }));
-    setEditingDetectionId(null);
+    afterHandling(detection.id, detection.recovery !== null);
   };
-  const removeDetection = (id: number) => {
-    updateDetection(id, () => null);
-    setEditingDetectionId(null);
+  // "It's right": a flagged tile kept as it was read.
+  const keepDetection = (detection: ReviewDetection) => {
+    updateDetection(detection.id, (d) => ({ ...d, recovery: null }));
+    afterHandling(detection.id, true);
+  };
+  const removeDetection = (detection: ReviewDetection) => {
+    updateDetection(detection.id, () => null);
+    afterHandling(detection.id, detection.recovery !== null);
+  };
+  // A tile the scan missed, boxed by hand - where the user tapped the
+  // photo, or straight after the last tile for the row's own + button -
+  // with the picker opened on it to say which tile it is.
+  const addDetection = (regionIndex: number, at: { x: number; y: number } | null) => {
+    if (!scanPreview) return;
+    const region = scanPreview.regions[regionIndex];
+    if (!region) return;
+    const boxed = region.detections.filter((d) => d.origin !== "gap");
+    const id = nextDetectionId.current++;
+    const added: ReviewDetection = {
+      id,
+      tile: null,
+      bonus: null,
+      originalClassName: "",
+      confidence: 0,
+      box: at ? boxAt(boxed, at.x, at.y, region.imageWidth, region.imageHeight) : boxAfterLast(boxed, region.imageWidth, region.imageHeight),
+      recovery: null,
+      origin: "manual",
+    };
+    setScanPreview((prev) => {
+      if (!prev) return prev;
+      const kept = withoutUnnamedManual(prev, null);
+      return { regions: kept.regions.map((r, i) => (i === regionIndex ? { ...r, detections: [...r.detections, added] } : r)) };
+    });
+    setEditingDetectionId(id);
+  };
+
+  // Review's opening state: a "?" in each tile-sized space the scan left in
+  // the hand's own row, when the hand doesn't add up - a missed tile is the
+  // likeliest reason, and this is where it would be. Only for the first
+  // region (the concealed hand, or the Calculator's one hand): the tiles
+  // of a declared row are set apart meld by meld on purpose. And the picker
+  // opens on the first tile the re-check flagged, since that's the one
+  // question the scan itself is asking.
+  const openReview = (regions: ScanReviewRegion[]) => {
+    const settled = autoApplyRef.current?.(namedRegions(regions)) ?? recheckUnlessRef.current?.(namedRegions(regions)) ?? true;
+    const withGaps = settled
+      ? regions
+      : regions.map((region, i) =>
+          i === 0
+            ? {
+                ...region,
+                detections: [
+                  ...region.detections,
+                  ...findGaps(region.detections).map(
+                    (box): ReviewDetection => ({
+                      id: nextDetectionId.current++,
+                      tile: null,
+                      bonus: null,
+                      originalClassName: "",
+                      confidence: 0,
+                      box,
+                      recovery: null,
+                      origin: "gap",
+                    })
+                  ),
+                ],
+              }
+            : region
+        );
+    const preview = { regions: withGaps };
+    setScanPreview(preview);
+    setEditingDetectionId(flaggedIn(preview)[0]?.id ?? null);
+    setScanStatus("review");
   };
 
   const handleScanFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -1972,45 +2262,51 @@ const HandScanner = forwardRef<
     const ms = performance.now() - start;
     recordTiming("Scan · detect", ms);
     setDebug({ lastScan: { at: Date.now(), ms, regions: firstPass.map(({ box, detections }) => ({ canvas: box.canvas, detections })) } });
-    const regions = firstPass.map(({ crop, box, detections }) => toReviewRegion(crop, box, detections));
+    const regions = firstPass.map(({ crop, detections }) => toReviewRegion(crop, detections));
     const addsUp = recheckUnlessRef.current;
     if (!addsUp || addsUp(regions)) return regions;
 
     const merged: RecheckedDetection[][] = [];
     for (const { rect, detections } of firstPass) merged.push(await recheckRegion(image, rect, detections, onProgress));
-    return firstPass.map(({ crop, box }, i) => toReviewRegion(crop, box, merged[i]));
+    return firstPass.map(({ crop }, i) => toReviewRegion(crop, merged[i]));
   };
 
-  // Builds one region's review state from its letterboxed canvas and
+  // Builds one region's review state from its crop of the photo and its
   // detections. letterbox() centers the (scaled-down) source inside an
   // IMG_SIZE square, padding the rest gray - the model needs that square,
-  // but showing the padding in the review UI just wastes space. Crop the
-  // padding back off here (same centering math letterbox itself used, run
-  // in reverse) and shift each detection's box by the same amount, so
-  // everything downstream (the <img>, DetectionOverlay's viewBox, the
-  // left-to-right sort in ScoringPanel) just works against the tighter,
-  // padding-free coordinate space.
-  const toReviewRegion = (source: HTMLCanvasElement, box: Letterbox, detections: RecheckedDetection[]): ScanReviewRegion => {
+  // but the review has no use for the padding, nor for the model's low
+  // resolution: a hand is a strip, so a tile is some 35px wide in that
+  // square, too few to check a tile's face against (see CorrectionPanel's
+  // close-up). So the review image is drawn from the crop itself, at up to
+  // REVIEW_IMAGE_SIDE on its longer side, and each detection's box is moved
+  // from the square into that image's own pixels (the same centering math
+  // letterbox itself used, run in reverse, then scaled up). Everything
+  // downstream (the <img>, DetectionOverlay's viewBox, the left-to-right
+  // sort in ScoringPanel) works against that one coordinate space.
+  const toReviewRegion = (source: HTMLCanvasElement, detections: RecheckedDetection[]): ScanReviewRegion => {
     const scale = Math.min(IMG_SIZE / source.width, IMG_SIZE / source.height);
     const contentW = Math.round(source.width * scale);
     const contentH = Math.round(source.height * scale);
     const padX = (IMG_SIZE - contentW) / 2;
     const padY = (IMG_SIZE - contentH) / 2;
+    const shown = Math.min(1, REVIEW_IMAGE_SIDE / Math.max(source.width, source.height));
     const displayCanvas = document.createElement("canvas");
-    displayCanvas.width = contentW;
-    displayCanvas.height = contentH;
-    displayCanvas.getContext("2d")!.drawImage(box.canvas, padX, padY, contentW, contentH, 0, 0, contentW, contentH);
+    displayCanvas.width = Math.max(1, Math.round(source.width * shown));
+    displayCanvas.height = Math.max(1, Math.round(source.height * shown));
+    displayCanvas.getContext("2d")!.drawImage(source, 0, 0, displayCanvas.width, displayCanvas.height);
+    const kx = displayCanvas.width / contentW;
+    const ky = displayCanvas.height / contentH;
     return {
-      imageUrl: displayCanvas.toDataURL(),
-      imageWidth: contentW,
-      imageHeight: contentH,
+      imageUrl: displayCanvas.toDataURL("image/jpeg", 0.9),
+      imageWidth: displayCanvas.width,
+      imageHeight: displayCanvas.height,
       detections: detections.map((d) => ({
         id: nextDetectionId.current++,
         tile: d.tile,
         bonus: d.tile ? null : classToBonusTile(d.className),
         originalClassName: d.className,
         confidence: d.confidence,
-        box: [d.box[0] - padX, d.box[1] - padY, d.box[2] - padX, d.box[3] - padY],
+        box: [(d.box[0] - padX) * kx, (d.box[1] - padY) * ky, (d.box[2] - padX) * kx, (d.box[3] - padY) * ky],
         recovery: d.recovery,
       })),
     };
@@ -2041,8 +2337,7 @@ const HandScanner = forwardRef<
         appliedOnceRef.current = true;
         setScanStatus("auto-applied");
       } else {
-        setScanPreview({ regions });
-        setScanStatus("review");
+        openReview(regions);
       }
     } catch (err) {
       if (scanGeneration.current !== myGeneration) return;
@@ -2128,7 +2423,7 @@ const HandScanner = forwardRef<
 
   const confirmScan = () => {
     if (!scanPreview) return;
-    onConfirm(scanPreview.regions.map((r) => ({ detections: r.detections })));
+    onConfirm(namedRegions(scanPreview.regions));
     // A caller that opted into the streamlined path (autoApply given) also
     // gets its "Adjust" banner here, not just after an automatic apply - so
     // confirming out of a manually-reviewed scan still leaves an easy way
@@ -2295,21 +2590,34 @@ const HandScanner = forwardRef<
                   <DetectionOverlay
                     detections={region.detections}
                     editingId={editingDetectionId}
-                    onSelect={setEditingDetectionId}
+                    onSelect={openDetection}
+                    onAddAt={(x, y) => addDetection(i, { x, y })}
                     imageWidth={region.imageWidth}
                     imageHeight={region.imageHeight}
                   />
                 </div>
+                <ScanReadRow
+                  detections={region.detections}
+                  editingId={editingDetectionId}
+                  onSelect={openDetection}
+                  onAdd={() => addDetection(i, null)}
+                />
               </div>
             ))}
           </div>
 
-          {editingDetection && (
+          {editing && (
             <CorrectionPanel
-              detection={editingDetection}
-              onPick={(correction) => correctDetection(editingDetection.id, correction)}
-              onRemove={() => removeDetection(editingDetection.id)}
-              onCancel={() => setEditingDetectionId(null)}
+              // A fresh panel per tile: the close-up and the picker's
+              // promoted row both belong to the one being corrected.
+              key={editing.detection.id}
+              detection={editing.detection}
+              region={editing.region}
+              completing={completingTiles}
+              onPick={(correction) => correctDetection(editing.detection, correction)}
+              onKeep={editing.detection.recovery && isNamed(editing.detection) ? () => keepDetection(editing.detection) : undefined}
+              onRemove={() => removeDetection(editing.detection)}
+              onCancel={() => openDetection(null)}
             />
           )}
 
@@ -2318,11 +2626,11 @@ const HandScanner = forwardRef<
               {regionLabels ? (
                 [...scanPreview.regions.entries()].reverse().map(([i, region]) => {
                   const tileCount = region.detections.filter((d) => d.tile !== null).length;
-                  const ignoredCount = region.detections.length - tileCount;
+                  const bonusCount = region.detections.filter((d) => d.tile === null && d.bonus !== null).length;
                   return (
                     <span key={i} className="scan-review-region-count">
                       <strong>{regionLabels[i]}:</strong> {tileCount} tile{tileCount === 1 ? "" : "s"}
-                      {ignoredCount > 0 && ` (+${ignoredCount} flower/season)`}
+                      {bonusCount > 0 && ` (+${bonusCount} flower/season)`}
                       {regionIssues?.[i] && (
                         <span className={regionIssues[i]!.blocking ? "error" : "warning"}> — {regionIssues[i]!.message}</span>
                       )}
@@ -2332,16 +2640,31 @@ const HandScanner = forwardRef<
               ) : (
                 <span>
                   {totalRealTiles} tile{totalRealTiles === 1 ? "" : "s"} detected
-                  {scanPreview.regions.reduce((n, r) => n + r.detections.filter((d) => d.tile === null).length, 0) > 0 &&
-                    ` (+${scanPreview.regions.reduce((n, r) => n + r.detections.filter((d) => d.tile === null).length, 0)} flower/season tile(s) ignored)`}
+                  {scanPreview.regions.reduce((n, r) => n + r.detections.filter((d) => d.tile === null && d.bonus !== null).length, 0) > 0 &&
+                    ` (+${scanPreview.regions.reduce((n, r) => n + r.detections.filter((d) => d.tile === null && d.bonus !== null).length, 0)} flower/season tile(s) ignored)`}
                 </span>
               )}
-              <span className="scan-review-hint">Tap a boxed tile to correct it</span>
-              {scanPreview.regions.some((r) => r.detections.some((d) => d.recovery)) && (
-                <span className="scan-review-hint recovered">
-                  Dashed boxes were found or renamed on a second look - please check them
-                </span>
-              )}
+              {/* What the scan is asking, most pressing first: tiles it
+                  wasn't sure of, then whether the hand adds up. */}
+              {flagged.length > 0 ? (
+                <button type="button" className="scan-review-check" onClick={() => openDetection(flagged[0].id)}>
+                  Check {flagged.length} tile{flagged.length === 1 ? "" : "s"}
+                  <span className="scan-review-check-note"> - the scan wasn't sure of {flagged.length === 1 ? "it" : "them"}</span>
+                </button>
+              ) : addsUp ? (
+                <span className="scan-review-status ok">✓ A winning hand</span>
+              ) : likelyMiss ? (
+                <button type="button" className="scan-review-check" onClick={() => openDetection(likelyMiss.id)}>
+                  A tile may be missing
+                  <span className="scan-review-check-note"> - there's room for one at the ?</span>
+                </button>
+              ) : addsUp === false && totalRealTiles > 0 ? (
+                <span className="scan-review-status">Not a winning hand yet</span>
+              ) : null}
+              <span className="scan-review-hint">
+                Tap a tile to correct it. Tap the photo, or +, where one was missed
+                {scanPreview.regions.some((r) => r.detections.some((d) => d.origin === "gap")) && " - ? marks a likely spot"}.
+              </span>
             </div>
             <div className="scan-review-actions">
               <button type="button" onClick={backToRegionSelection}>
