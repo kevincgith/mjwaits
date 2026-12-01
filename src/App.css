@@ -2961,6 +2961,24 @@ img.tile-face {
   cursor: nwse-resize;
 }
 
+/* The fit read a gap as "these melds are declared" - said outright, with
+   the other reading one tap away (see CropOverlay's otherReading). */
+.crop-guess {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  font-size: var(--text-sm);
+  color: var(--text-strong);
+}
+
+.crop-guess span {
+  flex: 1 1 12rem;
+}
+
 .crop-actions {
   display: flex;
   justify-content: space-between;
@@ -3112,17 +3130,27 @@ img.tile-face {
    these before trusting them. Declared before .editing so tapping one
    still shows the normal editing highlight. */
 .detection-box.recovered .detection-outline {
-  stroke: var(--warning-accent-1);
+  stroke: #fff;
   stroke-width: 3;
   stroke-dasharray: 6 4;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9));
 }
 
 /* A box with no name yet - a likely miss the review offers, or one being
    added by hand. */
 .detection-box.unnamed .detection-outline {
-  stroke: var(--warning-accent-1);
+  stroke: #fff;
   stroke-dasharray: 2 4;
-  fill: color-mix(in srgb, var(--warning-accent-1) 18%, transparent);
+  fill: rgba(255, 255, 255, 0.22);
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9));
+}
+
+/* The 食胡 tile: amber, here as everywhere. Being unsure of a tile is said
+   with dashes and never with a colour (see .scan-read-tile.needs-check),
+   so a tile that is both keeps both - amber, dashed. */
+.detection-box.winning .detection-outline {
+  stroke: var(--warning-accent-1);
+  stroke-width: 3;
 }
 
 .detection-box.editing .detection-outline {
@@ -3141,6 +3169,7 @@ img.tile-face {
 }
 
 .scan-read-tile {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3158,19 +3187,41 @@ img.tile-face {
   opacity: 0.75;
 }
 
-.scan-read-tile.needs-check {
-  background: var(--warning-bg-2);
-  box-shadow: inset 0 0 0 2px var(--warning-accent-1);
+/* A tile the scan wasn't sure of, and a box with no name yet: a dashed
+   ring, in no colour of its own. Amber is the 食胡 tile's (the glyph's
+   .wait-highlight) and one tile can be both - the tile set sideways to
+   mark the win is also the one the scan most often has to look at twice. */
+.scan-read-tile.needs-check,
+.scan-read-tile.unnamed {
+  outline: 2px dashed var(--text-tertiary);
+  /* Just outside the tile, clear of the amber box a 食胡 tile wears. */
+  outline-offset: 1px;
 }
 
-.scan-read-tile.unnamed {
-  background: var(--warning-bg-3);
-  box-shadow: inset 0 0 0 2px var(--warning-border);
+/* ...and a "?" on its corner, so it's found at a glance in a row of 17. */
+.scan-read-tile.needs-check::after {
+  content: "?";
+  position: absolute;
+  top: -0.3rem;
+  right: -0.25rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--text-strong);
+  color: var(--surface);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .scan-read-tile.editing {
   background: var(--accent-bg);
   box-shadow: inset 0 0 0 2px var(--accent);
+  outline: none;
 }
 
 /* "?" - a box with no name yet - and "+", to add a missed tile: both the
@@ -3188,7 +3239,7 @@ img.tile-face {
 }
 
 .scan-read-unknown {
-  color: var(--warning-text);
+  color: var(--text-tertiary);
 }
 
 .scan-read-add {
@@ -3301,6 +3352,12 @@ img.tile-face {
   color: var(--red);
 }
 
+/* "食胡 tile": on, it wears the mark it gives the tile. */
+.correction-panel-winning.is-on {
+  background: var(--warning-bg-2);
+  box-shadow: inset 0 0 0 2px var(--warning-accent-1);
+}
+
 .scan-review-summary {
   display: flex;
   flex-wrap: wrap;
@@ -3329,9 +3386,10 @@ img.tile-face {
   padding: 0.3rem 0.6rem;
   border: none;
   border-radius: var(--radius-sm);
-  background: var(--warning-bg-2);
-  box-shadow: inset 0 0 0 1px var(--warning-border);
-  color: var(--warning-text);
+  background: var(--surface-sunken);
+  outline: 2px dashed var(--text-tertiary);
+  outline-offset: -2px;
+  color: var(--text-strong);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 600;
@@ -3343,9 +3401,15 @@ img.tile-face {
   font-weight: 400;
 }
 
+/* What the scan is asking the user to look at before it goes in. */
+.scan-review-hint.held {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
 .scan-review-status {
   font-size: var(--text-sm);
-  color: var(--warning-text);
+  color: var(--text-secondary);
 }
 
 .scan-review-status.ok {

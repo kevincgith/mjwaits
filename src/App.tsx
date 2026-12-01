@@ -141,9 +141,10 @@ import {
   IMG_SIZE,
   detectRowRegions,
   detectTiles,
-  findRotatedOutlier,
+  findWinningTile,
   isPairOnlyRow,
   letterbox,
+  looksSideways,
   prefetchModel,
   recheckRegion,
   type DetectedRegions,
@@ -284,6 +285,11 @@ interface ReviewDetection {
   box: [number, number, number, number];
   recovery: RecheckedDetection["recovery"];
   origin?: "manual" | "gap";
+  // Set only on what a review hands to onConfirm, and only for a caller
+  // that has a 食胡 tile (see HandScanner's winningGuess): true on the one
+  // tile chosen as it there, false on the rest. Left undefined, the review
+  // had no say - a scan applied without one - and the caller picks its own.
+  winning?: boolean;
 }
 
 // Whether a detection stands for a tile at all - a box nobody has named yet
@@ -363,10 +369,12 @@ function rankedCorrectionRows(original: Tile | null): { suit: Suit; tiles: Tile[
 function DetectionBox({
   detection,
   editing,
+  winning,
   onSelect,
 }: {
   detection: ReviewDetection;
   editing: boolean;
+  winning: boolean;
   onSelect: () => void;
 }) {
   const tap = useTap(onSelect);
@@ -376,12 +384,13 @@ function DetectionBox({
     "detection-box",
     detection.tile ? "included" : detection.bonus ? "bonus" : "unnamed",
     detection.recovery && "recovered",
+    winning && "winning",
     editing && "editing",
   ]
     .filter(Boolean)
     .join(" ");
   return (
-    <g className={groupClass} role="button" tabIndex={0} aria-label={detectionAriaLabel(detection)} {...tap}>
+    <g className={groupClass} role="button" tabIndex={0} aria-label={detectionAriaLabel(detection, winning)} {...tap}>
       <rect className="detection-hit" x={x1 - pad} y={y1 - pad} width={x2 - x1 + pad * 2} height={y2 - y1 + pad * 2} />
       <rect className="detection-outline" x={x1} y={y1} width={x2 - x1} height={y2 - y1} />
     </g>
@@ -390,9 +399,10 @@ function DetectionBox({
 
 // What a detection is, in words - shared by its box on the photo and its
 // tile in the row beneath.
-function detectionAriaLabel(detection: ReviewDetection): string {
-  const name = detection.tile ? tileLabel(detection.tile) : detection.bonus ? bonusTileLabel(detection.bonus) : null;
-  if (!name) return detection.origin === "gap" ? "A tile may have been missed here - name it" : "Name this tile";
+function detectionAriaLabel(detection: ReviewDetection, winning = false): string {
+  const tile = detection.tile ? tileLabel(detection.tile) : detection.bonus ? bonusTileLabel(detection.bonus) : null;
+  if (!tile) return detection.origin === "gap" ? "A tile may have been missed here - name it" : "Name this tile";
+  const name = winning ? `${tile}, the 食胡 tile` : tile;
   if (detection.recovery) return `Check ${name} - ${detection.recovery === "added" ? "found" : "renamed"} on a second look`;
   return `Correct ${name}`;
 }
@@ -400,6 +410,7 @@ function detectionAriaLabel(detection: ReviewDetection): string {
 function DetectionOverlay({
   detections,
   editingId,
+  winningId,
   onSelect,
   onAddAt,
   imageWidth,
@@ -407,6 +418,7 @@ function DetectionOverlay({
 }: {
   detections: ReviewDetection[];
   editingId: number | null;
+  winningId: number | null;
   onSelect: (id: number) => void;
   // A tap on the photo outside every box, in the image's own pixels: a tile
   // the scan missed, to be boxed there.
@@ -426,16 +438,33 @@ function DetectionOverlay({
     <svg className="scan-review-boxes" viewBox={`0 0 ${imageWidth} ${imageHeight}`} preserveAspectRatio="none">
       <rect className="detection-add" x={0} y={0} width={imageWidth} height={imageHeight} onClick={addAt} />
       {detections.map((d) => (
-        <DetectionBox key={d.id} detection={d} editing={d.id === editingId} onSelect={() => onSelect(d.id)} />
+        <DetectionBox key={d.id} detection={d} editing={d.id === editingId} winning={d.id === winningId} onSelect={() => onSelect(d.id)} />
       ))}
     </svg>
   );
 }
 
 // One tile of ScanReadRow: what a box on the photo was read as, drawn as
-// the tile itself. A "?" stands for a box with no name yet.
-function ScanReadTile({ detection, editing, onSelect }: { detection: ReviewDetection; editing: boolean; onSelect: () => void }) {
-  const tap = useTap(onSelect);
+// the tile itself. A "?" stands for a box with no name yet. Two marks, kept
+// apart so one tile can carry both: the 食胡 tile is amber, as it is
+// everywhere else in the app, and a tile the scan wasn't sure of gets a
+// dashed ring and a "?" badge - a shape, not a colour. Where the hand has a
+// 食胡 tile, a long-press marks this one as it (the hand card's own
+// gesture - see WinningTileHandButton); a tap still opens the picker.
+function ScanReadTile({
+  detection,
+  editing,
+  winning,
+  onSelect,
+  onToggleWinning,
+}: {
+  detection: ReviewDetection;
+  editing: boolean;
+  winning: boolean;
+  onSelect: () => void;
+  onToggleWinning?: () => void;
+}) {
+  const tap = useTapAndLongPress(onSelect, onToggleWinning ?? NOOP);
   const classes = [
     "scan-read-tile",
     detection.recovery && "needs-check",
@@ -446,9 +475,9 @@ function ScanReadTile({ detection, editing, onSelect }: { detection: ReviewDetec
     .filter(Boolean)
     .join(" ");
   return (
-    <button type="button" className={classes} aria-label={detectionAriaLabel(detection)} {...tap}>
+    <button type="button" className={classes} aria-label={detectionAriaLabel(detection, winning)} {...tap}>
       {detection.tile ? (
-        <TileGlyphSpan tile={detection.tile} large />
+        <TileGlyphSpan tile={detection.tile} large highlight={winning} />
       ) : detection.bonus ? (
         <BonusGlyphSpan tile={detection.bonus} large />
       ) : (
@@ -463,23 +492,35 @@ function ScanReadTile({ detection, editing, onSelect }: { detection: ReviewDetec
 // What the scan read, as a row of the app's own tiles in the order they lie
 // on the photo above - checking a scan is then comparing two rows, at a
 // size a thumb can hit. Tapping a tile opens the same correction picker its
-// box does; the + at the end adds a tile the scan missed.
+// box does; the + at the end adds a tile the scan missed. onToggleWinning
+// is given for a row whose tiles can be the 食胡 tile.
 function ScanReadRow({
   detections,
   editingId,
+  winningId,
   onSelect,
+  onToggleWinning,
   onAdd,
 }: {
   detections: ReviewDetection[];
   editingId: number | null;
+  winningId: number | null;
   onSelect: (id: number) => void;
+  onToggleWinning?: (id: number) => void;
   onAdd: () => void;
 }) {
   const ordered = useMemo(() => photoOrder(detections), [detections]);
   return (
     <div className="scan-read-row">
       {ordered.map((d) => (
-        <ScanReadTile key={d.id} detection={d} editing={d.id === editingId} onSelect={() => onSelect(d.id)} />
+        <ScanReadTile
+          key={d.id}
+          detection={d}
+          editing={d.id === editingId}
+          winning={d.id === winningId}
+          onSelect={() => onSelect(d.id)}
+          onToggleWinning={onToggleWinning && d.tile ? () => onToggleWinning(d.id) : undefined}
+        />
       ))}
       <button type="button" className="scan-read-add" onClick={onAdd} aria-label="Add a tile the scan missed" title="Add a missed tile">
         +
@@ -522,6 +563,7 @@ function CorrectionPanel({
   detection,
   region,
   completing,
+  winning,
   onPick,
   onKeep,
   onRemove,
@@ -534,6 +576,10 @@ function CorrectionPanel({
   // The tiles that, put in this box, make the scan a hand that adds up -
   // empty when it already does, or when nothing would.
   completing: Tile[];
+  // Given for a tile that can be the 食胡 tile: whether it is, and the
+  // switch - the same as a long-press on it in the row, for whoever hasn't
+  // found that.
+  winning?: { is: boolean; onToggle: () => void };
   onPick: (correction: Correction) => void;
   // Given for a tile the re-check flagged: the read is right as it stands.
   onKeep?: () => void;
@@ -623,6 +669,16 @@ function CorrectionPanel({
         {onKeep && (
           <button type="button" className="correction-panel-keep" onClick={onKeep}>
             It's right
+          </button>
+        )}
+        {winning && (
+          <button
+            type="button"
+            className={`correction-panel-winning${winning.is ? " is-on" : ""}`}
+            onClick={winning.onToggle}
+            aria-pressed={winning.is}
+          >
+            食胡 tile
           </button>
         )}
         <button type="button" className="correction-panel-remove" onClick={onRemove}>
@@ -1444,20 +1500,67 @@ const defaultCropRegions = (): CropRect[] => [DEFAULT_LOWER_CROP, DEFAULT_CROP];
 // region" affordance), so this still gives the user a real head start
 // instead of falling back to both fixed defaults over one confidently
 // detected box.
-function fittedRegionsFrom(result: DetectedRegions | null): CropRect[] | null {
+function fittedRegionsFrom(result: Pick<DetectedRegions, "concealed" | "declared"> | null): CropRect[] | null {
   if (!result) return null;
   if (!result.declared) return fitsInFrame(result.concealed) ? [result.concealed] : null;
   const fitted: CropRect[] = [result.concealed, result.declared];
   return fitted.every(fitsInFrame) && !rectsOverlap(fitted[0], fitted[1]) ? fitted : null;
 }
 
+// A whole-photo read of the tiles, as detectTiles gives it.
+type WholeRead = Awaited<ReturnType<typeof detectTiles>>["detections"];
+
+// Turns a photo taken with the phone on its side the right way up, going
+// by the tiles (see looksSideways) - a phone held flat over the table
+// often stamps the wrong turn on the photo, and the row finder only knows
+// rows that run across. Which quarter turn is right can't be told from
+// the layout, so both are read and the one the model reads better is
+// kept: two more reads, for such a photo only. Returns the photo to go on
+// with and its whole-photo read (null if reading failed - the scan itself
+// reports real errors later).
+async function readUpright(image: HTMLImageElement): Promise<{ image: HTMLImageElement; read: WholeRead | null }> {
+  try {
+    const { detections } = await detectTiles(letterbox(image));
+    if (!looksSideways(detections)) return { image, read: detections };
+    const sure = (read: WholeRead) => read.reduce((sum, d) => sum + d.confidence, 0);
+    const turns: { image: HTMLImageElement; read: WholeRead }[] = [];
+    for (const clockwise of [true, false]) {
+      const turned = await rotateImage(image, clockwise);
+      turns.push({ image: turned, read: (await detectTiles(letterbox(turned))).detections });
+    }
+    return sure(turns[0].read) >= sure(turns[1].read) ? turns[0] : turns[1];
+  } catch {
+    return { image, read: null };
+  }
+}
+
+// What an auto-fit found. `guess` is set when the fit rests on a reading
+// of a gap in the hand's own row (see DetectedRegions.guess) - to be shown
+// before it's acted on: what it assumed, in words, and - where there is
+// one - the same photo fitted the plain way, with nothing moved on a gap.
+interface AutoFit {
+  regions: CropRect[];
+  guess: { note: string; plain: CropRect[] | null } | null;
+}
+
 // Best-effort wrapper around detectRowRegions - never throws (a slow/broken
 // model shouldn't block whatever's calling this, same "swallow it, the
 // real scan surfaces real errors later" reasoning as prefetchModel), and
 // already applies fittedRegionsFrom's own sanity check.
-async function tryAutoFit(image: HTMLImageElement): Promise<CropRect[] | null> {
+async function tryAutoFit(image: HTMLImageElement, firstRead?: WholeRead): Promise<AutoFit | null> {
   try {
-    return fittedRegionsFrom(await detectRowRegions(image));
+    const result = await detectRowRegions(image, firstRead);
+    const regions = fittedRegionsFrom(result);
+    if (!regions) return null;
+    const guess = result?.guess;
+    if (!guess) return { regions, guess: null };
+    return {
+      regions,
+      guess:
+        guess.kind === "melds-declared"
+          ? { note: "Some melds look set apart from the hand, so they're in the Declared box.", plain: fittedRegionsFrom(guess.plain) }
+          : { note: "Some melds look set apart from the hand. If they were declared, give them the Declared box.", plain: null },
+    };
   } catch {
     return null;
   }
@@ -1533,6 +1636,7 @@ const CROP_HANDLES: CropDragMode[] = ["nw", "ne", "sw", "se"];
 function CropOverlay({
   image,
   initialRegions,
+  fitGuess,
   regionLabels,
   onConfirm,
   onCancel,
@@ -1543,6 +1647,10 @@ function CropOverlay({
   // this ever mounts, so this component doesn't need its own opinion on
   // when detection succeeded vs. should fall back.
   initialRegions: CropRect[];
+  // Given when initialRegions rest on a reading of a gap in the hand's row
+  // (see AutoFit.guess). The screen then says what was assumed and, where
+  // there is another reading, offers it in one tap.
+  fitGuess?: AutoFit["guess"];
   // Badge text for each crop box once a 2nd region is added, e.g. ["Concealed",
   // "Declared"] on the scoring tab where the two regions mean different things -
   // falls back to plain 1-based numbers (the Calculator's case, where both
@@ -1555,6 +1663,9 @@ function CropOverlay({
   onCancel: () => void;
 }) {
   const [regions, setRegions] = useState<CropRect[]>(initialRegions);
+  // What the fit on screen assumed (see fitGuess) - gone once the other
+  // reading is taken, replaced when the boxes are fitted afresh.
+  const [guess, setGuess] = useState<AutoFit["guess"]>(fitGuess ?? null);
   // The image actually shown/measured/cropped - starts as the `image` prop
   // but is swapped out (via rotateImage) whenever the user rotates, never
   // mutating the prop itself. Rotating changes the aspect ratio for a
@@ -1598,9 +1709,10 @@ function CropOverlay({
   // `autoFitting` flag itself so callers can freely `await` it.
   const runAutoFit = async (img: HTMLImageElement): Promise<CropRect[] | null> => {
     setAutoFitting(true);
-    const fitted = await tryAutoFit(img);
+    const fit = await tryAutoFit(img);
     setAutoFitting(false);
-    return fitted;
+    setGuess(fit?.guess ?? null);
+    return fit?.regions ?? null;
   };
 
   const handleRotate = async (clockwise: boolean) => {
@@ -1678,6 +1790,23 @@ function CropOverlay({
             : "Drag each box to cover one hand, then tap Scan."
           : "Drag to crop out anything that isn't the hand, then tap Scan."}
       </span>
+      {guess && (
+        <div className="crop-guess">
+          <span>{guess.note}</span>
+          {guess.plain && (
+            <button
+              type="button"
+              onClick={() => {
+                setRegions(guess.plain!);
+                setGuess(null);
+              }}
+              disabled={busy}
+            >
+              They're concealed
+            </button>
+          )}
+        </div>
+      )}
       <div className="crop-actions">
         <div className="crop-actions-left">
           <button
@@ -1866,6 +1995,20 @@ const HandScanner = forwardRef<
     // the crop screen always shows and every scan goes to review, unchanged
     // from before this existed.
     autoApply?: (regions: { detections: ReviewDetection[] }[]) => boolean;
+    // Given by a caller whose hand has a 食胡 tile (Scoring): its own pick
+    // of that tile from a scan - the first region's tile set sideways,
+    // say - or null when nothing marks one. The review then shows the pick
+    // in amber, lets a long-press move or clear it, and hands the outcome
+    // on with onConfirm (see ReviewDetection.winning). Only the first
+    // region's tiles can be it: a declared meld never completes a hand.
+    winningGuess?: (regions: { detections: ReviewDetection[] }[]) => ReviewDetection | null;
+    // A reason, in words, not to apply a scan straight away even though it
+    // passes autoApply - or null. "It's a winning hand" proves less than it
+    // seems (a wrong reading is often one too), so whatever the scan can't
+    // know by itself is put to the user: the review step opens and shows
+    // this line. Scoring uses it for a scan that would be joined to melds
+    // or bonus tiles already on screen.
+    holdForReview?: (regions: { detections: ReviewDetection[] }[]) => string | null;
     // "Does this scan add up?" - when the first detection pass fails it,
     // each region is re-checked (see detectRegions) before anything is
     // shown or applied. Defaults to autoApply (ScoringPanel: is it a legal
@@ -1904,6 +2047,8 @@ const HandScanner = forwardRef<
     onActiveChange,
     onAbandon,
     autoApply,
+    winningGuess,
+    holdForReview,
     recheckUnless = autoApply,
   },
   ref
@@ -1921,6 +2066,8 @@ const HandScanner = forwardRef<
   autoApplyRef.current = autoApply;
   const recheckUnlessRef = useRef(recheckUnless);
   recheckUnlessRef.current = recheckUnless;
+  const holdForReviewRef = useRef(holdForReview);
+  holdForReviewRef.current = holdForReview;
   const pickerOpenRef = useRef(false);
   useEffect(() => {
     const inputs = [fileInputRef.current, libraryFileInputRef.current].filter((el): el is HTMLInputElement => el !== null);
@@ -1939,6 +2086,10 @@ const HandScanner = forwardRef<
   const [scanProgress, setScanProgress] = useState<ScanProgress | null>(null);
   const [scanPreview, setScanPreview] = useState<{ regions: ScanReviewRegion[] } | null>(null);
   const [editingDetectionId, setEditingDetectionId] = useState<number | null>(null);
+  // The user's say on the 食胡 tile in this review: a detection's id once
+  // they've long-pressed one, "none" once they've unmarked it, null while
+  // the caller's own guess stands (see winningGuess).
+  const [winningChoice, setWinningChoice] = useState<number | "none" | null>(null);
   const nextDetectionId = useRef(0);
   const [cropImage, setCropImage] = useState<HTMLImageElement | null>(null);
   // Row-detection's guess at where the 2 crop regions should start (see
@@ -1947,6 +2098,9 @@ const HandScanner = forwardRef<
   // hasn't run yet, found something other than a clean 2-row split, or
   // failed outright.
   const [autoFitRegions, setAutoFitRegions] = useState<CropRect[] | null>(null);
+  // What the fit rests on when it's a guess (see AutoFit.guess) - for the
+  // crop screen that first shows that fit.
+  const [autoFitGuess, setAutoFitGuess] = useState<AutoFit["guess"]>(null);
   // Bumped by resetScan to invalidate whatever runScan call is currently
   // in flight - its await'd detectTiles call has no way to actually abort
   // (and shouldn't: the model fetch it shares is cached module-wide, see
@@ -1982,8 +2136,10 @@ const HandScanner = forwardRef<
     setScanProgress(null);
     setScanPreview(null);
     setEditingDetectionId(null);
+    setWinningChoice(null);
     setCropImage(null);
     setAutoFitRegions(null);
+    setAutoFitGuess(null);
   };
   useImperativeHandle(ref, () => ({ trigger: triggerScan, triggerLibrary: triggerScanLibrary, reset: resetScan }));
 
@@ -2025,6 +2181,27 @@ const HandScanner = forwardRef<
   const flaggedIn = (preview: { regions: ScanReviewRegion[] }): ReviewDetection[] =>
     [...preview.regions].reverse().flatMap((r) => photoOrder(r.detections).filter((d) => d.recovery));
   const flagged = useMemo(() => (scanPreview ? flaggedIn(scanPreview) : []), [scanPreview]);
+
+  // The 食胡 tile as the review stands: the user's choice while that tile
+  // is still there (and still a tile), else the caller's guess from the
+  // scan as corrected so far. Always one of the first region's tiles.
+  const winningId = useMemo(() => {
+    if (!winningGuess || !scanPreview || winningChoice === "none") return null;
+    const candidates = scanPreview.regions[0]?.detections.filter((d) => d.tile !== null) ?? [];
+    if (winningChoice !== null && candidates.some((d) => d.id === winningChoice)) return winningChoice;
+    const guess = winningGuess(namedRegions(scanPreview.regions));
+    return guess && candidates.some((d) => d.id === guess.id) ? guess.id : null;
+  }, [scanPreview, winningChoice, winningGuess]);
+  // A long-press (or the picker's own switch): this tile is the 食胡 tile,
+  // or - on the one that already is - no tile is.
+  const toggleWinning = (id: number) => setWinningChoice(id === winningId ? "none" : id);
+
+  // What the caller wanted seen before this scan goes in (see
+  // holdForReview) - shown in the summary for as long as it holds.
+  const holdNote = useMemo(
+    () => (scanPreview ? (holdForReviewRef.current?.(namedRegions(scanPreview.regions)) ?? null) : null),
+    [scanPreview]
+  );
 
   // The first space the review marked as a likely missed tile and nobody
   // has named or dismissed yet - what "A tile may be missing" opens.
@@ -2180,6 +2357,7 @@ const HandScanner = forwardRef<
         );
     const preview = { regions: withGaps };
     setScanPreview(preview);
+    setWinningChoice(null);
     setEditingDetectionId(flaggedIn(preview)[0]?.id ?? null);
     setScanStatus("review");
   };
@@ -2195,27 +2373,40 @@ const HandScanner = forwardRef<
     // photo's "applied" banner.
     appliedOnceRef.current = false;
     setAutoFitRegions(null);
+    setAutoFitGuess(null);
     setScanError(null);
     try {
-      const image = await loadImageFile(file);
+      const loaded = await loadImageFile(file);
       if (scanGeneration.current !== myGeneration) return; // reset mid-read - drop the result
-      setCropImage(image);
+      setCropImage(loaded);
       setScanStatus("analyzing");
+      // A photo taken with the phone on its side is turned upright first,
+      // going by the tiles - see readUpright. From here on that's the photo.
+      const { image, read } = await readUpright(loaded);
+      if (scanGeneration.current !== myGeneration) return; // reset mid-read - drop the result
+      if (image !== loaded) setCropImage(image);
       // Best-effort: run detection on the whole photo to see if it already
       // splits into 2 clear rows (declared melds, concealed hand) worth
       // seeding the crop regions with - never lets a slow/broken model
       // block the crop screen from appearing (see tryAutoFit's own comment).
-      const fitted = await tryAutoFit(image);
+      const fit = await tryAutoFit(image, read ?? undefined);
       if (scanGeneration.current !== myGeneration) return; // reset mid-analyze - drop the result
+      const fitted = fit?.regions ?? null;
       if (fitted) setAutoFitRegions(fitted);
+      setAutoFitGuess(fit?.guess ?? null);
       // Fully streamlined path (see autoApply's own doc comment): a caller
       // that wants it (only ScoringPanel does) gets one shot at running the
       // *actual* detection against these same auto-fit regions before the
       // crop screen ever appears - if that comes back a genuinely complete
       // hand, apply it immediately and skip crop+review altogether. No
       // usable auto-fit regions at all means nothing to try this against,
-      // so straight to cropping either way.
-      if (fitted && autoApply) {
+      // so straight to cropping either way. So does a fit that rests on a
+      // guess (see AutoFit.guess): both readings of such a row
+      // are usually winning hands, scored differently, so "it's a winning
+      // hand" says nothing about which is right - the crop screen shows
+      // the guess, and the other reading one tap away, before anything is
+      // applied.
+      if (fitted && autoApply && !fit?.guess) {
         await tryAutoScanAndApply(image, fitted, myGeneration);
       } else {
         setScanStatus("cropping");
@@ -2312,12 +2503,25 @@ const HandScanner = forwardRef<
     };
   };
 
+  // Whether a finished scan goes straight in, with no review. It has to
+  // add up by the caller's check - and nothing in it may be a guess: no
+  // tile the re-check had to add or rename (a misread that still makes a
+  // legal hand is exactly what a second look turns up), and nothing the
+  // caller wants seen first (see holdForReview).
+  const appliesStraightAway = (regions: ScanReviewRegion[]): boolean => {
+    const plain = regions.map((r) => ({ detections: r.detections }));
+    if (!autoApplyRef.current?.(plain)) return false;
+    if (regions.some((r) => r.detections.some((d) => d.recovery))) return false;
+    return !holdForReviewRef.current?.(plain);
+  };
+
   const runScan = async (image: HTMLImageElement, rects: CropRect[]) => {
     const myGeneration = scanGeneration.current;
     // "Select region"/"Adjust" reopen the crop screen as it was left - the
     // photo turned the way the user turned it, the boxes where they put them.
     setCropImage(image);
     setAutoFitRegions(rects);
+    setAutoFitGuess(null); // the boxes are the user's now, guess or not
     setScanStatus("loading");
     setScanError(null);
     setScanProgress({ phase: "downloading-model", loaded: 0, total: null });
@@ -2332,7 +2536,7 @@ const HandScanner = forwardRef<
       // this hand" review step. Anything else (not winning, or no
       // autoApply at all - the Calculator) goes to review as before.
       const plain = regions.map((r) => ({ detections: r.detections }));
-      if (autoApplyRef.current?.(plain)) {
+      if (appliesStraightAway(regions)) {
         onConfirm(plain);
         appliedOnceRef.current = true;
         setScanStatus("auto-applied");
@@ -2369,10 +2573,15 @@ const HandScanner = forwardRef<
       });
       if (scanGeneration.current !== myGeneration) return;
       const plain = regions.map((r) => ({ detections: r.detections }));
-      if (autoApplyRef.current?.(plain)) {
+      if (appliesStraightAway(regions)) {
         onConfirm(plain);
         appliedOnceRef.current = true;
         setScanStatus("auto-applied");
+      } else if (autoApplyRef.current?.(plain)) {
+        // It adds up, but something about it is the user's call (see
+        // appliesStraightAway) - the read is done, so straight to review.
+        setAutoFitRegions(fitted);
+        openReview(regions);
       } else {
         setScanStatus("cropping"); // keeps cropImage/autoFitRegions - the crop screen needs both
       }
@@ -2423,7 +2632,14 @@ const HandScanner = forwardRef<
 
   const confirmScan = () => {
     if (!scanPreview) return;
-    onConfirm(namedRegions(scanPreview.regions));
+    // With a 食胡 tile in play, every tile of the first region says whether
+    // it's the one (see ReviewDetection.winning) - "none of them" included.
+    const reviewed = namedRegions(scanPreview.regions);
+    onConfirm(
+      winningGuess
+        ? reviewed.map((r, i) => (i === 0 ? { detections: r.detections.map((d) => ({ ...d, winning: d.id === winningId })) } : r))
+        : reviewed
+    );
     // A caller that opted into the streamlined path (autoApply given) also
     // gets its "Adjust" banner here, not just after an automatic apply - so
     // confirming out of a manually-reviewed scan still leaves an easy way
@@ -2434,6 +2650,7 @@ const HandScanner = forwardRef<
     setScanStatus(autoApply ? "auto-applied" : "idle");
     setScanPreview(null);
     setEditingDetectionId(null);
+    setWinningChoice(null);
   };
   // Review's own "back" action - one step to region selection, not all the
   // way out (the crop screen still has its own real Cancel for that,
@@ -2445,6 +2662,7 @@ const HandScanner = forwardRef<
     setScanPreview(null);
     setScanError(null);
     setEditingDetectionId(null);
+    setWinningChoice(null);
   };
 
   // With hideTrigger (an external button drives this instead - see the
@@ -2534,6 +2752,7 @@ const HandScanner = forwardRef<
         <CropOverlay
           image={cropImage}
           initialRegions={autoFitRegions ?? defaultCropRegions()}
+          fitGuess={autoFitGuess}
           regionLabels={regionLabels}
           onConfirm={runScan}
           onCancel={cancelCrop}
@@ -2590,6 +2809,7 @@ const HandScanner = forwardRef<
                   <DetectionOverlay
                     detections={region.detections}
                     editingId={editingDetectionId}
+                    winningId={winningId}
                     onSelect={openDetection}
                     onAddAt={(x, y) => addDetection(i, { x, y })}
                     imageWidth={region.imageWidth}
@@ -2599,7 +2819,9 @@ const HandScanner = forwardRef<
                 <ScanReadRow
                   detections={region.detections}
                   editingId={editingDetectionId}
+                  winningId={winningId}
                   onSelect={openDetection}
+                  onToggleWinning={winningGuess && i === 0 ? toggleWinning : undefined}
                   onAdd={() => addDetection(i, null)}
                 />
               </div>
@@ -2614,6 +2836,11 @@ const HandScanner = forwardRef<
               detection={editing.detection}
               region={editing.region}
               completing={completingTiles}
+              winning={
+                winningGuess && editing.detection.tile && editing.region === scanPreview.regions[0]
+                  ? { is: editing.detection.id === winningId, onToggle: () => toggleWinning(editing.detection.id) }
+                  : undefined
+              }
               onPick={(correction) => correctDetection(editing.detection, correction)}
               onKeep={editing.detection.recovery && isNamed(editing.detection) ? () => keepDetection(editing.detection) : undefined}
               onRemove={() => removeDetection(editing.detection)}
@@ -2665,6 +2892,12 @@ const HandScanner = forwardRef<
                 Tap a tile to correct it. Tap the photo, or +, where one was missed
                 {scanPreview.regions.some((r) => r.detections.some((d) => d.origin === "gap")) && " - ? marks a likely spot"}.
               </span>
+              {holdNote && <span className="scan-review-hint held">{holdNote}</span>}
+              {winningGuess && (
+                <span className="scan-review-hint">
+                  {winningId === null ? "Long-press the 食胡 tile to mark it." : "Amber is the 食胡 tile - long-press another to move it."}
+                </span>
+              )}
             </div>
             <div className="scan-review-actions">
               <button type="button" onClick={backToRegionSelection}>
@@ -7269,7 +7502,30 @@ function ScoringPanel({
     return merged;
   };
 
-  // HandScanner's regionIssue for the Declared region. groupDeclaredTiles
+  // Two boxes in one region read as the same flower or season. A set has
+  // one of each, so one of the two is misread - and scannedBonusTiles,
+  // which counts each bonus tile once, would quietly fold them into one:
+  // three flowers on the table, one in the hand. (One seen by both regions
+  // is different - the same tile, caught at the edge of two crops.)
+  const hasRepeatedBonus = (detections: ReviewDetection[]): boolean => {
+    const seen: BonusTile[] = [];
+    for (const d of detections) {
+      const bonus = d.tile === null ? d.bonus : null;
+      if (!bonus) continue;
+      if (seen.some((b) => sameBonusTile(b, bonus))) return true;
+      seen.push(bonus);
+    }
+    return false;
+  };
+
+  // HandScanner's regionIssue: a repeated bonus tile in either region (see
+  // hasRepeatedBonus), else the Declared region's own grouping check.
+  const scanRegionIssue = (detections: ReviewDetection[], regionIndex: number): { blocking: boolean; message: string } | null =>
+    hasRepeatedBonus(detections)
+      ? { blocking: false, message: "two tiles read as the same flower or season - one is misread, tap it to fix" }
+      : declaredRegionIssue(detections, regionIndex);
+
+  // The Declared region's part of that. groupDeclaredTiles
   // assumes melds are laid out left-to-right and consecutive - a photo
   // grouped some other way (e.g. stacked top-to-bottom) breaks that
   // assumption partway through, leaving the rest of the tiles as leftover.
@@ -7302,6 +7558,32 @@ function ScoringPanel({
       } unmatched) - consider rescanning. Confirming will score using the melds detected so far.`,
     };
   };
+
+  // HandScanner's holdForReview. A scan with no Declared region leaves the
+  // declared melds alone, and the bonus tiles too unless it found some of
+  // its own (see applyScannedRegions) - right for a hand whose melds were
+  // entered by hand first, wrong for a new hand scanned over the last one,
+  // where it would be scored with the old hand's melds or flowers. The
+  // scan can't tell which, so it says what it would keep and asks.
+  const scanKeepsWhatsOnScreen = (regions: { detections: ReviewDetection[] }[]): string | null => {
+    if (regions.length > 1) return null;
+    const melds = declaredRef.current.length;
+    const scannedBonus = (regions[0]?.detections ?? []).some((d) => d.tile === null && d.bonus !== null);
+    const bonus = scannedBonus ? 0 : bonusRef.current.length;
+    if (melds === 0 && bonus === 0) return null;
+    const kept = [
+      melds > 0 && `${melds} declared meld${melds === 1 ? "" : "s"}`,
+      bonus > 0 && `${bonus} bonus tile${bonus === 1 ? "" : "s"}`,
+    ].filter(Boolean);
+    return `This keeps the ${kept.join(" and ")} already entered. For a new hand, Reset first.`;
+  };
+
+  // The scan's own pick of the 食胡 tile from the concealed region - what
+  // applyScannedRegions falls back on, and what the review step shows and
+  // lets the user change (HandScanner's winningGuess). See the comment in
+  // applyScannedRegions for the two signals.
+  const guessWinningDetection = (detections: ReviewDetection[]): ReviewDetection | null =>
+    findWinningTile(detections) ?? (isPairOnlyRow(detections) ? detections[0] : null);
 
   // HandScanner's onConfirm: region 0 is always the concealed hand and fully
   // replaces concealedTiles (same "scan replaces" behavior as the
@@ -7338,8 +7620,12 @@ function ScoringPanel({
       // scoring only ever cares about the winning tile's kind, not which
       // physical copy. Falls back to no pre-selected winning tile (as
       // before) when neither signal finds anything.
-      const outlier = findRotatedOutlier(concealedRegion.detections);
-      const winningKind = outlier?.tile ?? (isPairOnlyRow(concealedRegion.detections) ? concealedRegion.detections[0].tile : null);
+      // A scan that went through review says outright which tile it is
+      // (or that none is - see ReviewDetection.winning), and that stands.
+      const reviewed = concealedRegion.detections.some((d) => d.winning !== undefined);
+      const winningKind = reviewed
+        ? (concealedRegion.detections.find((d) => d.winning)?.tile ?? null)
+        : (guessWinningDetection(concealedRegion.detections)?.tile ?? null);
       const winningMatch = winningKind ? nextConcealed.find((t) => t.suit === winningKind.suit && t.rank === winningKind.rank) : undefined;
       setWinningTile(winningMatch ?? null);
       setPickerCollapsed(true);
@@ -7418,6 +7704,9 @@ function ScoringPanel({
   const isScannedHandWinning = (regions: { detections: ReviewDetection[] }[]): boolean => {
     const [concealedRegion, declaredRegion] = regions;
     if (!concealedRegion) return false;
+    // A misread bonus tile is a scan that doesn't add up, however good the
+    // rest - it goes to review rather than straight in (see hasRepeatedBonus).
+    if (regions.some((r) => hasRepeatedBonus(r.detections))) return false;
     const freeTiles = concealedRegion.detections.flatMap((d) => (d.tile ? [d.tile] : []));
     let nextDeclaredMelds: MeldDeclaration[];
     let nextBonusTiles: BonusTile[];
@@ -8125,9 +8414,11 @@ function ScoringPanel({
           if (forScores?.scan && handEmpty) onCancelForScores?.();
         }}
         regionLabels={["Concealed", "Declared"]}
-        regionIssue={declaredRegionIssue}
+        regionIssue={scanRegionIssue}
         onConfirm={applyScannedRegions}
         autoApply={isScannedHandWinning}
+        winningGuess={(regions) => guessWinningDetection(regions[0]?.detections ?? [])}
+        holdForReview={scanKeepsWhatsOnScreen}
       />
 
       {loadedTestHand && (

@@ -8,12 +8,14 @@ import {
   extendDeclaredToGap,
   extendRowEnds,
   findRotatedOutlier,
+  findWinningTile,
   isCompleteHandRow,
   isHandLikeRow,
   IMG_SIZE,
   isPairOnlyRow,
   isRowADeclared,
   looksLikeConcealedFragment,
+  looksSideways,
   looksLikeDeclaredMelds,
   mapWindowDetections,
   mergeRecheckRuns,
@@ -646,6 +648,31 @@ describe("selectHandRows", () => {
     expect(selectHandRows([pile, oneBonusTile, concealed])).toEqual([oneBonusTile, concealed]);
   });
 
+  it("leaves out a bonus tile far from a complete hand - another player's flower", () => {
+    const farFlower = [detection({ tile: null, className: "3s", box: [520, 40, 560, 120] })];
+    const concealed = rowFromHand("123456789m123456b1z1z", 700, 780);
+    expect(selectHandRows([farFlower, concealed])).toEqual([concealed]);
+  });
+
+  it("takes two bonus rows beside a complete hand together as its declared side", () => {
+    const left = [detection({ tile: null, className: "1f", box: [0, 560, 40, 640] })];
+    const right = [detection({ tile: null, className: "2s", box: [400, 820, 440, 900] })];
+    const concealed = rowFromHand("123456789m123456b1z1z", 700, 780);
+    const rows = selectHandRows([left, concealed, right]);
+    expect(rows).toHaveLength(2);
+    expect(rows.find((r) => r !== concealed)!.map((d) => d.className).sort()).toEqual(["1f", "2s"]);
+  });
+
+  it("keeps a row of flowers with one of them misread as a real tile, rather than dropping the flowers", () => {
+    const flowers = [
+      detection({ tile: null, className: "1f", box: [0, 560, 40, 640] }),
+      detection({ tile: null, className: "2f", box: [40, 560, 80, 640] }),
+      detection({ tile: { suit: "z", rank: 4 }, className: "4z", box: [80, 560, 120, 640] }),
+    ];
+    const concealed = rowFromHand("123456789m123456b1z1z", 700, 780);
+    expect(selectHandRows([flowers, concealed])).toEqual([flowers, concealed]);
+  });
+
   it("prefers a genuine pair over a merely-rotated tile when picking the concealed candidate - a discard pile can have an accidentally-rotated tile too, but a matching pair is a stronger signal", () => {
     // The discard row has ONE tile that happens to look rotated (people
     // toss discards carelessly - this is plausible by pure accident,
@@ -1266,6 +1293,78 @@ describe("extendDeclaredToGap", () => {
     expect(extendDeclaredToGap(real, true).map((d) => d.className)).toEqual(["3t", "4t", "5t", "4t", "5t", "6t"]);
   });
 
+  // From a real photo: three flowers, then 南南南 西西西 白白白 東東東 北北 七萬七萬
+  // laid edge to edge, all concealed. The boxes didn't quite meet anywhere
+  // along the row, and the widest of those slivers fell after 東東東.
+  const HONOUR_ROW = ["2z", "2z", "2z", "3z", "3z", "3z", "7z", "7z", "7z", "1z", "1z", "1z", "4z", "4z", "7m", "7m"];
+  // That row with `joins[i]` px between tile i and the next.
+  const withJoins = (specs: string[], joins: number[]) => lay(60, specs.flatMap((spec, i) => (i === 0 ? [spec] : [joins[i - 1], spec])));
+
+  it("moves nothing when the widest gap is one of many like it along the row", () => {
+    const real = withJoins(HONOUR_ROW, [6, 7, 6, 7, 6, 6, 7, 6, 7, 6, 7, 9, 6, 7, 6]);
+    expect(extendDeclaredToGap(real, true)).toEqual([]);
+  });
+
+  it("still moves the melds when one gap is unlike the rest, even in a loosely laid row", () => {
+    const real = withJoins(HONOUR_ROW, [3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 14, 3, 2, 3]);
+    expect(extendDeclaredToGap(real, true)).toHaveLength(12);
+  });
+
+  it("gives the plain reading too when melds went to the declared box on a gap", () => {
+    const real = lay(60, ["3t", "4t", "5t", 10, "4t", "5t", "6t", "2m", "2m", "3m", "3m", "4m", "4m", "5m", "5m", "3b", "5b"]);
+    const flower = detection({ tile: null, className: "1f", box: [20, 300, 58, 340] });
+    const fit = regionsFromRows([[flower, ...real]], { naturalWidth: IMG_SIZE, naturalHeight: IMG_SIZE })!;
+    // Bonus tiles alone declared: the declared box ends before the first 3t's far edge.
+    expect(fit.guess?.kind).toBe("melds-declared");
+    const plain = fit.guess!.kind === "melds-declared" ? fit.guess!.plain : null;
+    expect(plain!.declared!.x + plain!.declared!.w).toBeLessThan((60 + 38) / IMG_SIZE);
+    expect(plain!.concealed.x).toBeLessThan((60 + 38) / IMG_SIZE);
+  });
+
+  it("reads melds set apart at either end as declared even with no bonus tiles in the row", () => {
+    const frame = { naturalWidth: IMG_SIZE, naturalHeight: IMG_SIZE };
+    const atLeft = lay(60, ["3t", "4t", "5t", 12, "4t", "5t", "6t", "2m", "2m", "3m", "3m", "4m", "4m", "5m", "5m", "3b", "4b", "5b"]);
+    const left = regionsFromRows([atLeft], frame)!;
+    expect(left.guess?.kind).toBe("melds-declared");
+    expect(left.declared!.x + left.declared!.w).toBeLessThanOrEqual((60 + 3 * 38 + 12) / IMG_SIZE);
+    // The other reading: one box around the whole row.
+    expect(left.guess!.kind === "melds-declared" && left.guess!.plain.declared).toBeUndefined();
+
+    const atRight = lay(60, ["4t", "5t", "6t", "2m", "2m", "3m", "3m", "4m", "4m", "5m", "5m", "3b", "4b", "5b", 12, "7b", "8b", "9b"]);
+    const right = regionsFromRows([atRight], frame)!;
+    expect(right.guess?.kind).toBe("melds-declared");
+    expect(right.declared!.x).toBeGreaterThanOrEqual((60 + 14 * 38) / IMG_SIZE);
+  });
+
+  it("says so when melds are set apart at the far end from the bonus tiles, and moves nothing", () => {
+    const real = lay(60, ["4t", "5t", "6t", "2m", "2m", "3m", "3m", "4m", "4m", "5m", "5m", "3b", "4b", "5b", 12, "7b", "8b", "9b"]);
+    const flower = detection({ tile: null, className: "1f", box: [20, 300, 58, 340] });
+    const fit = regionsFromRows([[flower, ...real]], { naturalWidth: IMG_SIZE, naturalHeight: IMG_SIZE })!;
+    expect(fit.guess).toEqual({ kind: "melds-apart" });
+    expect(fit.declared!.x + fit.declared!.w).toBeLessThan((60 + 38) / IMG_SIZE);
+  });
+
+  it("says so when the bonus tiles have their own row and melds are set apart in the hand's", () => {
+    const real = lay(60, ["3t", "4t", "5t", 12, "4t", "5t", "6t", "2m", "2m", "3m", "3m", "4m", "4m", "5m", "5m", "3b", "4b", "5b"]);
+    const flower = [detection({ tile: null, className: "1f", box: [60, 220, 98, 260] })];
+    const fit = regionsFromRows([flower, real], { naturalWidth: IMG_SIZE, naturalHeight: IMG_SIZE })!;
+    expect(fit.guess).toEqual({ kind: "melds-apart" });
+  });
+
+  it("leaves a turned winning tile lying over the set-apart meld out of it", () => {
+    const real = lay(60, ["3t", "4t", "5t", 12, "4t", "5t", "6t", "2m", "2m", "3m", "3m", "4m", "4m", "5m", "5m", "3b", "5b"]);
+    const turned = detection({ tile: { suit: "b", rank: 4 }, className: "4b", box: [70, 268, 120, 298] });
+    expect(extendDeclaredToGap([...real, turned], true).map((d) => d.className)).toEqual(["3t", "4t", "5t"]);
+  });
+
+  it("gives no second reading when nothing was moved on a gap", () => {
+    const real = lay(60, ["3t", "4t", "5t", "4t", "5t", "6t", "2m", "2m"]);
+    const flower = detection({ tile: null, className: "1f", box: [20, 300, 58, 340] });
+    const fit = regionsFromRows([[flower, ...real]], { naturalWidth: IMG_SIZE, naturalHeight: IMG_SIZE })!;
+    expect(fit.declared).toBeDefined();
+    expect(fit.guess).toBeUndefined();
+  });
+
   it("puts the declared melds in the declared box in the whole-photo fit", () => {
     const real = lay(60, ["3t", "4t", "5t", 10, "4t", "5t", "6t", "2m", "2m", "3m", "3m", "4m", "4m", "5m", "5m", "3b", "5b"]);
     const flower = detection({ tile: null, className: "1f", box: [20, 300, 58, 340] });
@@ -1275,5 +1374,87 @@ describe("extendDeclaredToGap", () => {
     expect(declared!.x + declared!.w).toBeGreaterThanOrEqual(fifthTileRight);
     expect(declared!.x + declared!.w).toBeLessThanOrEqual(sixthTileLeft);
     expect(concealed.x).toBeGreaterThanOrEqual(fifthTileRight);
+  });
+});
+
+describe("clusterRows on a tilted photo", () => {
+  // Two parallel rows of 30x40 tiles, `spacing` tile heights apart centre to
+  // centre, the whole photo turned by `degrees`.
+  const tilted = (upper: number, lower: number, spacing: number, degrees: number): Detection[] => {
+    const slope = Math.tan((degrees * Math.PI) / 180);
+    const tile = (i: number, row: number): Detection => {
+      const x = 60 + i * 30;
+      const y = 200 + row * 40 * spacing + x * slope;
+      return detection({ box: [x, y, x + 30, y + 40] });
+    };
+    return [...Array.from({ length: upper }, (_, i) => tile(i, 0)), ...Array.from({ length: lower }, (_, i) => tile(i, 1))];
+  };
+
+  it("keeps two close rows apart at 5 degrees", () => {
+    const rows = clusterRows(tilted(14, 10, 1.2, 5));
+    expect(rows.map((r) => r.length)).toEqual([14, 10]);
+  });
+
+  it("still splits them when the photo is level", () => {
+    expect(clusterRows(tilted(14, 10, 1.2, 0)).map((r) => r.length)).toEqual([14, 10]);
+  });
+
+  it("leaves one row with a tile laid on top as one row", () => {
+    const row = Array.from({ length: 14 }, (_, i) => detection({ box: [60 + i * 30, 200, 90 + i * 30, 240] }));
+    const onTop = detection({ box: [100, 178, 140, 208] });
+    expect(clusterRows([...row, onTop])).toHaveLength(1);
+  });
+});
+
+describe("findWinningTile", () => {
+  const upright = (i: number): Detection => detection({ box: [i * 30, 100, i * 30 + 30, 140] });
+
+  it("picks the tile turned sideways", () => {
+    const sideways = detection({ className: "5t", tile: { suit: "t", rank: 5 }, box: [300, 108, 340, 138] });
+    expect(findWinningTile([...Array.from({ length: 10 }, (_, i) => upright(i)), sideways])).toBe(sideways);
+  });
+
+  it("is not fooled by tiles half covered by the winning tile laid on top of them", () => {
+    // The two tiles under it show only their lower halves: short, wide boxes.
+    const covered = [detection({ box: [270, 120, 300, 140] }), detection({ box: [300, 120, 330, 140] })];
+    // ...and it lies the same way up as the rest, so its own box is ordinary.
+    const onTop = detection({ className: "5t", tile: { suit: "t", rank: 5 }, box: [285, 78, 315, 118] });
+    const items = [...Array.from({ length: 9 }, (_, i) => upright(i)), ...covered, onTop];
+    expect(covered).toContain(findRotatedOutlier(items)); // by shape alone a covered one wins
+    expect(findWinningTile(items)).toBe(onTop);
+  });
+
+  it("picks nothing when the only odd box is a tile cut by the photo's edge", () => {
+    const cut = detection({ box: [300, 100, 312, 140] });
+    expect(findWinningTile([...Array.from({ length: 10 }, (_, i) => upright(i)), cut])).toBeNull();
+  });
+});
+
+describe("looksSideways", () => {
+  // An upright row: tiles 30 wide, 40 tall, side by side.
+  const across = (n: number, x = 40, y = 300): Detection[] =>
+    Array.from({ length: n }, (_, i) => detection({ box: [x + i * 30, y, x + i * 30 + 30, y + 40] }));
+  // The same row in a photo turned a quarter: tiles 40 wide, 30 tall, one above the next.
+  const upThePhoto = (n: number, x = 300, y = 40): Detection[] =>
+    Array.from({ length: n }, (_, i) => detection({ box: [x, y + i * 30, x + 40, y + i * 30 + 30] }));
+
+  it("is false for a hand lying across the photo", () => {
+    expect(looksSideways(across(17))).toBe(false);
+  });
+
+  it("is true for a hand running up the photo", () => {
+    expect(looksSideways(upThePhoto(17))).toBe(true);
+  });
+
+  it("is true with a second row beside it", () => {
+    expect(looksSideways([...upThePhoto(13), ...upThePhoto(6, 240)])).toBe(true);
+  });
+
+  it("is false for an upright hand with its winning tile turned sideways", () => {
+    expect(looksSideways([...across(16), detection({ box: [530, 305, 570, 335] })])).toBe(false);
+  });
+
+  it("is false for too few tiles to tell", () => {
+    expect(looksSideways(upThePhoto(4))).toBe(false);
   });
 });

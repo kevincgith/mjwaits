@@ -224,10 +224,18 @@ draws a box over each detected tile (bonus tiles like flowers/seasons are boxed 
 and excluded) before it replaces your hand. Under the photo the read is set out again as a row
 of tiles in the same order, so checking it is comparing two rows. Tap a tile (or its box) to
 correct it: the picker shows a close-up of that tile cut from the photo and, in Scoring, leads
-with the tile that would make the rest a winning hand. A tile the scan wasn't sure of is ringed
-and its picker opens by itself, one after another (**It's right** keeps the read). For a tile
+with the tile that would make the rest a winning hand. A tile the scan wasn't sure of gets a
+dashed ring and a **?**, and its picker opens by itself, one after another (**It's right** keeps
+the read). In Scoring the 食胡 tile is shown in amber - the scan's own pick, such as the tile laid
+sideways - and a long-press on another tile moves it (or, on the same one, clears it). For a tile
 the scan missed, tap the photo where it lies, or the **+** at the end of the row; when the hand
-doesn't add up, a **?** marks any tile-sized space left in the row. The **Scoring** tab uses the same scanner with two
+doesn't add up, a **?** marks any tile-sized space left in the row. When melds beside the bonus
+tiles look set apart from the hand, the crop screen says it has put them in the Declared box
+and offers **They're concealed** before anything is applied. A scan is only applied without
+review when nothing in it is a guess: two tiles read as the same flower or season, a tile the
+scan had to look at twice, or a scan that would keep melds or bonus tiles already entered, all
+stop at review. A photo taken with the phone on its side is turned upright by itself, going by
+the tiles. The **Scoring** tab uses the same scanner with two
 crops — one for the 手牌區 concealed pile, one for the 門前牌區 declared pile — each labelled and
 read back into the right region; if a scan of a Scoring hand comes back a genuine complete hand,
 it's applied straight away with a persistent "✅ Hand applied from scan" banner and an **Adjust**
