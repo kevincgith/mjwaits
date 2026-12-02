@@ -16494,24 +16494,13 @@ button.sc-stat:active {
   background: rgba(10, 8, 6, 0.62);
 }
 
-/* A peek (after 叮): the table shifts a touch toward the rack you're looking at. */
-.play-gl,
-.play-stage {
-  transition: translate 0.26s ease-out;
+/* A peek (after 叮), looking over a seat's shoulder (TableGL's lean): the
+   compass put away, as on a real table - your pond slides in over where it was. */
+.play-compass {
+  transition: opacity 0.18s ease;
 }
-.play-table[data-peek="left"] :is(.play-gl, .play-stage) {
-  translate: 0.8% 0;
-}
-.play-table[data-peek="right"] :is(.play-gl, .play-stage) {
-  translate: -0.8% 0;
-}
-.play-table[data-peek="top"] :is(.play-gl, .play-stage) {
-  translate: 0 1%;
-}
-@media (prefers-reduced-motion: reduce) {
-  .play-table[data-peek] :is(.play-gl, .play-stage) {
-    translate: none;
-  }
+.play-table.is-peeking .play-compass {
+  opacity: 0;
 }
 .play-peek-hint {
   bottom: 7rem;
