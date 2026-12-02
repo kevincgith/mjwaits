@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import { Engine, type Frame } from "./engine";
 import { offsetIn, readFrame } from "./frame";
 import * as THREE from "three";
-import { BACK, bubbleBox, feltToHand, layoutTable, lying, lyingDown, SWAP_ROW, THICK, TILE_H, TILE_W, type Dims, type Layout, type Piece, type Rack } from "./layout";
+import { BACK, bubbleBox, feltToHand, layoutTable, lying, lyingDown, SHADOW_W, shadowAt, SWAP_ROW, THICK, TILE_H, TILE_W, type Dims, type Layout, type Piece, type Rack } from "./layout";
 import { chain, rotateX, rotateZ, scale, translate, type Mat } from "./mat";
 import { cornerZoom, layoutCorner } from "./corner";
 import { sharedAtlas, type Atlas } from "./textures";
@@ -87,6 +87,18 @@ const DOUBLE_TAP_MS = 320;
 // where it's easing, and your table at rest - its felt's turn, its depth of
 // view and where your row lay on it.
 type Lean = { side: PeekSide | null; v: number; from: number; to: number; at: number; raf: number; base: string; persp: number; hand0: number[] | null };
+
+// Each other seat's concealed kongs on the felt (their tiles' ids `kong:`), as boxes.
+function concealedKongs(layout: Layout) {
+  const out: { side: string; x0: number; y0: number; x1: number; y1: number }[] = [];
+  const melds = new Set(layout.felt.pieces.flatMap((p) => (p.id?.startsWith("kong:") ? [p.id.split(":").slice(0, 3).join(":")] : [])));
+  for (const meld of melds) {
+    const ps = layout.felt.pieces.filter((p) => p.id?.startsWith(`${meld}:`));
+    const r = Math.max(...ps.map((p) => Math.hypot(p.m[0], p.m[1], p.m[2]))) * 0.5 * TILE_H;
+    out.push({ side: meld.split(":")[1], x0: Math.min(...ps.map((p) => p.m[12])) - r, x1: Math.max(...ps.map((p) => p.m[12])) + r, y0: Math.min(...ps.map((p) => p.m[13])) - r, y1: Math.max(...ps.map((p) => p.m[13])) + r });
+  }
+  return out;
+}
 
 // Every tile, `L.v` of the way to its true size - all the size of the
 // table's own (the ponds' and melds'), as on a real table - each row grown
@@ -199,13 +211,29 @@ function trueSizes(layout: Layout, d: Dims, L: Lean) {
         const pose = q.anim?.pose;
         if (pose) q.anim = { ...q.anim!, pose: (t) => chain(by, pose(t)) };
       }
-      // (Its 叮 bars with it.)
-      for (const q of layout.felt.quads) if (q.kind.startsWith("ding-") && q.m[12] > px0 && q.m[12] < px1 && q.m[13] > py0 && q.m[13] < py1) q.m = chain(by, q.m);
+      // (Its shadows, last-discard pin and 叮 bars with it.)
+      for (const q of layout.felt.quads) {
+        if (!(q.kind === "shadow" || q.kind === "pin" || q.kind.startsWith("ding-")) || q.m[12] < px0 || q.m[12] > px1 || q.m[13] < py0 || q.m[13] > py1) continue;
+        q.m = chain(by, q.m);
+        const pose = q.anim?.pose;
+        if (pose) q.anim = { ...q.anim!, pose: (t) => chain(by, pose(t)) };
+      }
     }
     // (A standing tile's thickness runs from its foot toward you.)
     const foot = edge - THICK * T;
     const flatY = edge - 0.5 * TILE_H * T;
     for (const { p, x } of line) target.set(p, p.hit !== undefined ? chain(translate(x, foot, 0), rotateX(-90), translate(0, (-TILE_H / 2) * T, 0), scale(T)) : p.face === BACK ? lyingDown(x, flatY, T) : lying(x, flatY, T));
+    // (Their shadows on the felt, as every tile lying there has - growing
+    // in as they settle, not waiting where they'll land. A standing tile's
+    // round its foot.)
+    const shade = Math.max(0, Math.min(1, (1 - Math.pow(1 - v, 3) - 0.8) / 0.2));
+    if (shade > 0) {
+      for (const { p, x } of line) {
+        const q = p.hit !== undefined ? { kind: "shadow" as const, m: chain(translate(x, foot + 0.5 * THICK * T, 0.4), scale(SHADOW_W * T, 1.6 * THICK * T, 1)) } : shadowAt(x, flatY, T);
+        const [cx, cy] = [q.m[12], q.m[13]];
+        layout.felt.quads.push({ ...q, m: chain(translate(cx, cy, 0), scale(shade, shade, 1), translate(-cx, -cy, 0), q.m) });
+      }
+    }
     // (A kong's fourth on the one it's over.)
     const laid = line.filter(({ p }) => p.hit === undefined);
     for (const t of tops) {
@@ -352,6 +380,7 @@ export default function TableGL({
   const viewRef = useRef(view);
   viewRef.current = view;
   const racks = useRef<Rack[]>([]);
+  const kongs = useRef<{ side: string; x0: number; y0: number; x1: number; y1: number }[]>([]);
   const onPeekRef = useRef(onPeek);
   onPeekRef.current = onPeek;
   if (import.meta.env.DEV) (window as unknown as { __glView: GLTableView }).__glView = view;
@@ -439,6 +468,9 @@ export default function TableGL({
     const layout = corner ? layoutCorner(viewRef.current, dims.current, camera.current) : layoutTable(viewRef.current, dims.current);
     // Leaning in to a side seat (see lean): its tiles true to size, your
     // own row down on the table with the rest.
+    // (Each seat's concealed kongs, where a finger starts a peek too - before
+    // the lean moves anything.)
+    kongs.current = concealedKongs(layout);
     if (!corner && lean.current.v > 0.001) trueSizes(layout, dims.current, lean.current);
     racks.current = layout.felt.racks ?? [];
     middle.style.left = `${layout.middle.x}px`;
@@ -781,7 +813,9 @@ export default function TableGL({
       const q = pointerIn(root, e);
       if (e3.pickHand(q.x, q.y, root.clientWidth, root.clientHeight) !== null) return;
       const p = feltAt(e);
-      const rack = p && racks.current.find((r) => r.centres.length && p.x >= r.box.x0 && p.x <= r.box.x1 && p.y >= r.box.y0 && p.y <= r.box.y1);
+      // (On their standing tiles, or a concealed kong - not their other melds.)
+      const inside = (b: { x0: number; y0: number; x1: number; y1: number }) => !!p && p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1;
+      const rack = p && racks.current.find((r) => r.centres.length && (inside(r.hit) || kongs.current.some((k) => k.side === r.side && inside(k))));
       if (!p || !rack) return;
       held = { rack, at: placeOn(rack, p), id: e.pointerId };
       root.setPointerCapture(e.pointerId);

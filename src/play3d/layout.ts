@@ -70,7 +70,8 @@ export interface Piece {
   m: Mat;
   // Which tile on the table it is - for a peek's look over a shoulder to
   // find (TableGL). `wall:<side>:<n>` its player's n-th from their left,
-  // `pond:<side>:<n>`, `meld:<side>:<m>:<k>` (`...:top` a kong's fourth), `flower:<side>:<k>`.
+  // `pond:<side>:<n>`, `meld:<side>:<m>:<k>` (`...:top` a kong's fourth;
+  // `kong:` for another seat's concealed kong), `flower:<side>:<k>`.
   id?: string;
   shade: [number, number];
   // 1, or 0 for a tile you can't throw now (食替), drawn dimmed.
@@ -136,6 +137,9 @@ export interface Rack {
   axis: "x" | "y";
   centres: number[];
   box: { x0: number; y0: number; x1: number; y1: number };
+  // Where a finger on it starts a peek: just its standing tiles (not the
+  // melds in front of them - a press there shows its copies seen).
+  hit: { x0: number; y0: number; x1: number; y1: number };
 }
 
 // Something standing on the felt (a name card, the dealer's disc): its unit
@@ -322,7 +326,9 @@ function seeThrough(side: PeekSide, w: GLWall, groups: Group[]): Group[] {
     if (!(m.kind === "kong" && m.concealed)) return g;
     const n = k++;
     const tiles = w.glassKongs?.[n];
-    return tiles ? { ...g, glass: { face: faceOf(tiles[0]), open: !!w.peekOpen, key: `kong:${side}:${n}` } } : g;
+    // (Known as one by its tiles' ids, `kong:` - a finger on it peeks.)
+    const hidden = { ...g, id: g.id?.replace(/^meld:/, "kong:") };
+    return tiles ? { ...hidden, glass: { face: faceOf(tiles[0]), open: !!w.peekOpen, key: `kong:${side}:${n}` } } : hidden;
   });
 }
 
@@ -736,7 +742,8 @@ export function layoutTable(view: GLTableView, d: Dims): Layout {
     if (!top.down) {
       // (In front of its melds, when they're in front of it.)
       const lane = (topFront ? tSeatY0 + tSeatH : edgeY0 + tEdgeH) + 0.75 * T;
-      addRack({ side: "top", axis: "x", centres: xs.map((v) => v + 0.36 * Wt), box: { x0: edgeX0 - tp, y0: edgeY0 - 1.3 * Wt, x1: edgeX0 + tEdgeW + tp, y1: lane + 0.6 * T } }, lane, topPoses, true, tdrew, 1);
+      const tBox = { x0: edgeX0 - tp, y0: edgeY0 - 1.3 * Wt, x1: edgeX0 + tEdgeW + tp, y1: lane + 0.6 * T };
+      addRack({ side: "top", axis: "x", centres: xs.map((v) => v + 0.36 * Wt), box: tBox, hit: { ...tBox, y1: edgeY0 + tEdgeH + 0.3 * T } }, lane, topPoses, true, tdrew, 1);
     }
     // Melds and bonus tiles from the right end (their left), each group's
     // tiles right to left.
@@ -835,7 +842,9 @@ export function layoutTable(view: GLTableView, d: Dims): Layout {
       const clear = (S.sideW ? S.seatGap - S.meldIn + S.sideW : 0) + 0.75 * T;
       const lane = which === "left" ? edgeX0 + S.edgeW + clear : edgeX0 - clear;
       const [bx0, bx1] = which === "left" ? [edgeX0 - 1.5 * Wg, lane + 0.6 * T] : [lane - 0.6 * T, edgeX0 + S.edgeW + 1.5 * Wg];
-      addRack({ side: which, axis: "y", centres: ys.map((v) => v + 0.36 * Wg), box: { x0: bx0, y0: edgeY0 - p, x1: bx1, y1: edgeY1 + p } }, lane, poses, which === "right", drew, dir);
+      const sBox = { x0: bx0, y0: edgeY0 - p, x1: bx1, y1: edgeY1 + p };
+      const sHit = which === "left" ? { ...sBox, x1: edgeX0 + S.edgeW + 0.3 * T } : { ...sBox, x0: edgeX0 - 0.3 * T };
+      addRack({ side: which, axis: "y", centres: ys.map((v) => v + 0.36 * Wg), box: sBox, hit: sHit }, lane, poses, which === "right", drew, dir);
     }
     // The melds: in front of the wall, stepped in toward it till the hand's
     // laid down; columns from the player's left (the far end for the left

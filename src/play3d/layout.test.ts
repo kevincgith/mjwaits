@@ -560,6 +560,23 @@ describe("a peek on the WebGL table", () => {
     expect(foot).toBeLessThan(top);
     expect(foot).toBeGreaterThan(top - 0.6 * DIMS.tile);
   });
+  it("starts a peek only from a seat's standing tiles or a concealed kong - not its other melds", () => {
+    const t = (rank: number) => ({ suit: "t" as const, rank });
+    const melds = [
+      { kind: "kong" as const, tiles: [t(3), t(3), t(3), t(3)], concealed: true, from: null },
+      { kind: "triplet" as const, tiles: [t(7), t(7), t(7)], concealed: false, from: 1 },
+    ];
+    const out = layoutTable({ ...table(), walls: { right: wall(16), top: wall(16), left: { ...wall(10), melds } } }, DIMS).felt;
+    const rack = out.racks!.find((r) => r.side === "left")!;
+    const inHit = (p: Piece) => p.m[12] >= rack.hit.x0 && p.m[12] <= rack.hit.x1 && p.m[13] >= rack.hit.y0 && p.m[13] <= rack.hit.y1;
+    // (Its standing tiles inside; its pung - and its kong, found by its own ids - not.)
+    expect(out.pieces.filter((p) => p.id?.startsWith("wall:left:")).every(inHit)).toBe(true);
+    const pung = out.pieces.filter((p) => p.id?.startsWith("meld:left:1:"));
+    const kong = out.pieces.filter((p) => p.id?.startsWith("kong:left:0:"));
+    expect(pung).toHaveLength(3);
+    expect(kong.length).toBeGreaterThanOrEqual(4);
+    expect(pung.some(inHit)).toBe(false);
+  });
   it("leant toward, a seat's own standing tiles show their faces - no window, nothing seen through", () => {
     const out = layoutTable(table({ side: "left", at: 8, tiles, lean: true }), DIMS).felt;
     expect(out.glass).toEqual([]);
