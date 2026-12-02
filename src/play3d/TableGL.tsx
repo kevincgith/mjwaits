@@ -10,7 +10,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Engine, type Frame } from "./engine";
 import { offsetIn, readFrame } from "./frame";
-import { bubbleBox, feltToHand, layoutTable, SWAP_ROW, type Dims, type Rack } from "./layout";
+import * as THREE from "three";
+import { BACK, bubbleBox, feltToHand, layoutTable, lying, lyingDown, SHADOW_W, shadowAt, SWAP_ROW, THICK, TILE_H, TILE_W, type Dims, type Layout, type Piece, type Rack } from "./layout";
+import { chain, rotateX, rotateZ, scale, translate, type Mat } from "./mat";
 import { cornerZoom, layoutCorner } from "./corner";
 import { sharedAtlas, type Atlas } from "./textures";
 import { CORNER_TILT, CORNER_TILT_MAX, CORNER_TILT_MIN, CORNER_YAW, type CornerCamera, type GLSide, type GLTableView, type PeekSide } from "./types";
@@ -80,6 +82,214 @@ const offTable = (e: PointerEvent) =>
 const DRAG_YAW = 0.4;
 const DRAG_TILT = 0.25;
 const DOUBLE_TAP_MS = 320;
+
+// A side peek's lean (see TableGL): toward which seat, how far (0..1) and
+// where it's easing, and your table at rest - its felt's turn, its depth of
+// view and where your row lay on it.
+type Lean = { side: PeekSide | null; v: number; from: number; to: number; at: number; raf: number; base: string; persp: number; hand0: number[] | null };
+
+// Each other seat's concealed kongs on the felt (their tiles' ids `kong:`), as boxes.
+function concealedKongs(layout: Layout) {
+  const out: { side: string; x0: number; y0: number; x1: number; y1: number }[] = [];
+  const melds = new Set(layout.felt.pieces.flatMap((p) => (p.id?.startsWith("kong:") ? [p.id.split(":").slice(0, 3).join(":")] : [])));
+  for (const meld of melds) {
+    const ps = layout.felt.pieces.filter((p) => p.id?.startsWith(`${meld}:`));
+    const r = Math.max(...ps.map((p) => Math.hypot(p.m[0], p.m[1], p.m[2]))) * 0.5 * TILE_H;
+    out.push({ side: meld.split(":")[1], x0: Math.min(...ps.map((p) => p.m[12])) - r, x1: Math.max(...ps.map((p) => p.m[12])) + r, y0: Math.min(...ps.map((p) => p.m[13])) - r, y1: Math.max(...ps.map((p) => p.m[13])) + r });
+  }
+  return out;
+}
+
+// Every tile, `L.v` of the way to its true size - all the size of the
+// table's own (the ponds' and melds'), as on a real table - each row grown
+// or shrunk about its middle on the felt, so it stays where it lies: the
+// side racks and across's a size up, your row (moved from its own view
+// onto the felt where it's seen) down.
+function trueSizes(layout: Layout, d: Dims, L: Lean) {
+  const v = L.v;
+  const sizeOf = (m: Mat) => Math.hypot(m[0], m[1], m[2]);
+  // (Grown or shrunk `r` about `c`, its middle then at `to`.)
+  const about = (ps: Piece[], c: [number, number], r: number, to: [number, number] = c) => {
+    const k = 1 + (r - 1) * v;
+    const s = chain(translate(c[0] + (to[0] - c[0]) * v, c[1] + (to[1] - c[1]) * v, 0), scale(k), translate(-c[0], -c[1], 0));
+    for (const p of ps) p.m = chain(s, p.m);
+  };
+  const middleOf = (ps: Piece[]): [number, number] => {
+    const xs = ps.map((p) => p.m[12]);
+    const ys = ps.map((p) => p.m[13]);
+    return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+  };
+  // (The spotlight's bubble - standing to face you as you sit - put away as
+  // you lean, back as you sit back: shrunk to nothing about its middle.)
+  const keep = Math.max(0, 1 - v / 0.3);
+  const bubble = layout.felt.quads.find((q) => q.kind.startsWith("bubble-"));
+  if (keep < 1 && bubble) {
+    const [bx, by, bz] = [bubble.m[12], bubble.m[13], bubble.m[14]];
+    const shrink = chain(translate(bx, by, bz), scale(keep), translate(-bx, -by, -bz));
+    for (const q of [bubble, ...layout.felt.pieces.filter((p) => p.id === "spot")]) {
+      q.m = chain(shrink, q.m);
+      const pose = q.anim?.pose;
+      if (pose) q.anim = { ...q.anim!, pose: (t) => chain(shrink, pose(t)) };
+    }
+  }
+  // (A side rack no longer than the table: grown only as far as the felt's
+  // length leaves room for, a little in from each end - and kept on it.)
+  const [y0, y1] = [0.45 * d.rem + 0.15 * d.tile, d.feltH - d.under - 0.35 * d.rem - 0.15 * d.tile];
+  const [x0, x1] = [0.7 * d.rem + 0.15 * d.tile, d.feltW - 0.7 * d.rem - 0.15 * d.tile];
+  for (const side of ["left", "right", "top"] as const) {
+    const row = layout.felt.pieces.filter((p) => p.id?.startsWith(`wall:${side}:`));
+    if (!row.length) continue;
+    const size = sizeOf(row[0].m);
+    const c = middleOf(row);
+    const along = side === "top" ? 12 : 13;
+    const [lo, hi] = side === "top" ? [x0, x1] : [y0, y1];
+    const span = Math.max(...row.map((p) => p.m[along])) - Math.min(...row.map((p) => p.m[along])) + TILE_W * size;
+    const r = Math.min(d.tile / size, (hi - lo) / span);
+    const half = (span * r) / 2;
+    const mid = Math.max(lo + half, Math.min(hi - half, c[along - 12]));
+    about(row, c, r, side === "top" ? [mid, c[1]] : [c[0], mid]);
+  }
+  // Your row: from where it's seen at rest (moved from its own view onto the
+  // felt - its pieces run from its left end, feltToHand's from its middle) to
+  // sitting straight on the table at your edge, the table's size, in one line
+  // as it's seen: your melds and bonus tiles on the left lying flat, your
+  // tiles standing upright facing you (a drawn tile still apart).
+  if (L.hand0 && layout.hand.pieces.length) {
+    const back = chain(DOMMatrix.fromFloat32Array(new Float32Array(L.hand0)).inverse().toFloat32Array(), translate(-layout.hand.width / 2, 0, 0));
+    const seen = layout.hand.pieces.map((p) => ({ ...p, m: chain(back, p.m), anim: undefined, fly: undefined, ease: undefined }));
+    const T = d.tile;
+    const pitch = TILE_W * T;
+    const cx = d.feltW / 2;
+    // (Side by side in the order they're seen, touching - a gap kept only
+    // where there was one: between melds, before your tiles, before a drawn
+    // tile. Each kind is measured against its own spacing - your melds sit
+    // closer at rest than your tiles, so one measure made gaps everywhere.)
+    const lineUp = (ps: typeof seen) => {
+      const sorted = [...ps].sort((a, b) => a.m[12] - b.m[12]);
+      const stands = (p: (typeof seen)[number]) => p.hit !== undefined;
+      const steps = (k: boolean) => sorted.slice(1).flatMap((q, j) => (stands(q) === k && stands(sorted[j]) === k ? [q.m[12] - sorted[j].m[12]] : [])).filter((g) => g > 1);
+      const unit = { true: Math.min(...steps(true)), false: Math.min(...steps(false)) };
+      const gaps = sorted.map((p, i) => {
+        if (!i) return 0;
+        const q = sorted[i - 1];
+        if (stands(p) !== stands(q)) return 0.3 * T;
+        return p.m[12] - q.m[12] > 1.25 * unit[`${stands(p)}`] ? 0.3 * T : 0;
+      });
+      const xs: number[] = [];
+      let x = 0;
+      sorted.forEach((_, i) => (x += i ? pitch + gaps[i] : 0, xs.push(x)));
+      const mid = xs.length ? xs[xs.length - 1] / 2 : 0;
+      return sorted.map((p, i) => ({ p, x: cx + xs[i] - mid }));
+    };
+    // (One line, in the order it's seen - your melds and bonus tiles on the
+    // left lying flat, your tiles on the right standing - every tile's near
+    // edge just in from your edge of the felt: by the rim, never on it.)
+    const target = new Map<Piece, Mat>();
+    const tops = seen.filter((p) => p.id?.endsWith(":top"));
+    const line = lineUp(seen.filter((p) => !tops.includes(p)));
+    const edge = d.feltH - 0.04 * T;
+    // (How far each reaches in from there: a standing tile its thickness, a lying one its length.)
+    const depth = (p: Piece) => (p.hit !== undefined ? THICK * T : TILE_H * T);
+    // (Your pond - its last line near your edge, under where your row sits
+    // at rest - slid in toward the middle as it settles, as far as it takes
+    // to clear your row: each tile only of what lies in line with it. Its
+    // lines kept as they are; over where the compass was - it's put away as
+    // you look - but never past the middle.)
+    const pond = layout.felt.pieces.filter((p) => p.id?.startsWith("pond:bottom:"));
+    const half = (q: Piece) => [(Math.abs(q.m[0]) * TILE_W + Math.abs(q.m[4]) * TILE_H) / 2, (Math.abs(q.m[1]) * TILE_W + Math.abs(q.m[5]) * TILE_H) / 2];
+    const short = Math.max(0, ...line.flatMap(({ p, x }) => pond.filter((q) => Math.abs(q.m[12] - x) < half(q)[0] + 0.5 * TILE_W * T).map((q) => q.m[13] + half(q)[1] + 0.15 * T - (edge - depth(p)))));
+    const pondTop = pond.length ? Math.min(...pond.map((q) => q.m[13] - half(q)[1])) : Infinity;
+    const need = Math.min(short, Math.max(0, pondTop - (layout.middle.y + 0.15 * T)));
+    const w = 1 - Math.pow(1 - v, 3);
+    const slide = need * w;
+    if (slide > 0) {
+      const by = translate(0, -slide, 0);
+      const [px0, px1] = [Math.min(...pond.map((q) => q.m[12])) - 0.6 * T, Math.max(...pond.map((q) => q.m[12])) + 0.6 * T];
+      const [py0, py1] = [Math.min(...pond.map((q) => q.m[13])) - 0.6 * T, Math.max(...pond.map((q) => q.m[13])) + 0.6 * T];
+      for (const q of pond) {
+        q.m = chain(by, q.m);
+        const pose = q.anim?.pose;
+        if (pose) q.anim = { ...q.anim!, pose: (t) => chain(by, pose(t)) };
+      }
+      // (Its shadows, last-discard pin and 叮 bars with it.)
+      for (const q of layout.felt.quads) {
+        if (!(q.kind === "shadow" || q.kind === "pin" || q.kind.startsWith("ding-")) || q.m[12] < px0 || q.m[12] > px1 || q.m[13] < py0 || q.m[13] > py1) continue;
+        q.m = chain(by, q.m);
+        const pose = q.anim?.pose;
+        if (pose) q.anim = { ...q.anim!, pose: (t) => chain(by, pose(t)) };
+      }
+    }
+    // (A standing tile's thickness runs from its foot toward you.)
+    const foot = edge - THICK * T;
+    const flatY = edge - 0.5 * TILE_H * T;
+    for (const { p, x } of line) target.set(p, p.hit !== undefined ? chain(translate(x, foot, 0), rotateX(-90), translate(0, (-TILE_H / 2) * T, 0), scale(T)) : p.face === BACK ? lyingDown(x, flatY, T) : lying(x, flatY, T));
+    // (Their shadows on the felt, as every tile lying there has - growing
+    // in as they settle, not waiting where they'll land. A standing tile's
+    // round its foot.)
+    const shade = Math.max(0, Math.min(1, (1 - Math.pow(1 - v, 3) - 0.8) / 0.2));
+    if (shade > 0) {
+      for (const { p, x } of line) {
+        const q = p.hit !== undefined ? { kind: "shadow" as const, m: chain(translate(x, foot + 0.5 * THICK * T, 0.4), scale(SHADOW_W * T, 1.6 * THICK * T, 1)) } : shadowAt(x, flatY, T);
+        const [cx, cy] = [q.m[12], q.m[13]];
+        layout.felt.quads.push({ ...q, m: chain(translate(cx, cy, 0), scale(shade, shade, 1), translate(-cx, -cy, 0), q.m) });
+      }
+    }
+    // (A kong's fourth on the one it's over.)
+    const laid = line.filter(({ p }) => p.hit === undefined);
+    for (const t of tops) {
+      const under = laid.reduce((a, b) => (Math.abs(b.p.m[12] - t.m[12]) < Math.abs(a.p.m[12] - t.m[12]) ? b : a), laid[0]);
+      if (under) target.set(t, lying(under.x, flatY, T, 0, THICK * T + 1));
+    }
+    // (Never down through the table on the way - nor what's lying on it: kept
+    // above a lying tile's top till it's nearly there, then set down.)
+    // (And settled early in the turn - small and down at your edge before
+    // the table's turned far - so it's soon clear of your pond.)
+    const floor = THICK * T + 1;
+    const clear = w < 0.85 ? floor : floor * (1 - (w - 0.85) / 0.15);
+    for (const p of seen) {
+      const to = target.get(p);
+      if (!to) continue;
+      const m = blend(p.m, to, w);
+      const low = m[14] - (Math.abs(m[2]) * TILE_W) / 2 - (Math.abs(m[6]) * TILE_H) / 2 + Math.min(0, m[10] * THICK);
+      const atRest = to[14] - (Math.abs(to[2]) * TILE_W) / 2 - (Math.abs(to[6]) * TILE_H) / 2 + Math.min(0, to[10] * THICK);
+      const need = Math.max(atRest, clear) - low;
+      p.m = need > 0 ? chain(translate(0, 0, need), m) : m;
+    }
+    layout.felt.pieces.push(...seen);
+    // (Gone from its own view meanwhile - but still there, shrunk to
+    // nothing, so it knows what's played: let go, your tiles don't topple
+    // over again. Not eased away: just gone.)
+    const gone = scale(0);
+    layout.hand.pieces = layout.hand.pieces.map((p) => ({ ...p, m: gone, ease: undefined }));
+    layout.hand.quads = layout.hand.quads.map((q) => ({ ...q, m: gone, ease: undefined }));
+  }
+  // (Going round behind across, every tile lying on the table - drawn to
+  // be read from your seat - turned where it lies to be read from theirs:
+  // its face fading out as the table turns, turned half way round, and
+  // fading back in.)
+  if (L.side === "top") {
+    const k = Math.max(0, 1 - Math.abs(v - 0.5) / 0.22);
+    const blank = k * k * (3 - 2 * k);
+    const half = rotateZ(180);
+    for (const p of layout.felt.pieces) {
+      if (Math.abs(p.m[10]) < 0.7 * sizeOf(p.m)) continue;
+      if (blank > 0 && p.face !== BACK) p.blank = blank;
+      if (v < 0.5) continue;
+      p.m = chain(p.m, half);
+      const pose = p.anim?.pose;
+      if (pose) p.anim = { ...p.anim!, pose: (t) => chain(pose(t), half) };
+    }
+  }
+}
+
+// Between two poses, `k` of the way: place and size straight, turn the shortest way round.
+function blend(a: ArrayLike<number>, b: ArrayLike<number>, k: number): Mat {
+  const [pa, pb, sa, sb] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const [qa, qb] = [new THREE.Quaternion(), new THREE.Quaternion()];
+  new THREE.Matrix4().fromArray(Array.from(a)).decompose(pa, qa, sa);
+  new THREE.Matrix4().fromArray(Array.from(b)).decompose(pb, qb, sb);
+  return new Float32Array(new THREE.Matrix4().compose(pa.lerp(pb, k), qa.slerp(qb, k), sa.lerp(sb, k)).toArray());
+}
 
 // Each seat's name card outside its edge of the table, wherever the
 // camera has put that, kept on the screen and clear of the top buttons and the bar.
@@ -170,6 +380,7 @@ export default function TableGL({
   const viewRef = useRef(view);
   viewRef.current = view;
   const racks = useRef<Rack[]>([]);
+  const kongs = useRef<{ side: string; x0: number; y0: number; x1: number; y1: number }[]>([]);
   const onPeekRef = useRef(onPeek);
   onPeekRef.current = onPeek;
   if (import.meta.env.DEV) (window as unknown as { __glView: GLTableView }).__glView = view;
@@ -255,6 +466,12 @@ export default function TableGL({
       e.sizeBubbles(b.bw, b.bh, b.em, Math.min(3, window.devicePixelRatio || 1) * 1.5);
     }
     const layout = corner ? layoutCorner(viewRef.current, dims.current, camera.current) : layoutTable(viewRef.current, dims.current);
+    // Leaning in to a side seat (see lean): its tiles true to size, your
+    // own row down on the table with the rest.
+    // (Each seat's concealed kongs, where a finger starts a peek too - before
+    // the lean moves anything.)
+    kongs.current = concealedKongs(layout);
+    if (!corner && lean.current.v > 0.001) trueSizes(layout, dims.current, lean.current);
     racks.current = layout.felt.racks ?? [];
     middle.style.left = `${layout.middle.x}px`;
     middle.style.top = `${layout.middle.y}px`;
@@ -596,7 +813,9 @@ export default function TableGL({
       const q = pointerIn(root, e);
       if (e3.pickHand(q.x, q.y, root.clientWidth, root.clientHeight) !== null) return;
       const p = feltAt(e);
-      const rack = p && racks.current.find((r) => r.centres.length && p.x >= r.box.x0 && p.x <= r.box.x1 && p.y >= r.box.y0 && p.y <= r.box.y1);
+      // (On their standing tiles, or a concealed kong - not their other melds.)
+      const inside = (b: { x0: number; y0: number; x1: number; y1: number }) => !!p && p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1;
+      const rack = p && racks.current.find((r) => r.centres.length && (inside(r.hit) || kongs.current.some((k) => k.side === r.side && inside(k))));
       if (!p || !rack) return;
       held = { rack, at: placeOn(rack, p), id: e.pointerId };
       root.setPointerCapture(e.pointerId);
@@ -638,6 +857,87 @@ export default function TableGL({
     shown.current = key;
     draw.current(false);
   });
+
+  // Looking over a seat's shoulder at their hand: your table turned about
+  // their rack (across's most of the way round), lower and nearer - their
+  // hand standing facing you - every tile its true size (the racks a size
+  // up, your row down onto the table; all else where it lies). Let go, it
+  // all turns back. The felt's own CSS turn: the tiles follow it,
+  // re-measured each frame.
+  const lean = useRef<Lean>({ side: null, v: 0, from: 0, to: 0, at: 0, raf: 0, base: "", persp: 1100, hand0: null });
+  useEffect(() => {
+    const felt = feltRef.current;
+    const stage = felt?.parentElement;
+    if (!felt || !stage || view.corner) return;
+    const p = view.peek;
+    const side = p?.lean && p.side && p.tiles && !p.closing ? p.side : null;
+    const L = lean.current;
+    const to = side ? 1 : 0;
+    if (to === L.to && (!side || side === L.side)) return;
+    const tune = { angle: 60, across: 165, tilt: 24, scale: 1.1, up: 0.45, acrossUp: 0.2, lift: 0.12, pull: 0.8, far: 3.2, inMs: 440, outMs: 340, acrossSlow: 1.4, ...(import.meta.env.DEV ? (window as unknown as { __lean?: object }).__lean : {}) };
+    if (L.v < 0.001) {
+      // (Your table at rest: its turn, its depth of view, and where your row
+      // is on it - kept there as the table turns.)
+      felt.style.transform = "";
+      stage.style.perspective = "";
+      L.base = getComputedStyle(felt).transform;
+      L.persp = parseFloat(getComputedStyle(stage).perspective) || 1100;
+      L.hand0 = dims.current?.feltToHand ? Array.from(dims.current.feltToHand) : null;
+    }
+    if (side) L.side = side;
+    L.from = L.v;
+    L.to = to;
+    L.at = performance.now();
+    cancelAnimationFrame(L.raf);
+    const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+    const place = () => {
+      const rack = racks.current.find((r) => r.side === L.side);
+      if (!rack || L.v < 0.001) {
+        felt.style.transform = "";
+        stage.style.perspective = "";
+        return;
+      }
+      const W = felt.offsetWidth;
+      const H = felt.offsetHeight;
+      // (From the felt's transform origin, its bottom edge's middle.)
+      const rx = (rack.box.x0 + rack.box.x1) / 2 - W / 2;
+      const ry = (rack.axis === "x" ? (rack.box.y0 + rack.box.y1) / 2 : (rack.centres[0] + rack.centres[rack.centres.length - 1]) / 2) - H;
+      const v = L.v;
+      // (Only part way to the middle: a lean of the head toward them, not a seat change.)
+      // (Across's held lower: the table turned round fills the screen below it.)
+      const up = L.side === "top" ? tune.acrossUp : tune.up;
+      const [tx, ty] = [rx + (0 - rx) * tune.pull * v, ry + (-up * H - ry) * tune.pull * v];
+      // (Across: most of the way round, as if behind them - their hand facing you.)
+      const a = (L.side === "left" ? -1 : 1) * (L.side === "top" ? tune.across : tune.angle) * v;
+      const sc = 1 + (tune.scale - 1) * v;
+      // (Seen from further off as it turns - a narrower view, nothing stretched
+      // - lifted clear of your row, and laid back: your head lower.)
+      stage.style.perspective = `${L.persp * (1 + (tune.far - 1) * v)}px`;
+      felt.style.transform = `translateY(${-tune.lift * H * v}px) ${L.base} rotateX(${tune.tilt * v}deg) translate(${tx}px, ${ty}px) rotateZ(${a}deg) scale3d(${sc}, ${sc}, ${sc}) translate(${-rx}px, ${-ry}px)`;
+    };
+    // (Dev only: held part way, to look at.)
+    const hold = (tune as { hold?: number }).hold;
+    if (import.meta.env.DEV && typeof hold === "number" && L.to) {
+      L.v = hold;
+      place();
+      draw.current(true);
+      return;
+    }
+    // (Across's most of the way round: a little longer.)
+    const slow = L.side === "top" ? tune.acrossSlow : 1;
+    // (Reduced motion: turned at once.)
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const step = () => {
+      const k = still ? 1 : Math.min(1, (performance.now() - L.at) / ((L.to ? tune.inMs : tune.outMs) * slow));
+      L.v = L.from + (L.to - L.from) * ease(k);
+      place();
+      draw.current(true);
+      if (k < 1) L.raf = requestAnimationFrame(step);
+      else if (!L.to) L.side = null;
+    };
+    L.raf = requestAnimationFrame(step);
+  }, [view, feltRef]);
+  useEffect(() => () => cancelAnimationFrame(lean.current.raf), []);
 
   return (
     <>

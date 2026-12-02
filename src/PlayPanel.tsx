@@ -205,6 +205,9 @@ const ADVISOR = profileById("veteran");
 const SIDES = ["bottom", "right", "top", "left"] as const;
 // A peek let go: how long its tiles take to settle back into the rack.
 const PEEK_CLOSE_MS = 200;
+// A peek let go: the table's turn back (TableGL's lean, out - across's
+// longer) before its tiles are hidden again, and a frame or two.
+const LEAN_CLOSE_MS = 520;
 // How long a bot "thinks" before a move, like a person: an obvious throw
 // goes almost at once, a close or risky one gets a real pause (difficulty
 // 0..1 from botTurnFor), with a little jitter, and a beat more after a
@@ -1263,6 +1266,12 @@ export function PlayPanel({
   const [peekHint, setPeekHint] = useState(() => !hasPeeked());
   const canPeek = seated && !watch && (online ? online.table.settings.peeking !== false : peekingOn) && mayPeek(game, HUMAN, HUMAN + 1);
   const peekSeat = canPeek && peekHold && !peekHold.closing ? SIDES.indexOf(peekHold.side) : null;
+  // A peek: your table turned round to look over their shoulder, its tiles
+  // true to size (TableGL) - till it's turned back. (Seen from a corner, a
+  // window instead.)
+  const leanSide = canPeek && !corner && peekHold ? peekHold.side : null;
+  const leaning = useRef(false);
+  leaning.current = !!leanSide;
   // Who's peeking at you, by this screen's seats.
   const peekers = online && net ? (online.table.view?.peekedBy ?? []).map(net.toLocal) : [];
   const peekSent = useRef<number | null>(null);
@@ -1282,7 +1291,7 @@ export function PlayPanel({
     } else {
       // Let go: the tiles settle back into the rack, then they're gone.
       setPeekHold((h) => h && { ...h, closing: true });
-      peekClosing.current = window.setTimeout(() => setPeekHold(null), PEEK_CLOSE_MS);
+      peekClosing.current = window.setTimeout(() => setPeekHold(null), leaning.current ? LEAN_CLOSE_MS : PEEK_CLOSE_MS);
     }
   }, []);
   // 獎池: each draw everyone puts this in the pot; a 自摸 takes it all. 0: off.
@@ -3946,7 +3955,7 @@ export function PlayPanel({
     rows: { bottom: glRow(HUMAN), right: glRow(1), top: glRow(2), left: glRow(3) },
     flights: glFlights,
     ...(corner ? { corner: { bottom: glWall(HUMAN) } } : {}),
-    ...(canPeek ? { peek: { side: peekHold?.side ?? null, at: peekHold?.at ?? 0, tiles: peekTiles, ...(peekHold?.closing ? { closing: true } : {}) } } : {}),
+    ...(canPeek ? { peek: { side: peekHold?.side ?? null, at: peekHold?.at ?? 0, tiles: peekTiles, ...(peekHold?.closing ? { closing: true } : {}), ...(leanSide ? { lean: true } : {}) } } : {}),
   };
 
   // Your ways to make a run with the discard - each run once (with only one,
@@ -3958,7 +3967,7 @@ export function PlayPanel({
 
   return (
     <div className={`play-screen${swapGiving ? " is-sweeping" : ""}`}>
-      <div className={`play-table${corner ? " is-corner" : ""}${canTalk ? " has-talk" : ""}`} ref={tableRef}>
+      <div className={`play-table${corner ? " is-corner" : ""}${canTalk ? " has-talk" : ""}${leanSide && !peekHold?.closing ? " is-peeking" : ""}`} ref={tableRef}>
         <div className="play-corner">
           <button type="button" className="play-icon-button" onClick={onExit} aria-label="Leave the table" title="Leave">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -4251,7 +4260,7 @@ export function PlayPanel({
         {badge(1)}
         {corner && badge(HUMAN)}
         {corner && dragHint && <p className="play-corner-hint">Drag to move the camera · double-tap to reset</p>}
-        {canPeek && peekHint && <p className="play-corner-hint play-peek-hint">Drag along a player's rack to peek · they'll know</p>}
+        {canPeek && peekHint && <p className="play-corner-hint play-peek-hint">{corner ? "Drag along a player's rack to peek" : "Hold a player's rack to peek"} · they'll know</p>}
 
         {/* The table itself, tipped away from you in perspective; your hand
             and the bar stay flat in front of it. */}

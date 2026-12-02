@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { BACK, feltToHand, layoutTable, THICK, TILE_H, TILE_W, type Dims, type Piece } from "./layout";
+import { BACK, faceOf, feltToHand, layoutTable, THICK, TILE_H, TILE_W, type Dims, type Piece } from "./layout";
 import { apply, chain, rotateX, translate } from "./mat";
 import { giverOrder, swapSlots } from "./swapOrder";
 import type { Tile } from "@mjwaits/shared/engine/mahjong";
@@ -551,6 +551,44 @@ describe("a peek on the WebGL table", () => {
       expect(mid(3)[13]).toBeCloseTo(mid(11)[13], 6);
     }
   });
+  it("stands across's window just above the compass, clear of a finger on the rack", () => {
+    const out = layoutTable(table({ side: "top", at: 8, tiles }), DIMS);
+    const tray = out.felt.glassQuads!.find((q) => q.kind === "tray")!.m;
+    const top = out.middle.y - DIMS.compass / 2;
+    // Its near edge on the felt (its centre and half its leant height) a hair above the compass.
+    const foot = tray[13] + Math.abs(tray[5]) / 2;
+    expect(foot).toBeLessThan(top);
+    expect(foot).toBeGreaterThan(top - 0.6 * DIMS.tile);
+  });
+  it("starts a peek only from a seat's standing tiles or a concealed kong - not its other melds", () => {
+    const t = (rank: number) => ({ suit: "t" as const, rank });
+    const melds = [
+      { kind: "kong" as const, tiles: [t(3), t(3), t(3), t(3)], concealed: true, from: null },
+      { kind: "triplet" as const, tiles: [t(7), t(7), t(7)], concealed: false, from: 1 },
+    ];
+    const out = layoutTable({ ...table(), walls: { right: wall(16), top: wall(16), left: { ...wall(10), melds } } }, DIMS).felt;
+    const rack = out.racks!.find((r) => r.side === "left")!;
+    const inHit = (p: Piece) => p.m[12] >= rack.hit.x0 && p.m[12] <= rack.hit.x1 && p.m[13] >= rack.hit.y0 && p.m[13] <= rack.hit.y1;
+    // (Its standing tiles inside; its pung - and its kong, found by its own ids - not.)
+    expect(out.pieces.filter((p) => p.id?.startsWith("wall:left:")).every(inHit)).toBe(true);
+    const pung = out.pieces.filter((p) => p.id?.startsWith("meld:left:1:"));
+    const kong = out.pieces.filter((p) => p.id?.startsWith("kong:left:0:"));
+    expect(pung).toHaveLength(3);
+    expect(kong.length).toBeGreaterThanOrEqual(4);
+    expect(pung.some(inHit)).toBe(false);
+  });
+  it("leant toward, a seat's own standing tiles show their faces - no window, nothing seen through", () => {
+    const out = layoutTable(table({ side: "left", at: 8, tiles, lean: true }), DIMS).felt;
+    expect(out.glass).toEqual([]);
+    expect(out.glassQuads).toEqual([]);
+    const shown = out.pieces.filter((p) => p.face === "m1" && Math.abs(p.m[14]) > 0);
+    expect(shown.length).toBeGreaterThan(0);
+    // (Across's too, looked at over their shoulder - their tiles from their left.)
+    const across = layoutTable(table({ side: "top", at: 8, tiles, lean: true }), DIMS).felt;
+    expect(across.glass).toEqual([]);
+    const theirs = across.pieces.filter((p) => p.id?.startsWith("wall:top:")).sort((a, b) => Number(a.id!.split(":")[2]) - Number(b.id!.split(":")[2]));
+    expect(theirs.slice(0, tiles.length).map((p) => p.face)).toEqual(tiles.map(faceOf));
+  });
   it("slides its tiles along with the finger", () => {
     const at = (n: number) => lifted(layoutTable(table({ side: "top", at: n, tiles }), DIMS).felt.glass!);
     const before = new Set(at(8).map((p) => p.ease!.key));
@@ -558,13 +596,28 @@ describe("a peek on the WebGL table", () => {
   });
 
   const kong = { kind: "kong" as const, tiles: [face(5), face(5), face(5), face(5)], concealed: true, from: null };
-  const kongTop = (open: boolean) => layoutTable(table({ side: "top", at: 3, tiles: tiles.slice(0, 13) }, { ...wall(13), melds: [kong], glassKongs: [kong.tiles], peekOpen: open }), DIMS).felt.pieces.find((p) => p.ease?.key === "kong:top:0")!;
+  // (The kong's top tile: the highest of its pieces.)
+  const kongTop = (open: boolean) => {
+    const ps = layoutTable(table({ side: "top", at: 3, tiles: tiles.slice(0, 13) }, { ...wall(13), melds: [kong], glassKongs: [kong.tiles], peekOpen: open }), DIMS).felt.pieces.filter((p) => p.face === "m5");
+    return ps.reduce((a, b) => (b.m[14] > a.m[14] ? b : a));
+  };
 
-  it("turns a concealed kong's top tile up, and lays it back", () => {
-    expect(kongTop(true).face).toBe("m5");
-    // Lifted clear of the stack while it's up; face down again after.
-    expect(kongTop(true).m[14]).toBeGreaterThan(kongTop(false).m[14] - THICK * DIMS.tile);
-    expect(kongTop(true).m).not.toEqual(kongTop(false).m);
+  it("turns a concealed kong's top tile face up where it lies, rolling over, and back", () => {
+    const [up, down] = [kongTop(true), kongTop(false)];
+    // Same place and height - only turned over (no lift into the air).
+    expect(up.m[12]).toBeCloseTo(down.m[12], 6);
+    expect(up.m[13]).toBeCloseTo(down.m[13], 6);
+    // (Face down, its matrix starts a tile's thickness up - turned over in place.)
+    expect(down.m[14] - up.m[14]).toBeCloseTo(THICK * size(up.m), 3);
+    expect(up.m[10]).toBeCloseTo(-down.m[10], 6);
+    // Turned over along its length to get there, ending just where it lies.
+    for (const p of [up, down]) {
+      const end = p.anim!.pose(1);
+      for (let i = 0; i < 16; i++) expect(end[i]).toBeCloseTo(p.m[i], 3);
+    }
+    // (Barely lifted mid-way - a quarter of a tile.)
+    expect(up.anim!.pose(0.5)[14] - up.m[14]).toBeLessThan(0.3 * size(up.m));
+    expect(up.anim!.key).not.toBe(down.anim!.key);
   });
 
   it("lays out as before with no peek allowed", () => {

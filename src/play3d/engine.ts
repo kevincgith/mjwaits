@@ -102,16 +102,19 @@ const TILE_VERTEX = /* glsl */ `
   attribute vec4 aFace;
   attribute vec2 aShade;
   attribute float aTint;
+  attribute float aBlank;
   uniform vec4 uBack;
   varying vec2 vUv;
   varying float vPart;
   varying float vZ;
   varying float vShade;
   varying float vTint;
+  varying float vBlank;
   varying vec4 vRect;
   varying float vX;
   void main() {
     vUv = uv;
+    vBlank = aBlank;
     vX = position.x;
     vPart = aPart;
     vZ = position.z / ${THICK.toFixed(3)};
@@ -130,6 +133,7 @@ const TILE_FRAGMENT_HEAD = /* glsl */ `
   varying float vZ;
   varying float vShade;
   varying float vTint;
+  varying float vBlank;
   varying vec4 vRect;
   varying float vX;
   vec3 side(float z) {
@@ -188,7 +192,7 @@ const tileMaterial = (atlas: THREE.Texture, back: [number, number, number, numbe
       void main() {
         vec3 c;
         if (vPart < 0.5) c = side(vZ) * (1.0 - vShade);
-        else c = texture2D(uAtlas, vRect.xy + vUv * vRect.zw).rgb;
+        else c = mix(texture2D(uAtlas, vRect.xy + vUv * vRect.zw).rgb, ${hex(0xf2ede0)}, vPart < 1.5 ? vBlank : 0.0);
         // 食替: dimmed (brightness 0.62, saturate 0.6).
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
         c = mix(vec3(l), c, mix(0.6, 1.0, vTint)) * mix(0.62, 1.0, vTint);
@@ -382,6 +386,7 @@ class Space {
   face: THREE.InstancedBufferAttribute;
   shade: THREE.InstancedBufferAttribute;
   tint: THREE.InstancedBufferAttribute;
+  blank: THREE.InstancedBufferAttribute;
   // Each tile's place in your hand (for taps), by instance; a pile's tile, likewise.
   hits: (number | undefined)[] = [];
   picks: ([string, number] | undefined)[] = [];
@@ -398,6 +403,8 @@ class Space {
     g.setAttribute("aFace", this.face);
     g.setAttribute("aShade", this.shade);
     g.setAttribute("aTint", this.tint);
+    this.blank = new THREE.InstancedBufferAttribute(new Float32Array(max), 1);
+    g.setAttribute("aBlank", this.blank);
     this.tiles = keep(new THREE.InstancedMesh(g, material, max));
     this.tiles.frustumCulled = false;
     this.tiles.count = 0;
@@ -515,6 +522,7 @@ class Space {
         } else tint = this.fadeAt(f, now);
       }
       this.tint.setX(i, tint);
+      this.blank.setX(i, p.blank ?? 0);
     }
     // Taken over the others only if it changes places with one of them:
     // just shifting along, it slides; coming in from above the row, it waits
@@ -549,7 +557,7 @@ class Space {
     this.tiles.count = n;
     this.hits = this.pieces.map((p) => p.hit);
     this.picks = this.pieces.map((p) => p.pick);
-    this.face.needsUpdate = this.shade.needsUpdate = this.tint.needsUpdate = true;
+    this.face.needsUpdate = this.shade.needsUpdate = this.tint.needsUpdate = this.blank.needsUpdate = true;
     if (this.dice) {
       this.diceItems = dice.slice(0, this.dice.instanceMatrix.count);
       this.diceItems.forEach((d) => begin(d.anim));

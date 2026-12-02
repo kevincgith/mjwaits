@@ -151,7 +151,9 @@ export interface GLTableView {
   // Peeking allowed (after your 叮): which rack a finger's on and the place
   // along it, and that seat's tiles once they've come. `closing`: let go,
   // the tiles settling back.
-  peek?: { side: PeekSide | null; at: number; tiles: Tile[] | null; closing?: boolean };
+  // (`lean`: the seat's looked at over its shoulder, the table turned toward
+  // it - its own standing tiles show their faces, no window.)
+  peek?: { side: PeekSide | null; at: number; tiles: Tile[] | null; closing?: boolean; lean?: boolean };
   // An observer's free camera: the whole table turned and laid back, every
   // hand standing at its edge (the seat that's usually your row, here, is one
   // more wall).
