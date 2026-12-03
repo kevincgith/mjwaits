@@ -49,10 +49,12 @@ test("online: the chat room in the lobby and at the table, quick phrases, mute",
   await chatButton(bo).click();
   await chatButton(amy).click();
 
+  // A bot in each empty seat, picked from the seat's sheet.
+  const emptySeats = () => amy.getByRole("button", { name: /^Bot in seat/ }).filter({ hasText: "+ Bot" });
   for (let i = 0; i < 2; i++) {
-    const empty = amy.locator("select").filter({ hasNot: amy.locator('option[value="-"]') }).first();
-    await empty.selectOption("casual");
-    await expect(amy.locator("select").filter({ hasNot: amy.locator('option[value="-"]') })).toHaveCount(1 - i);
+    await emptySeats().first().click();
+    await amy.locator(".ot-bot-choice").filter({ has: amy.locator("strong", { hasText: "Casual" }) }).click();
+    await expect(emptySeats()).toHaveCount(1 - i);
   }
   const setting = (label: string, seg: string) => amy.locator(".ot-rules > *", { hasText: label }).getByRole("button", { name: seg, exact: true }).click();
   await setting("Turn timer", "Off");

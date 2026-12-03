@@ -89,8 +89,9 @@ export const TableSettingsSchema = object({
   fanXue: optional(bool), // 反雪 (absent: on - see GameState.noFanXue)
   baoZimo: optional(bool), // 包自摸 (absent: on - see GameState.noBaoZimo)
   secondChance: optional(bool), // a second chance on a call let go by (absent: on - see GameState.noSecondChance)
-  // Whoever's watching, not seated, is sent every hand (absent: off - they see
-  // only what's face up).
+  // (No longer a setting: whoever's watching sees only what's face up,
+  // unless they ask the host and are let - askSeeAll. Still read, and
+  // ignored, from tables set up before.)
   observers: optional(bool),
   peeking: optional(bool), // after declaring 叮, a look at the others' tiles (absent: on)
 });
@@ -137,12 +138,16 @@ const TableClientSchema = tagged({
   rematch: object({ t: literal("rematch"), rid }),
   // Seated: a quick reaction for everyone at the table.
   react: object({ t: literal("react"), r: oneOf(...REACTIONS), rid }),
-  // Seated: the walkie-talkie. Ask for the floor (or let it go); while you
+  // Anyone at the table, watching too: the walkie-talkie. Ask for the floor (or let it go); while you
   // have it, your voice in frames (src/lib/adpcm.ts), passed on, never stored.
   talk: object({ t: literal("talk"), on: bool, rid }),
   // Anyone at the table, watching too: a line in its chat.
   chat: object({ t: literal("chat"), text: str(CHAT_RAW_MAX), rid }),
   voice: object({ t: literal("voice"), a: str(VOICE_FRAME_MAX_CHARS, /^[A-Za-z0-9+/]+={0,2}$/), rid }),
+  // Watching: ask the host to see every hand (on), or stop asking. The host's answer to someone
+  // asking, by their id (TableState.seeAllAsks).
+  askSeeAll: object({ t: literal("askSeeAll"), on: bool, rid }),
+  answerSeeAll: object({ t: literal("answerSeeAll"), id: str(32), ok: bool, rid }),
   ping: object({ t: literal("ping"), rid }),
 });
 
@@ -240,9 +245,17 @@ export interface TableState {
   seats: (SeatInfo | null)[];
   watching: number;
   // ...and who they are, by name - so the players see who's started watching
-  // (at a table that shows its observers every hand, most of all). Absent
+  // (someone the host has let see every hand, most of all). Absent
   // from a server not yet sending it.
   watchers?: string[];
+  watcherIds?: string[]; // (theirs, in the same order - to turn their voice and chat off)
+  // Watching: whether you're sent every hand (the host has let you see
+  // them all), and your ask to - waiting
+  // on the host, or turned down. Absent from a server not yet sending them.
+  seeAll?: boolean;
+  seeAllAsk?: "waiting" | "no";
+  // The host: who's watching and asking to see every hand.
+  seeAllAsks?: { id: string; name: string }[];
   // Nobody's playing a seat themself (bots, 自動) and it's dealt its few
   // hands: the table's waiting for anyone to say they're still watching (`here`).
   asking?: boolean;
@@ -278,6 +291,13 @@ export interface TableState {
   options: YourOptions | null;
 }
 
+// Whoever has the walkie-talkie: their id, seat (null: watching) and name.
+export interface Talker {
+  id: string;
+  seat: number | null;
+  name: string;
+}
+
 // A line in the table's chat. `k` tells it apart; `seat` is null for someone watching.
 export interface ChatMessage {
   k: string;
@@ -294,8 +314,10 @@ export type TableServerMessage =
   | { t: "reaction"; seat: number; r: Reaction }
   | { t: "chat"; m: ChatMessage }
   | { t: "chatLog"; messages: ChatMessage[] } // the last few, on joining
-  | { t: "talking"; seat: number | null } // who has the walkie-talkie's floor
-  | { t: "voice"; seat: number; a: string }
+  // Who has the walkie-talkie's floor (null: nobody) - a player, by their
+  // seat, or someone watching (seat null) - and their voice.
+  | { t: "talking"; talker: Talker | null }
+  | { t: "voice"; id: string; seat: number | null; a: string }
   | { t: "error"; code: TableErrorCode; message: string; rid?: string }
   | { t: "pong"; rid?: string };
 

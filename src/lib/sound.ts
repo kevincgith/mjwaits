@@ -4,7 +4,13 @@
 // buzz on phones that allow it (Android; an iPhone page can't vibrate).
 // iPhones only let a page make sound after a tap, so a tap on the page wakes
 // the audio up - the first, and any after the phone has put it to sleep (a
-// call, Siri, the lock screen). Muting is remembered on this phone.
+// call, Siri, the lock screen, another app). Muting is remembered on this phone.
+//
+// Two ways an iPhone went quiet for good: a page's Web Audio is "ambient"
+// sound, which the ring/silent switch mutes (so a friend's walkie-talkie
+// wasn't heard at all) - the page asks to be played as media instead; and,
+// back from another app, an audio context the phone won't wake again - after
+// a couple of taps that don't, a fresh one is made.
 
 export type Sound = "draw" | "discard" | "call" | "riichi" | "win" | "bonus";
 
@@ -30,21 +36,79 @@ export function setMuted(m: boolean) {
   }
 }
 
-// Called on the first tap (see wakeAudio): the audio context, made and
-// resumed inside a user gesture as iOS requires.
-function audio(): AudioContext | null {
+// The page's sound as an iPhone plays it (Safari's audio session; nothing
+// elsewhere): "playback", heard with the silent switch on, like a video -
+// "play-and-record" while the walkie-talkie's microphone is open.
+type SessionType = "playback" | "play-and-record";
+export function audioSession(type: SessionType) {
+  const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+  if (!session || session.type === type) return;
+  try {
+    session.type = type;
+  } catch {
+    // Not allowed just now: it stays as it was.
+  }
+}
+
+// Taps in a row that tried to wake the audio and found it still asleep.
+let stuck = 0;
+const STUCK_TAPS = 2;
+// An iPhone back from another app can say "running" with its clock stood
+// still - and no sound. Where the clock was at the last tap, and when.
+let lastTap: { clock: number; at: number } | null = null;
+const frozen = (a: AudioContext) => !!lastTap && a.state === "running" && performance.now() - lastTap.at > 1000 && a.currentTime - lastTap.clock < 0.05;
+// Others told when the audio wakes or sleeps (the walkie-talkie's "tap to hear").
+const listeners = new Set<() => void>();
+export function onAudioState(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+const told = () => listeners.forEach((fn) => fn());
+
+// Called on a tap (see wakeAudio): the audio context, made and resumed
+// inside a user gesture as iOS requires. `tap`: from a tap - one that finds
+// it still asleep after the last counts towards starting afresh.
+function audio(tap: boolean): AudioContext | null {
   if (typeof window === "undefined") return null;
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return null;
-  ctx ??= new AC();
+  if (ctx && (ctx.state === "closed" || (tap && ((stuck >= STUCK_TAPS && ctx.state !== "running") || frozen(ctx))))) {
+    void ctx.close().catch(() => {});
+    ctx = null;
+    stuck = 0;
+    lastTap = null;
+  }
+  if (!ctx) {
+    audioSession("playback");
+    const made = new AC();
+    ctx = made;
+    // Put to sleep by the phone (a call, another app): woken again where it
+    // can be without a tap - on screen.
+    made.onstatechange = () => {
+      if (made !== ctx) return;
+      if (made.state === "running") stuck = 0;
+      else if (document.visibilityState === "visible") void made.resume().catch(() => {});
+      told();
+    };
+  }
   // Anything but running: "suspended", or what an iPhone leaves it in after
   // a call, Siri or the lock screen ("interrupted" - not in the type yet).
-  if ((ctx.state as string) !== "running") void ctx.resume().catch(() => {});
+  if ((ctx.state as string) !== "running") {
+    if (tap) stuck++;
+    void ctx.resume().catch(() => {});
+  } else stuck = 0;
+  if (tap) lastTap = ctx.state === "running" ? { clock: ctx.currentTime, at: performance.now() } : null;
   return ctx;
 }
 
+// From a tap: the audio made, or woken.
 export function wakeAudio() {
-  audio();
+  audio(true);
+}
+
+// Back on screen (no tap): woken where the phone allows it.
+export function resumeAudio() {
+  if (ctx) audio(false);
 }
 
 // The audio context once a tap has woken it (null before), for other

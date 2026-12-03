@@ -51,6 +51,9 @@ describe("resampling", () => {
   });
 });
 
+// Who has the floor: the person at that seat (p1 is this phone's).
+const talker = (seat: number) => ({ id: `p${seat}`, seat, name: `Player ${seat}` });
+
 // A phone at seat 1, with a microphone that's opened by hand.
 function phone() {
   const sent: { t: string; on?: boolean; a?: string }[] = [];
@@ -61,13 +64,13 @@ function phone() {
   let fail: ((e: unknown) => void) | null = null;
   let feed: ((s: Float32Array, rate: number) => void) | null = null;
   const played: Int16Array[] = [];
-  const player: VoicePlayer = { play: (f) => played.push(f), reset: () => {} };
+  let awake = true;
+  const player: VoicePlayer = { play: (f) => awake && played.push(f) > 0, reset: () => {} };
   const link: VoiceLink = {
     code: "ABCDE",
     send: (m) => (sent.push(m), "1"),
     backlog: () => 0,
-    seat: () => 1,
-    person: (s) => `p${s}`,
+    me: () => "p1",
   };
   const voice = new TableVoice(link, (v) => views.push(v), (p) => problems.push(p), {
     player,
@@ -84,7 +87,7 @@ function phone() {
     await Promise.resolve();
   };
   const speak = (ms: number) => feed!(new Float32Array(Math.round(16 * ms)).fill(0.2), 16000);
-  return { voice, sent, views, problems, stop, played, mic, speak, fail: (e: unknown) => fail!(e) };
+  return { voice, sent, views, problems, stop, played, mic, speak, fail: (e: unknown) => fail!(e), sleep: (asleep: boolean) => (awake = !asleep) };
 }
 
 describe("the walkie-talkie", () => {
@@ -97,7 +100,7 @@ describe("the walkie-talkie", () => {
     expect(p.sent).toEqual([{ t: "talk", on: true }]);
     p.speak(200);
     expect(p.sent.length).toBe(1);
-    p.voice.onTalking(1);
+    p.voice.onTalking(talker(1));
     expect(p.voice.view.mine).toBe("live");
     expect(p.sent.filter((m) => m.t === "voice").length).toBe(2);
     p.speak(100);
@@ -122,8 +125,8 @@ describe("the walkie-talkie", () => {
     const p = phone();
     p.voice.press();
     await p.mic();
-    p.voice.onTalking(2);
-    expect(p.voice.view).toMatchObject({ mine: "idle", talking: 2 });
+    p.voice.onTalking(talker(2));
+    expect(p.voice.view).toMatchObject({ mine: "idle", talking: talker(2) });
     expect(p.stop).toHaveBeenCalledOnce();
     // Busy: pressing does nothing until they've finished.
     p.voice.press();
@@ -149,7 +152,7 @@ describe("the walkie-talkie", () => {
       const p = phone();
       p.voice.press();
       await p.mic();
-      p.voice.onTalking(1);
+      p.voice.onTalking(talker(1));
       vi.advanceTimersByTime(VOICE_MAX_MS);
       expect(p.voice.view.mine).toBe("idle");
       expect(p.sent.at(-1)).toEqual({ t: "talk", on: false });
@@ -158,19 +161,47 @@ describe("the walkie-talkie", () => {
     }
   });
 
+  it("says when someone's talking and this phone's sound is asleep", () => {
+    const p = phone();
+    const a = toBase64(encodeAdpcm(sine(VOICE_FRAME_SAMPLES), newAdpcmState()));
+    p.voice.onTalking(talker(2));
+    p.sleep(true);
+    p.voice.onVoice("p2", a);
+    expect(p.voice.view.asleep).toBe(true);
+    p.sleep(false);
+    p.voice.onVoice("p2", a);
+    expect(p.voice.view.asleep).toBe(false);
+    p.sleep(true);
+    p.voice.onVoice("p2", a);
+    p.voice.onTalking(null);
+    expect(p.voice.view.asleep).toBe(false);
+  });
+
+  it("plays someone watching who has the floor, and waits for them to finish", async () => {
+    const p = phone();
+    const a = toBase64(encodeAdpcm(sine(VOICE_FRAME_SAMPLES), newAdpcmState()));
+    const dan = { id: "w9", seat: null, name: "Dan" };
+    p.voice.onTalking(dan);
+    p.voice.onVoice("w9", a);
+    expect(p.played.length).toBe(1);
+    expect(p.voice.view.talking).toEqual(dan);
+    p.voice.press();
+    expect(p.voice.view.mine).toBe("idle");
+  });
+
   it("plays others unless muted, and forgets a talker who's gone quiet", () => {
     vi.useFakeTimers();
     try {
       const p = phone();
       const a = toBase64(encodeAdpcm(sine(VOICE_FRAME_SAMPLES), newAdpcmState()));
-      p.voice.onTalking(2);
-      p.voice.onVoice(2, a);
+      p.voice.onTalking(talker(2));
+      p.voice.onVoice("p2", a);
       expect(p.played.length).toBe(1);
       p.voice.toggleMute("p2");
-      p.voice.onVoice(2, a);
+      p.voice.onVoice("p2", a);
       expect(p.played.length).toBe(1);
       p.voice.toggleMute("p2");
-      p.voice.onVoice(2, "@@ not base64 @@");
+      p.voice.onVoice("p2", "@@ not base64 @@");
       expect(p.played.length).toBe(1);
       vi.advanceTimersByTime(VOICE_QUIET_MS);
       expect(p.voice.view.talking).toBeNull();

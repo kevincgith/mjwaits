@@ -729,14 +729,102 @@
   color: var(--play-ink-on-gold);
 }
 
-/* A select is as wide as its longest bot's name: kept to its label's. */
-.ot-select {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 3.5rem;
-  min-width: 0;
-  text-align: center;
+/* The host picking a seat's bot: a small sheet over the lobby, the bots by
+   name in a grid - the same upright or sideways. */
+.ot-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.ot-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(24rem, calc(100% - 1.5rem));
+  /* (Of the page it's over - turned sideways on an upright phone, not the screen's height.) */
+  max-height: calc(100% - 1.5rem);
+  padding: 0.55rem 0.6rem 0.6rem;
+  border-radius: 1rem;
+  background: #14251a;
+  box-shadow: 0 0.6rem 2rem rgba(0, 0, 0, 0.5);
+  color: var(--text);
+}
+
+.ot-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.15rem 0.45rem 0.3rem;
+  font-size: 0.85rem;
+}
+
+.ot-sheet-close {
+  width: 1.7rem;
+  height: 1.7rem;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.ot-sheet-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ot-bot-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.3rem;
+  padding: 0.3rem 0.55rem;
+  border: none;
+  border-radius: 0.65rem;
+  background: rgba(255, 255, 255, 0.07);
+  color: inherit;
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ot-bot-choice svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  opacity: 0.8;
+}
+
+.ot-bot-choice strong {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.ot-bot-choice:active {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.ot-bot-choice.is-clear {
+  grid-column: 1 / -1;
+  justify-content: center;
+  color: #ffb4a8;
+}
+
+/* 🎲: fill the empty seats with bots (or pick them again). */
+.ot-dice {
+  justify-self: center;
 }
 
 /* Beside the table: its rules, and the way to start. */

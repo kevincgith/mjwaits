@@ -7,7 +7,7 @@
 
 import type { ScoreGame } from "@mjwaits/shared/engine/ledger";
 import { CHAT_HISTORY, normalizeRoomCode } from "@mjwaits/shared/protocol/limits";
-import type { ChatMessage, Reaction, TableClientMessage, TableServerMessage, TableState } from "@mjwaits/shared/protocol/table";
+import type { ChatMessage, Reaction, TableClientMessage, TableServerMessage, TableState, Talker } from "@mjwaits/shared/protocol/table";
 import { HubClient, serverBase, type HubClientOptions } from "./online";
 
 // New chat lines into the ones this phone has: each once, oldest first, the
@@ -169,8 +169,8 @@ export const withoutTable = (memory: TableMemory, code: string): TableMemory => 
 export interface TableClientOptions extends HubClientOptions<TableServerMessage> {
   onTable?: (table: TableState) => void;
   onReaction?: (seat: number, r: Reaction) => void;
-  onTalking?: (seat: number | null) => void;
-  onVoice?: (seat: number, a: string) => void;
+  onTalking?: (talker: Talker | null) => void;
+  onVoice?: (id: string, a: string, seat: number | null) => void;
   onChat?: (m: ChatMessage) => void;
   onChatLog?: (messages: ChatMessage[]) => void;
 }
@@ -179,8 +179,8 @@ export class TableClient extends HubClient<TableClientMessage, TableServerMessag
   table: TableState | null = null;
   private readonly onTable?: (table: TableState) => void;
   private readonly onReaction?: (seat: number, r: Reaction) => void;
-  private readonly onTalking?: (seat: number | null) => void;
-  private readonly onVoice?: (seat: number, a: string) => void;
+  private readonly onTalking?: (talker: Talker | null) => void;
+  private readonly onVoice?: (id: string, a: string, seat: number | null) => void;
   private readonly onChat?: (m: ChatMessage) => void;
   private readonly onChatLog?: (messages: ChatMessage[]) => void;
 
@@ -200,8 +200,8 @@ export class TableClient extends HubClient<TableClientMessage, TableServerMessag
 
   protected receive(msg: TableServerMessage) {
     if (msg.t === "reaction") return this.onReaction?.(msg.seat, msg.r);
-    if (msg.t === "talking") return this.onTalking?.(msg.seat);
-    if (msg.t === "voice") return this.onVoice?.(msg.seat, msg.a);
+    if (msg.t === "talking") return this.onTalking?.(msg.talker);
+    if (msg.t === "voice") return this.onVoice?.(msg.id, msg.a, msg.seat);
     if (msg.t === "chat") return this.onChat?.(msg.m);
     if (msg.t === "chatLog") return this.onChatLog?.(msg.messages);
     if (msg.t !== "table") return;

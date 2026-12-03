@@ -1,4 +1,4 @@
-// Watching an online table that lets its observers see every tile: the server
+// Watching an online table, let see every tile by the host: the server
 // sends this phone all four hands, and how much of it is shown is this screen's
 // choice - from one player's seat, from the corner between two, or all of it.
 

@@ -138,16 +138,21 @@ export function tableVoices(styles: (string | null)[], me: number | null): (Spea
 const url = (dir: string, name: string) => `${import.meta.env.BASE_URL}voices/${dir}/${name}.mp3`;
 
 // When the line being said ends: one line at a time (a call cuts in).
+// (On the context it was said on: a fresh one's clock starts again at 0.)
 let saying = 0;
+let sayingOn: AudioContext | null = null;
 function playClip(a: AudioContext, who: Speaker, name: string, line: boolean) {
   void clip(a, url(who.dir, name), line).then((buffer) => {
-    if (!buffer || (line && a.currentTime < saying)) return;
+    if (!buffer || (line && sayingOn === a && a.currentTime < saying)) return;
     const src = a.createBufferSource();
     src.buffer = buffer;
     src.playbackRate.value = who.pace;
     src.connect(a.destination);
     src.start();
-    if (line) saying = a.currentTime + buffer.duration / who.pace;
+    if (line) {
+      saying = a.currentTime + buffer.duration / who.pace;
+      sayingOn = a;
+    }
   });
 }
 const live = () => {

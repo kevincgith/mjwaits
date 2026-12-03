@@ -6,9 +6,9 @@
 // The microphone is on only while the button is down.
 
 import { VOICE_FRAME_SAMPLES, VOICE_MAX_MS, VOICE_QUIET_MS, VOICE_SAMPLE_RATE } from "@mjwaits/shared/protocol/limits";
-import type { TableClientMessage } from "@mjwaits/shared/protocol/table";
+import type { TableClientMessage, Talker } from "@mjwaits/shared/protocol/table";
 import { decodeAdpcm, encodeAdpcm, fromBase64, newAdpcmState, toBase64 } from "./adpcm";
-import { madeAudio, wakeAudio } from "./sound";
+import { audioSession, madeAudio, onAudioState, wakeAudio } from "./sound";
 
 // ---- The sums ---------------------------------------------------------------------
 
@@ -83,12 +83,14 @@ export class Upsampler {
 const LEAD_S = 0.2;
 const MAX_BEHIND_S = 1;
 
+// `play`: false if it couldn't be - this phone's sound asleep (it needs a tap).
 export interface VoicePlayer {
-  play(frame: Int16Array): void;
+  play(frame: Int16Array): boolean;
   reset(): void;
 }
 
 class WebAudioPlayer implements VoicePlayer {
+  private on: AudioContext | null = null;
   private nextAt = 0;
   private up: Upsampler | null = null;
 
@@ -97,19 +99,24 @@ class WebAudioPlayer implements VoicePlayer {
     this.up = null;
   }
 
-  play(frame: Int16Array) {
+  play(frame: Int16Array): boolean {
     const ctx = madeAudio();
-    if (!ctx) return;
+    if (!ctx) return false;
     if (ctx.state !== "running") {
-      void ctx.resume();
-      return;
+      void ctx.resume().catch(() => {});
+      return false;
+    }
+    // (A fresh context, made since: its clock starts again.)
+    if (ctx !== this.on) {
+      this.on = ctx;
+      this.reset();
     }
     const now = ctx.currentTime;
     if (this.nextAt < now + 0.02) this.nextAt = now + LEAD_S;
-    else if (this.nextAt > now + MAX_BEHIND_S) return;
+    else if (this.nextAt > now + MAX_BEHIND_S) return true;
     this.up ??= new Upsampler(ctx.sampleRate);
     const samples = this.up.push(frame);
-    if (!samples.length) return;
+    if (!samples.length) return true;
     const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
     buffer.copyToChannel(new Float32Array(samples), 0);
     const source = ctx.createBufferSource();
@@ -117,6 +124,7 @@ class WebAudioPlayer implements VoicePlayer {
     source.connect(ctx.destination);
     source.start(this.nextAt);
     this.nextAt += buffer.duration;
+    return true;
   }
 }
 
@@ -158,8 +166,19 @@ const openPhoneMic: OpenMic = async (onSamples) => {
   const ctx = madeAudio();
   if (!ctx) throw new Error("no audio");
   if (!navigator.mediaDevices?.getUserMedia) throw new DOMException("no microphone here", "NotSupportedError");
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-  const closeStream = () => stream.getTracks().forEach((t) => t.stop());
+  // (An iPhone records only in a session that does both.)
+  audioSession("play-and-record");
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch (e) {
+    audioSession("playback");
+    throw e;
+  }
+  const closeStream = () => {
+    stream.getTracks().forEach((t) => t.stop());
+    audioSession("playback");
+  };
   try {
     await loadWorklet(ctx);
     if (ctx.state !== "running") await ctx.resume();
@@ -203,7 +222,8 @@ export type MicState = "idle" | "opening" | "waiting" | "live";
 
 export interface VoiceView {
   mine: MicState;
-  talking: number | null; // the table seat with the floor
+  talking: Talker | null; // who has the floor (a player, or someone watching)
+  asleep: boolean; // they're talking and this phone's sound is asleep: a tap to hear them
   muted: string[]; // the people this phone won't play
 }
 
@@ -212,8 +232,7 @@ export interface VoiceLink {
   code: string;
   send(msg: Extract<TableClientMessage, { t: "talk" | "voice" }>): string | false;
   backlog(): number; // bytes still waiting to go
-  seat(): number | null; // this phone's seat
-  person(seat: number): string | null; // who's in a seat
+  me(): string | null; // this phone's person at the table (seated or watching)
 }
 
 const MUTED_KEY = "mjwaits.voiceMuted";
@@ -239,7 +258,9 @@ export class TableVoice {
   private readonly player: VoicePlayer;
   private readonly muted: Set<string>;
   private mine: MicState = "idle";
-  private talking: number | null = null;
+  private talking: Talker | null = null;
+  private asleep = false;
+  private readonly unlisten: () => void;
   private mic: Mic | null = null;
   private attempt = 0; // a new one each press and release: an answer for an old one is dropped
   private queued: string[] = [];
@@ -253,10 +274,20 @@ export class TableVoice {
     this.openMic = parts.openMic ?? openPhoneMic;
     this.player = parts.player ?? new WebAudioPlayer();
     this.muted = loadMuted(link.code);
+    // Woken (a tap): no longer asleep - the next frame plays.
+    this.unlisten = onAudioState(() => {
+      if (this.asleep && madeAudio()?.state === "running") this.setAsleep(false);
+    });
   }
 
   get view(): VoiceView {
-    return { mine: this.mine, talking: this.talking, muted: [...this.muted] };
+    return { mine: this.mine, talking: this.talking, asleep: this.asleep, muted: [...this.muted] };
+  }
+
+  private setAsleep(asleep: boolean) {
+    if (asleep === this.asleep) return;
+    this.asleep = asleep;
+    this.emit();
   }
 
   private emit() {
@@ -271,8 +302,8 @@ export class TableVoice {
   // The button went down. (From the tap itself: an iPhone only wakes audio then.)
   press() {
     wakeAudio();
-    const me = this.link.seat();
-    if (me === null || this.mine !== "idle" || (this.talking !== null && this.talking !== me)) return;
+    const me = this.link.me();
+    if (me === null || this.mine !== "idle" || (this.talking !== null && this.talking.id !== me)) return;
     const attempt = ++this.attempt;
     this.setMine("opening");
     void this.open(attempt);
@@ -332,10 +363,11 @@ export class TableVoice {
   }
 
   // The table says who has the floor now.
-  onTalking(seat: number | null) {
-    if (seat !== this.talking) this.player.reset();
-    this.talking = seat;
-    if (seat !== null && seat === this.link.seat()) {
+  onTalking(talker: Talker | null) {
+    if (talker?.id !== this.talking?.id) this.player.reset();
+    this.talking = talker;
+    if (!talker) this.asleep = false;
+    if (talker !== null && talker.id === this.link.me()) {
       if (this.mine === "waiting") {
         const queued = this.queued;
         this.queued = [];
@@ -352,21 +384,24 @@ export class TableVoice {
   }
 
   // Sound from whoever has the floor.
-  onVoice(seat: number, a: string) {
-    if (seat === this.link.seat()) return;
-    if (seat !== this.talking) {
+  // (Heard before the table said who - joined mid-sentence: the voice says
+  // only their id and seat.)
+  onVoice(id: string, a: string, seat: number | null = null) {
+    if (id === this.link.me()) return;
+    if (id !== this.talking?.id) {
       this.player.reset();
-      this.talking = seat;
+      this.talking = { id, seat, name: "" };
       this.emit();
     }
     this.watch();
-    const person = this.link.person(seat);
-    if (person && this.muted.has(person)) return;
+    if (this.muted.has(id)) return;
+    let frame: Int16Array;
     try {
-      this.player.play(decodeAdpcm(fromBase64(a)));
+      frame = decodeAdpcm(fromBase64(a));
     } catch {
-      // Not base64: nothing to play.
+      return; // Not base64: nothing to play.
     }
+    this.setAsleep(!this.player.play(frame));
   }
 
   // A talker whose phone has gone quiet doesn't stay "talking" here for good.
@@ -377,6 +412,7 @@ export class TableVoice {
     this.quiet = setTimeout(() => {
       this.quiet = null;
       this.talking = null;
+      this.asleep = false;
       this.player.reset();
       this.emit();
     }, VOICE_QUIET_MS);
@@ -393,6 +429,7 @@ export class TableVoice {
   }
 
   dispose() {
+    this.unlisten();
     this.release();
     if (this.quiet) clearTimeout(this.quiet);
     this.quiet = null;
