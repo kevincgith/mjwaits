@@ -174,11 +174,12 @@ test("online: a table with bots - 換牌's give and take, a discard, 自動", as
   await page.getByRole("button", { name: /New table/ }).click();
   await expect(page.locator(".ot-rules")).toBeVisible({ timeout: 30_000 });
 
-  // Bots in the three empty seats (an empty seat's menu has no "-" to remove).
+  // A bot in each empty seat, picked from the seat's sheet.
+  const emptySeats = () => page.getByRole("button", { name: /^Bot in seat/ }).filter({ hasText: "+ Bot" });
   for (let i = 0; i < 3; i++) {
-    const empty = page.locator("select").filter({ hasNot: page.locator('option[value="-"]') }).first();
-    await empty.selectOption("casual");
-    await expect(page.locator("select").filter({ hasNot: page.locator('option[value="-"]') })).toHaveCount(2 - i);
+    await emptySeats().first().click();
+    await page.locator(".ot-bot-choice").filter({ has: page.locator("strong", { hasText: "Casual" }) }).click();
+    await expect(emptySeats()).toHaveCount(2 - i);
   }
   const setting = (label: string, seg: string) => page.locator(".ot-rules > *", { hasText: label }).getByRole("button", { name: seg, exact: true }).click();
   await setting("Turn timer", "Off");

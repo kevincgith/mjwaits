@@ -130,9 +130,10 @@ import { carriedOver, newPlayLedger, playEvents, uniqueNames } from "@mjwaits/sh
 import { PlayScores } from "./scores/playScores";
 import { ReviewSheet, type Decision } from "./PlayReview";
 import { RecordSheet } from "./PlayRecord";
-import { isMuted, play as playSound, setMuted, wakeAudio, type Sound } from "./lib/sound";
+import { isMuted, play as playSound, resumeAudio, setMuted, wakeAudio, type Sound } from "./lib/sound";
 import { addHand, loadRecord, saveRecord, type Opponent } from "./lib/playRecord";
 import type { GLFlight, GLMine, GLPile, GLSwapRow, GLTableView, GLWall, PeekSide } from "./play3d/types";
+import { SeeAllAsk, SeeAllRequests } from "./SeeAll";
 import { cornerDragged, hasPeeked, noteCornerDragged, notePeeked, wallCounts, type Observe, type ObserveMode } from "./lib/observer";
 import { mayPeek, peekView, type PeekView } from "@mjwaits/shared/engine/view";
 import { giverOrder, swapSlots } from "./play3d/swapOrder";
@@ -625,8 +626,9 @@ const MicIcon = () => (
 
 // The walkie-talkie: down to talk, up to stop. Held with the pointer captured,
 // so a thumb sliding off doesn't leave the microphone on.
-function TalkButton({ voice, seat }: { voice: OnlineVoice; seat: number }) {
-  const busy = voice.talking !== null && voice.talking !== seat;
+function TalkButton({ voice }: { voice: OnlineVoice }) {
+  // (Live, the floor's this phone's: busy is someone else having it.)
+  const busy = voice.talking !== null && voice.mine !== "live";
   // Gone from the screen mid-sentence (the game over): the turn ends with it.
   const release = useRef(voice.release);
   release.current = voice.release;
@@ -660,12 +662,17 @@ function TalkButton({ voice, seat }: { voice: OnlineVoice; seat: number }) {
   );
 }
 
-// 對講: whose voice this phone plays - one row for each other person at the table.
-function VoiceRows({ table, voice }: { table: TableState; voice: OnlineVoice }) {
+// 對講: whose voice this phone plays - one row for each other person at the
+// table, the players and then whoever's watching.
+function VoiceRows({ table, voice, me }: { table: TableState; voice: OnlineVoice; me: string | null }) {
+  const people = [
+    ...table.seats.flatMap((s) => (s?.kind === "human" ? [{ id: s.id, name: s.name }] : [])),
+    ...(table.watcherIds ?? []).map((id, i) => ({ id, name: `${table.watchers?.[i] ?? "?"} (watching)` })),
+  ].filter((p) => p.id !== me);
   return (
     <>
-      {table.seats.map((s, seat) =>
-        s?.kind === "human" && seat !== table.you ? (
+      {people.map((s) =>
+        (
           <div className="play-menu-row" key={s.id}>
             <span>對講傾偈 Voice/chat: {s.name}</span>
             <span className="play-menu-seg">
@@ -676,7 +683,7 @@ function VoiceRows({ table, voice }: { table: TableState; voice: OnlineVoice }) 
               ))}
             </span>
           </div>
-        ) : null
+        )
       )}
     </>
   );
@@ -1062,7 +1069,7 @@ export interface OnlinePlay {
   host: boolean;
   voice: OnlineVoice;
   chat: OnlineChat;
-  // Watching a table that shows its observers everything: the view chosen.
+  // Watching, let see every hand by the host: the view chosen.
   observe?: Observe & { set: (o: Observe) => void; open: boolean; setOpen: (open: boolean) => void };
 }
 
@@ -1166,7 +1173,8 @@ export function PlayPanel({
   // An observer's view of the table, and whether the bottom seat's tiles are theirs to see.
   const watch = online?.observe ?? null;
   const corner = watch?.mode === "corner";
-  const canTalk = !!online && online.table.you !== null;
+  // (Watching too: anyone at the table can talk.)
+  const canTalk = !!online;
   const handSeen = seated || !!watch;
   // How to move the corner camera, shown until this phone has.
   const [dragHint, setDragHint] = useState(() => !cornerDragged());
@@ -1577,12 +1585,14 @@ export function PlayPanel({
   // tick as you draw.
   useEffect(() => {
     const wake = () => wakeAudio();
-    const shown = () => document.visibilityState === "visible" && wakeAudio();
+    const shown = () => document.visibilityState === "visible" && resumeAudio();
     window.addEventListener("pointerdown", wake);
     document.addEventListener("visibilitychange", shown);
+    window.addEventListener("pageshow", shown);
     return () => {
       window.removeEventListener("pointerdown", wake);
       document.removeEventListener("visibilitychange", shown);
+      window.removeEventListener("pageshow", shown);
     };
   }, []);
   const soundBefore = useRef<GameState | null>(null);
@@ -3430,20 +3440,6 @@ export function PlayPanel({
                 </span>
               </div>
               <div className="play-menu-row">
-                {/* Each draw everyone puts this much in; a 自摸 takes the lot. */}
-                <span title="Each draw everyone puts this much in the pot; a 自摸 takes all of it">
-                  獎池 Jackpot
-                  {potNow > 0 && <span className="play-menu-note"> · {potNow} in it</span>}
-                </span>
-                <span className="play-menu-seg">
-                  {[0, 5, 10].map((n) => (
-                    <button key={n} type="button" className={jackpot === n ? "toggle-on" : undefined} aria-pressed={jackpot === n} onClick={() => setJackpot(n)}>
-                      {n ? n : "Off"}
-                    </button>
-                  ))}
-                </span>
-              </div>
-              <div className="play-menu-row">
                 <span>
                   Record my play
                   {record && recorded !== null && <span className="play-menu-note"> · {recorded}</span>}
@@ -3486,7 +3482,7 @@ export function PlayPanel({
               <button type="button" className="play-menu-link" aria-expanded={moreRules} onClick={() => setMoreRules((o) => !o)}>
                 <span>More</span>
                 <span className="play-menu-value">
-                  一炮多響 · 反雪 · 包自摸 {moreRules ? "‹" : "›"}
+                  一炮多響 · 反雪 · 包自摸 · 獎池 {moreRules ? "‹" : "›"}
                 </span>
               </button>
               {moreRules && (
@@ -3531,6 +3527,20 @@ export function PlayPanel({
                   {[false, true].map((on) => (
                     <button key={String(on)} type="button" className={baoZimo === on ? "toggle-on" : undefined} aria-pressed={baoZimo === on} onClick={() => setBaoZimo(on)}>
                       {on ? "On" : "Off"}
+                    </button>
+                  ))}
+                </span>
+              </div>
+              <div className="play-menu-row">
+                {/* Each draw everyone puts this much in; a 自摸 takes the lot. */}
+                <span title="Each draw everyone puts this much in the pot; a 自摸 takes all of it">
+                  獎池 Jackpot
+                  {potNow > 0 && <span className="play-menu-note"> · {potNow} in it</span>}
+                </span>
+                <span className="play-menu-seg">
+                  {[0, 5, 10].map((n) => (
+                    <button key={n} type="button" className={jackpot === n ? "toggle-on" : undefined} aria-pressed={jackpot === n} onClick={() => setJackpot(n)}>
+                      {n ? n : "Off"}
                     </button>
                   ))}
                 </span>
@@ -3747,7 +3757,7 @@ export function PlayPanel({
   const firstDealer = game.firstDealer ?? 0;
   // Whoever has the walkie-talkie: a pulsing mic by their name.
   const talkChip = (seat: number) =>
-    online && net && online.voice.talking !== null && net.toLocal(online.voice.talking) === seat ? (
+    online && net && online.voice.talking?.seat != null && net.toLocal(online.voice.talking.seat) === seat ? (
       <span className="play-talking" role="status" aria-label="Talking">
         <MicIcon />
       </span>
@@ -4003,9 +4013,24 @@ export function PlayPanel({
               }}
             />
           )}
+          {/* Watching, the hands not shown: ask the host to see them all. */}
+          {online && !watch && <SeeAllAsk table={online.table} send={online.send} host={online.host} />}
           {/* Who's watching: one or two by name (the count past that) - and
               whoever's just started, said outright for a few seconds. */}
-          {online && online.table.watching > 0 && (
+          {/* Someone's talking and this phone's sound is asleep (back from another
+              app, say): a tap wakes it - this one says so. */}
+          {online && online.voice.talking && online.voice.asleep && (
+            <button type="button" className="play-watching is-talking play-tap-to-hear" onClick={() => wakeAudio()}>
+              🔇 Tap to hear {online.voice.talking.name || "them"}
+            </button>
+          )}
+          {/* Someone watching on the walkie-talkie: there's no name card of theirs for the mic to show by. */}
+          {online && online.voice.talking && online.voice.talking.seat === null && online.voice.mine !== "live" && (
+            <span className="play-watching is-talking" role="status">
+              <MicIcon /> {online.voice.talking.name || "Someone watching"}
+            </span>
+          )}
+          {online && online.table.watching > 0 && !(online.voice.talking?.seat === null && online.voice.mine !== "live") && (
             <span className={`play-watching${nowWatching ? " is-new" : ""}`} title={watcherNames.length ? `Watching: ${watcherNames.join(", ")}` : `${online.table.watching} watching`} role={nowWatching ? "status" : undefined}>
               👁 {nowWatching ? `${nowWatching} started watching` : watcherNames.length > 0 && watcherNames.length <= 2 ? watcherNames.join(", ") : online.table.watching}
             </span>
@@ -4106,7 +4131,7 @@ export function PlayPanel({
               )}
               <SoundRow />
               <TalkRows />
-              <VoiceRows table={online.table} voice={online.voice} />
+              <VoiceRows table={online.table} voice={online.voice} me={online.chat.me} />
               <button type="button" onClick={onExit}>
                 {seated ? "Leave (your seat waits for you)" : "Stop watching"}
               </button>
@@ -4252,7 +4277,7 @@ export function PlayPanel({
             </button>
           )}
           {/* Held while you talk: big, and off the table, in the dark corner under these. */}
-          {canTalk && <TalkButton voice={online.voice} seat={online.table.you!} />}
+          {canTalk && <TalkButton voice={online.voice} />}
         </div>
 
         {badge(2)}
@@ -4275,6 +4300,8 @@ export function PlayPanel({
         </div>
         {/* Online, nobody playing a seat themself (bots, 自動): after a few
             hands the table stops and asks - a tap from anyone deals on. */}
+        {/* The host: someone watching asks to see every hand. */}
+        {online && <SeeAllRequests table={online.table} send={online.send} />}
         {online?.table.asking && online.table.phase === "playing" && (
           <div className="play-asking" role="dialog" aria-label="Still watching?">
             <strong>Still watching?</strong>

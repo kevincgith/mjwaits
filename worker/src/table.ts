@@ -78,6 +78,7 @@ import {
   type TableServerMessage,
   type TableSettings,
   type TableState,
+  type Talker,
   type YourOptions,
 } from "@mjwaits/shared/protocol/table";
 import { Hub, randomHex, Refusal } from "./hub";
@@ -132,6 +133,13 @@ interface Runtime {
   ready: number[]; // between hands
   away: Record<number, number>; // seat -> when its player dropped
   watching?: string[]; // people who stood to watch: not sat back down when they reconnect
+  // 觀戰: who the host has let see every hand, who's asked and is waiting,
+  // and who was told no. (A table set up to show everyone watching every
+  // hand, before it was asked for instead, shows no one: settings.observers
+  // is ignored.)
+  seeAll?: string[];
+  seeAllAsks?: string[];
+  seeAllNo?: string[];
   auto: number[]; // seats being played for
   last: TableAction | null;
   settled: number; // the last hand whose payments are in `totals`
@@ -179,6 +187,10 @@ interface Runtime {
 // forgotten tab doesn't keep it dealing (and writing) for ever.
 export const WATCH_HANDS = 4;
 
+// Someone watching asks the host to see every hand at most this often (a
+// no, then asking straight again, would only nag).
+const SEE_ALL_ASK_GAP_MS = 15_000;
+
 // Playing a seat for its person (自動): the Grandmaster, as the Play tab's 自動.
 const AUTOPLAY_BOT = "grandmaster";
 // A table where someone's on 自動, or only observers are left, deals on by
@@ -209,7 +221,7 @@ export class Table extends Hub<TableMessage> {
 
   // The walkie-talkie's floor: one talker at a time. Only ever in memory -
   // if the table is put away mid-sentence, the turn just ends.
-  private floor: { person: string; seat: number; since: number; heard: number } | null = null;
+  private floor: { person: string; seat: number | null; since: number; heard: number } | null = null;
 
   private rt!: Runtime; // loaded for each event
   // BOT_PAUSE_MS, unless the environment says otherwise (the tests: 0).
@@ -374,7 +386,7 @@ export class Table extends Hub<TableMessage> {
     const seat = this.seatOf(personId);
     if (seat === null) {
       // An observer arriving: a table paused for want of anyone to see it goes on.
-      if (rt.phase === "playing" && rt.settings.observers) {
+      if (rt.phase === "playing" && this.seesAll(personId)) {
         const now = Date.now();
         this.advance(now);
         this.save();
@@ -412,7 +424,13 @@ export class Table extends Hub<TableMessage> {
   // Everyone who's joined hears who has the floor.
   private setFloor(floor: Table["floor"]) {
     this.floor = floor;
-    for (const [ws, c] of this.conns()) if (c.person) this.send(ws, { t: "talking", seat: floor?.seat ?? null });
+    const talker = this.talker();
+    for (const [ws, c] of this.conns()) if (c.person) this.send(ws, { t: "talking", talker });
+  }
+
+  private talker(): Talker | null {
+    const floor = this.floor;
+    return floor ? { id: floor.person, seat: floor.seat, name: this.person(floor.person)?.name ?? "?" } : null;
   }
 
   private talk(personId: string, on: boolean, ws: WebSocket) {
@@ -420,13 +438,13 @@ export class Table extends Hub<TableMessage> {
       if (this.floor?.person === personId) this.setFloor(null);
       return;
     }
+    // (Watching too: anyone at the table may talk.)
     this.load();
     const seat = this.seatOf(personId);
-    if (seat === null) throw new Refusal("notSeated", "only the players at the table can do that");
     const now = Date.now();
     const held = this.floor;
     if (held && held.person !== personId && now - held.heard <= VOICE_QUIET_MS && now - held.since <= VOICE_MAX_MS + VOICE_QUIET_MS) {
-      this.send(ws, { t: "talking", seat: held.seat });
+      this.send(ws, { t: "talking", talker: this.talker() });
       return;
     }
     this.setFloor({ person: personId, seat, since: now, heard: now });
@@ -440,7 +458,7 @@ export class Table extends Hub<TableMessage> {
     const now = Date.now();
     if (now - floor.since > VOICE_MAX_MS + VOICE_QUIET_MS) return this.setFloor(null);
     floor.heard = now;
-    for (const [ws, c] of this.conns(from)) if (c.person && c.person !== personId) this.send(ws, { t: "voice", seat: floor.seat, a });
+    for (const [ws, c] of this.conns(from)) if (c.person && c.person !== personId) this.send(ws, { t: "voice", id: personId, seat: floor.seat, a });
   }
 
   // A line of chat: kept with the table (the last few), for whoever joins.
@@ -462,11 +480,24 @@ export class Table extends Hub<TableMessage> {
     if (messages?.length) this.send(ws, { t: "chatLog", messages });
   }
 
-  // Whether anyone's here for the table to play on for: someone seated, or,
-  // at a table with observers, someone watching it (a table of bots, say).
+  // Whether anyone's here for the table to play on for: someone seated, or
+  // someone watching it who's sent every hand (a table of bots, say).
   private attended(online = this.online()): boolean {
-    return this.rt.seats.some((s) => s?.kind === "human" && online.has(s.id)) || (!!this.rt.settings.observers && online.size > 0);
+    return this.rt.seats.some((s) => s?.kind === "human" && online.has(s.id)) || this.watchedOpen(online);
   }
+
+  // Whether this person, watching, is sent every hand: the host has let them see all.
+  private seesAll(personId: string): boolean {
+    return !!this.rt.seeAll?.includes(personId);
+  }
+
+  // Whether someone here is watching with every hand open.
+  private watchedOpen(online = this.online()): boolean {
+    return [...online].some((id) => this.seatOf(id) === null && this.seesAll(id));
+  }
+
+  // Asking the host to see every hand, at most this often (after a no, say).
+  private seeAllAskedAt = new Map<string, number>();
 
   protected async act(personId: string, msg: TableMessage, ws: WebSocket) {
     if (msg.t === "chat") return this.chat(personId, msg.text);
@@ -637,6 +668,33 @@ export class Table extends Hub<TableMessage> {
         if (rt.deadline - now > TIME_CHIP_FROM_MS + 1500) throw new Refusal("illegal", "there's time enough yet");
         rt.deadline = Math.max(rt.deadline, now) + TIME_CHIP_MS;
         rt.chips = { ...(rt.chips ?? {}), [seat]: rt.step };
+        break;
+      }
+      case "askSeeAll": {
+        if (mine !== null) throw new Refusal("illegal", "only someone watching can ask that");
+        const without = (ids: string[] | undefined) => (ids ?? []).filter((id) => id !== personId);
+        rt.seeAllAsks = without(rt.seeAllAsks);
+        if (!msg.on || this.seesAll(personId)) break;
+        // The host watching: theirs to let.
+        if (host) {
+          rt.seeAll = [...without(rt.seeAll), personId];
+          rt.seeAllNo = without(rt.seeAllNo);
+          break;
+        }
+        const now = Date.now();
+        if (now - (this.seeAllAskedAt.get(personId) ?? 0) < SEE_ALL_ASK_GAP_MS) throw new Refusal("rateLimited", "ask again in a little while");
+        this.seeAllAskedAt.set(personId, now);
+        rt.seeAllNo = without(rt.seeAllNo);
+        rt.seeAllAsks.push(personId);
+        break;
+      }
+      case "answerSeeAll": {
+        hostOnly();
+        // (Gone from the asks - they stopped asking, or sat down: nothing to answer.)
+        if (!rt.seeAllAsks?.includes(msg.id)) break;
+        rt.seeAllAsks = rt.seeAllAsks.filter((id) => id !== msg.id);
+        if (msg.ok) rt.seeAll = [...(rt.seeAll ?? []).filter((id) => id !== msg.id), msg.id];
+        else rt.seeAllNo = [...(rt.seeAllNo ?? []).filter((id) => id !== msg.id), msg.id];
         break;
       }
       case "here":
@@ -824,7 +882,7 @@ export class Table extends Hub<TableMessage> {
       // Passed by all: a moment still while a person sees it (see PASS_PAUSES).
       else if (!rt.decisions.includes("waiting") && this.pause > 0) {
         const from = g.phase.from;
-        if (rt.settings.observers || [0, 1, 2, 3].some((seat) => seat !== from && rt.seats[seat]?.kind === "human" && !this.actsAlone(seat))) rt.botAt = now + this.botPause * PASS_PAUSES;
+        if (this.watchedOpen() || [0, 1, 2, 3].some((seat) => seat !== from && rt.seats[seat]?.kind === "human" && !this.actsAlone(seat))) rt.botAt = now + this.botPause * PASS_PAUSES;
       }
     } else {
       rt.ready = [];
@@ -1386,7 +1444,7 @@ export class Table extends Hub<TableMessage> {
 
   // ---- What each phone is sent ------------------------------------------------------------
 
-  private stateFor(seat: number | null, except?: WebSocket): TableState {
+  private stateFor(person: string, seat: number | null, except?: WebSocket): TableState {
     const rt = this.rt;
     const online = this.online(except);
     const g = rt.game;
@@ -1425,7 +1483,11 @@ export class Table extends Hub<TableMessage> {
     }
     const people = this.people();
     // Who's here without a seat, by name: the players are told who's watching.
-    const watchers = people.filter((p) => online.has(p.id) && !rt.seats.some((s) => s?.kind === "human" && s.id === p.id)).map((p) => p.name);
+    const watching = people.filter((p) => online.has(p.id) && !rt.seats.some((s) => s?.kind === "human" && s.id === p.id));
+    const watchers = watching.map((p) => p.name);
+    const seesAll = seat === null && this.seesAll(person);
+    // The host is told who's asking to see every hand (those still here, watching).
+    const asks = this.isHost(person) ? people.filter((p) => rt.seeAllAsks?.includes(p.id) && online.has(p.id) && this.seatOf(p.id) === null).map((p) => ({ id: p.id, name: p.name })) : [];
     return {
       code: this.meta<string>("code")!,
       version: this.clock.version,
@@ -1434,7 +1496,11 @@ export class Table extends Hub<TableMessage> {
       seats,
       watching: watchers.length,
       watchers,
+      watcherIds: watching.map((p) => p.id),
       ...(rt.asking ? { asking: true } : {}),
+      ...(seesAll ? { seeAll: true } : {}),
+      ...(seat === null && !seesAll && rt.seeAllAsks?.includes(person) ? { seeAllAsk: "waiting" as const } : seat === null && !seesAll && rt.seeAllNo?.includes(person) ? { seeAllAsk: "no" as const } : {}),
+      ...(asks.length ? { seeAllAsks: asks } : {}),
       settings: rt.settings,
       totals: rt.totals,
       hand: rt.hand,
@@ -1456,7 +1522,7 @@ export class Table extends Hub<TableMessage> {
       secondChance: rt.secondChance ?? null,
       kongBeat: rt.kongBeat ? { by: rt.kongBeat.seat, endsAt: rt.kongBeat.endsAt } : null,
       you: seat,
-      view: g ? viewFor(g, seat ?? -1, (s) => this.handShown(g, s), seat === null && !!rt.settings.observers, this.peeksFor(seat)) : null,
+      view: g ? viewFor(g, seat ?? -1, (s) => this.handShown(g, s), seesAll, this.peeksFor(seat)) : null,
       options,
     };
   }
@@ -1480,7 +1546,7 @@ export class Table extends Hub<TableMessage> {
     if (!this.rt) this.load();
     for (const [ws, c] of this.conns(except)) {
       if (!c.person) continue;
-      this.send(ws, { t: "table", table: this.stateFor(this.seatOf(c.person), except) } satisfies TableServerMessage);
+      this.send(ws, { t: "table", table: this.stateFor(c.person, this.seatOf(c.person), except) } satisfies TableServerMessage);
     }
   }
 }

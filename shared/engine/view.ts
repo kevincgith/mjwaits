@@ -128,8 +128,8 @@ const copyTiles = (tiles: Tile[]) => tiles.map((t) => ({ suit: t.suit, rank: t.r
 
 // `shown`: at a hand's end, whose hands everyone sees - all of them unless
 // the table keeps losing hands hidden (then the winners', and whoever
-// chose to show). You always see your own. `seeAll`: someone watching a table
-// that lets its observers see every tile (TableSettings.observers).
+// chose to show). You always see your own. `seeAll`: someone watching whom
+// the host has let see every tile (the table's askSeeAll).
 // A concealed kong (暗槓) stays face down to the others till the hand's
 // over - then it's shown with the rest of that player's hand (a hand kept
 // hidden keeps it hidden too).

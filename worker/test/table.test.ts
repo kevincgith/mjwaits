@@ -476,9 +476,16 @@ describe("observers", () => {
     for (let seat = 1; seat < 4; seat++) host.send({ t: "setBot", seat, bot: "casual" });
     await host.table((s) => s.seats.every(Boolean));
   };
-  const allOn = (settings: TableState["settings"]) => ({ t: "setup", settings: { ...settings, observers: true, timer: 0, swapRules: undefined } });
+  // No timer, no swap - and `observers` as a table could be set up before it
+  // was asked for instead (still taken, and ignored).
+  const quiet = (settings: TableState["settings"], observers?: boolean) => ({ t: "setup", settings: { ...settings, timer: 0, swapRules: undefined, ...(observers ? { observers } : {}) } });
+  // The host, watching a table of bots: every hand theirs to see, at a tap.
+  const hostSeesAll = async (host: Phone) => {
+    host.send({ t: "askSeeAll", on: true });
+    await host.table((s) => !!s.seeAll);
+  };
 
-  it("sends a watcher every hand only when the table allows it; the players still see only their own", async () => {
+  it("sends a watcher only what's face up - even at a table set up, before, to show them every hand", async () => {
     const code = await createTable();
     const { p: host } = await join(code, "Kevin");
     await seatBots(host);
@@ -490,19 +497,62 @@ describe("observers", () => {
     const on = await createTable();
     const { p: host2 } = await join(on, "Kevin");
     await seatBots(host2);
-    host2.send(allOn(host2.latest!.settings));
+    host2.send(quiet(host2.latest!.settings, true));
     await host2.table((s) => !!s.settings.observers);
     const { p: dan } = await join(on, "Dan");
     host2.send({ t: "start" });
     const seen = await dan.table((s) => !!s.view);
     expect(seen.you).toBeNull();
     expect(seen.options).toBeNull();
-    expect(seen.view!.players.every((pl) => pl.hand !== null)).toBe(true);
-    const played = await host2.table((s) => !!s.view);
-    expect(played.view!.players.filter((pl) => pl.hand !== null)).toHaveLength(1);
+    expect(seen.seeAll).toBeUndefined();
+    expect(seen.view!.players.every((pl) => pl.hand === null)).toBe(true);
     expectNoLeaks(host2.states);
     dan.send({ t: "move", step: seen.step, move: { kind: "selfDraw" } });
     expect((await dan.error()).code).toBe("notSeated");
+  });
+
+  it("lets someone watching ask the host to see every hand; only those the host lets are sent them", async () => {
+    const code = await createTable();
+    const { p: host } = await join(code, "Kevin");
+    await seatBots(host);
+    host.send({ t: "setup", settings: { ...host.latest!.settings, timer: 0, swapRules: undefined } });
+    await host.table((s) => s.settings.timer === 0);
+    const { p: dan } = await join(code, "Dan");
+    const { p: eve, welcome: eveIn } = await join(code, "Eve");
+    host.send({ t: "start" });
+    await dan.table((s) => !!s.view);
+    expect(dan.latest!.view!.players.every((pl) => pl.hand === null)).toBe(true);
+
+    // Dan asks; the host is told, and says no. Asking straight again is too soon.
+    dan.send({ t: "askSeeAll", on: true });
+    expect((await dan.table((s) => s.seeAllAsk === "waiting")).seeAll).toBeUndefined();
+    const asked = await host.table((s) => !!s.seeAllAsks?.length);
+    expect(asked.seeAllAsks!.map((a) => a.name)).toEqual(["Dan"]);
+    expect(eve.latest!.seeAllAsks).toBeUndefined();
+    host.send({ t: "answerSeeAll", id: asked.seeAllAsks![0].id, ok: false });
+    await dan.table((s) => s.seeAllAsk === "no");
+    await host.table((s) => !s.seeAllAsks);
+    dan.send({ t: "askSeeAll", on: true });
+    expect((await dan.error()).code).toBe("rateLimited");
+
+    // Eve asks and is let: every hand open to her, and only her.
+    eve.send({ t: "askSeeAll", on: true });
+    await host.table((s) => s.seeAllAsks?.[0]?.id === eveIn.id);
+    host.send({ t: "answerSeeAll", id: eveIn.id, ok: true });
+    const open = await eve.table((s) => !!s.seeAll);
+    expect(open.seeAllAsk).toBeUndefined();
+    expect(open.view!.players.every((pl) => pl.hand !== null)).toBe(true);
+    const shut = await dan.table();
+    expect(shut.view!.players.every((pl) => pl.hand === null)).toBe(true);
+    expectNoLeaks(host.states);
+    expectNoLeaks(dan.states.filter((s) => s.view));
+
+    // Only the host answers, and only someone watching asks. (The host,
+    // watching, needn't ask: see hostSeesAll.)
+    eve.send({ t: "answerSeeAll", id: dan.token.slice(0, 16), ok: true });
+    expect((await eve.error()).code).toBe("notHost");
+    host.send({ t: "askSeeAll", on: true });
+    expect((await host.error()).code).toBe("illegal");
   });
 
   it("joins to watch without taking a free seat", async () => {
@@ -522,8 +572,8 @@ describe("observers", () => {
     const code = await createTable();
     const { p: host } = await join(code, "Kevin");
     await seatBots(host);
-    host.send(allOn(host.latest!.settings));
-    await host.table((s) => !!s.settings.observers);
+    host.send(quiet(host.latest!.settings));
+    await host.table((s) => s.settings.timer === 0);
     const { p: dan } = await join(code, "Dan");
     host.send({ t: "start" });
     await dan.table((s) => !!s.view);
@@ -544,8 +594,9 @@ describe("observers", () => {
     await host.table((s) => s.seats.every((x) => x === null));
     for (let seat = 0; seat < 4; seat++) host.send({ t: "setBot", seat, bot: "casual" });
     await host.table((s) => s.seats.every(Boolean));
-    host.send(allOn(host.latest!.settings));
-    await host.table((s) => !!s.settings.observers);
+    host.send(quiet(host.latest!.settings));
+    await host.table((s) => s.settings.timer === 0);
+    await hostSeesAll(host);
     host.send({ t: "start" });
     const first = await host.table((s) => !!s.view);
     await host.table((s) => (s.view?.discardsMade ?? 0) > (first.view?.discardsMade ?? 0), 10_000);
@@ -558,8 +609,9 @@ describe("observers", () => {
     await host.table((s) => s.seats.every((x) => x === null));
     for (let seat = 0; seat < 4; seat++) host.send({ t: "setBot", seat, bot: "casual" });
     await host.table((s) => s.seats.every(Boolean));
-    host.send(allOn(host.latest!.settings));
-    await host.table((s) => !!s.settings.observers);
+    host.send(quiet(host.latest!.settings));
+    await host.table((s) => s.settings.timer === 0);
+    await hostSeesAll(host);
     host.send({ t: "start" });
     // Four hands, then it waits: the fourth over, a fifth not dealt.
     const asked = await host.table((s) => !!s.asking, 80_000);
@@ -1001,27 +1053,30 @@ describe("the walkie-talkie", () => {
     host.send({ t: "setBot", seat: 2, bot: "wall" });
     host.send({ t: "setBot", seat: 3, bot: "grandmaster" });
     await host.table((s) => s.seats.every(Boolean));
-    const { p: dan } = await join(code, "Dan"); // watching
+    const { p: dan, welcome: danIn } = await join(code, "Dan"); // watching
     host.send({ t: "start" });
     await host.table((s) => s.phase === "playing");
-    return { code, host, amy, dan };
+    const idAt = (seat: number) => (host.latest!.seats[seat] as Extract<TableState["seats"][number], { kind: "human" }>).id;
+    const ids = { host: idAt(0), amy: idAt(1), dan: danIn.id };
+    return { code, host, amy, dan, ids };
   }
 
   it("gives one person the floor and passes their voice to everyone else, unstored", async () => {
-    const { code, host, amy, dan } = await table();
+    const { code, host, amy, dan, ids } = await table();
+    const amyTalks = { id: ids.amy, seat: 1, name: "Amy" };
     const version = host.latest!.version;
     amy.send({ t: "talk", on: true });
-    for (const p of [host, amy, dan]) expect(await p.next("talking")).toEqual({ t: "talking", seat: 1 });
+    for (const p of [host, amy, dan]) expect(await p.next("talking")).toEqual({ t: "talking", talker: amyTalks });
     amy.send({ t: "voice", a: FRAME });
-    for (const p of [host, dan]) expect(await p.next("voice")).toEqual({ t: "voice", seat: 1, a: FRAME });
+    for (const p of [host, dan]) expect(await p.next("voice")).toEqual({ t: "voice", id: ids.amy, seat: 1, a: FRAME });
 
     // Taken: the other player is told who has it, and isn't heard.
     host.send({ t: "talk", on: true });
-    expect(await host.next("talking")).toEqual({ t: "talking", seat: 1 });
+    expect(await host.next("talking")).toEqual({ t: "talking", talker: amyTalks });
     host.send({ t: "voice", a: FRAME });
 
     amy.send({ t: "talk", on: false });
-    for (const p of [host, amy, dan]) expect(await p.next("talking")).toEqual({ t: "talking", seat: null });
+    for (const p of [host, amy, dan]) expect(await p.next("talking")).toEqual({ t: "talking", talker: null });
     expect(amy.inbox.some((m) => m.t === "voice")).toBe(false);
     expect(host.inbox.some((m) => m.t === "voice")).toBe(false);
     expect(host.latest!.version).toBe(version); // not a change to the table
@@ -1029,13 +1084,20 @@ describe("the walkie-talkie", () => {
 
     // Free again.
     host.send({ t: "talk", on: true });
-    expect(await amy.next("talking")).toEqual({ t: "talking", seat: 0 });
+    expect(await amy.next("talking")).toEqual({ t: "talking", talker: { id: ids.host, seat: 0, name: "Kevin" } });
   });
 
-  it("is only for the players, in frames of the right form", async () => {
-    const { amy, dan } = await table();
+  it("lets someone watching talk too - their voice reaches the players", async () => {
+    const { host, amy, dan, ids } = await table();
     dan.send({ t: "talk", on: true });
-    expect((await dan.error()).code).toBe("notSeated");
+    for (const p of [host, amy, dan]) expect(await p.next("talking")).toEqual({ t: "talking", talker: { id: ids.dan, seat: null, name: "Dan" } });
+    dan.send({ t: "voice", a: FRAME });
+    for (const p of [host, amy]) expect(await p.next("voice")).toEqual({ t: "voice", id: ids.dan, seat: null, a: FRAME });
+    expect(dan.errors).toEqual([]);
+  });
+
+  it("takes frames only of the right form", async () => {
+    const { amy } = await table();
     amy.send({ t: "voice", a: "not base64!" });
     expect((await amy.error()).code).toBe("badMessage");
     amy.send({ t: "voice", a: "A".repeat(1073) });
@@ -1045,9 +1107,9 @@ describe("the walkie-talkie", () => {
   it("frees the floor when the talker's connection goes", async () => {
     const { host, amy } = await table();
     amy.send({ t: "talk", on: true });
-    expect(await host.next("talking")).toEqual({ t: "talking", seat: 1 });
+    expect((await host.next("talking")).talker?.seat).toBe(1);
     amy.ws.close();
-    expect(await host.next("talking")).toEqual({ t: "talking", seat: null });
+    expect(await host.next("talking")).toEqual({ t: "talking", talker: null });
   });
 
   it("carries a full turn of frames without tripping the rate limit, on a limit of its own", async () => {

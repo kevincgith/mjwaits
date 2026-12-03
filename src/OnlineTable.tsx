@@ -34,6 +34,7 @@ import type { ScoreGame } from "@mjwaits/shared/engine/ledger";
 import { TableVoice, type VoiceView } from "./lib/tableVoice";
 import { loadObserve, observedView, saveObserve, type Observe } from "./lib/observer";
 import { TableChat, type OnlineChat } from "./TableChat";
+import { SeeAllAsk, SeeAllRequests } from "./SeeAll";
 import { PlayScores } from "./scores/playScores";
 import { PlayPanel, type OnlinePlay } from "./PlayPanel";
 import type { Tile } from "@mjwaits/shared/engine/mahjong";
@@ -98,7 +99,7 @@ export function OnlineTable({ initialCode, onExit }: { initialCode: string | nul
   const [busy, setBusy] = useState(false);
   const client = useRef<TableClient | null>(null);
   // Joining to watch, not for a seat - and, watching a table that shows
-  // its observers everything, how this phone is looking at it.
+  // this phone everything, how it's looking at it.
   const joinToWatch = useRef(false);
   const [observe, setObserve] = useState<Observe>(loadObserve);
   const [observeOpen, setObserveOpen] = useState(false);
@@ -108,7 +109,7 @@ export function OnlineTable({ initialCode, onExit }: { initialCode: string | nul
   const [refused, setRefused] = useState<OnlinePlay["refused"]>(null);
   // The walkie-talkie.
   const voice = useRef<TableVoice | null>(null);
-  const [voiceView, setVoiceView] = useState<VoiceView>({ mine: "idle", talking: null, muted: [] });
+  const [voiceView, setVoiceView] = useState<VoiceView>({ mine: "idle", talking: null, asleep: false, muted: [] });
   // The chat: every line this phone has, how many it hasn't seen, and the
   // last to show as a bubble at the table. (Read from the connection's
   // callbacks, so kept in refs too.)
@@ -183,11 +184,7 @@ export function OnlineTable({ initialCode, onExit }: { initialCode: string | nul
         code,
         send: (msg) => c.send(msg),
         backlog: () => c.backlog,
-        seat: () => c.table?.you ?? null,
-        person: (seat) => {
-          const s = c.table?.seats[seat];
-          return s?.kind === "human" ? s.id : null;
-        },
+        me: () => myId.current,
       },
       setVoiceView,
       say
@@ -206,8 +203,8 @@ export function OnlineTable({ initialCode, onExit }: { initialCode: string | nul
       },
       onTable: setTable,
       onReaction: (seat, r) => setReaction({ seat, r, id: Date.now() }),
-      onTalking: (seat) => v.onTalking(seat),
-      onVoice: (seat, a) => v.onVoice(seat, a),
+      onTalking: (talker) => v.onTalking(talker),
+      onVoice: (id, a, seat) => v.onVoice(id, a, seat),
       onChatLog: (messages) => setChatLines((have) => mergeChat(have, messages)),
       onChat: (m) => {
         setChatLines((have) => mergeChat(have, [m]));
@@ -287,8 +284,9 @@ export function OnlineTable({ initialCode, onExit }: { initialCode: string | nul
     setTable(null);
   };
 
-  // Watching a table that sends its observers every hand: as this phone is looking at it.
-  const observing = !!table && table.you === null && !!table.settings.observers;
+  // Watching with every hand sent (the host let this phone see them): as
+  // this phone is looking at it.
+  const observing = !!table && table.you === null && !!table.seeAll;
   const chooseView = (o: Observe) => {
     setObserve(o);
     saveObserve(o);
@@ -570,7 +568,53 @@ function Entry({
 // Seats drawn round the table as you'd sit at it: yours at the near edge,
 // the next to play on your right, across, then on your left.
 const PLACES = ["bottom", "right", "top", "left"] as const;
-const NO_BOT = "-";
+// `n` different bots at random, none of `kept` (already at the table) - and,
+// picking again, none in the seat it was in (`before`), where that can be.
+function randomBots(n: number, kept: Set<TableBot>, before: (TableState["seats"][number] | undefined)[]): TableBot[] {
+  const pool = TABLE_BOTS.filter((b) => !kept.has(b));
+  let best: TableBot[] = [];
+  for (let tries = 0; tries < 20; tries++) {
+    const order = [...pool].sort(() => Math.random() - 0.5).slice(0, n);
+    best = order;
+    if (order.every((b, k) => !(before[k]?.kind === "bot" && before[k]!.bot === b))) break;
+  }
+  return best;
+}
+
+// A seat's bot, chosen from a sheet over the lobby: every personality, the
+// mystery one, or none - by name, in a compact grid (what each is like, held
+// in its title).
+function BotPicker({ title, clear, onPick, onClose }: { title: string; clear: string | null; onPick: (bot: TableBot | typeof MYSTERY_BOT | null) => void; onClose: () => void }) {
+  return (
+    <div className="ot-sheet-backdrop" onClick={onClose}>
+      <div className="ot-sheet" role="dialog" aria-label={`A bot for the ${title}`} onClick={(e) => e.stopPropagation()}>
+        <div className="ot-sheet-head">
+          <strong>{title}</strong>
+          <button type="button" className="ot-sheet-close" aria-label="Close" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+        <div className="ot-sheet-list">
+          {TABLE_BOTS.map((b) => (
+            <button key={b} type="button" className="ot-bot-choice" title={profileById(b).blurb} onClick={() => onPick(b)}>
+              <BotFace />
+              <strong>{botName(b)}</strong>
+            </button>
+          ))}
+          <button type="button" className="ot-bot-choice" title="One of the personalities, picked at random - which one is for you to work out." onClick={() => onPick(MYSTERY_BOT)}>
+            <BotFace />
+            <strong>{MYSTERY_NAME}</strong>
+          </button>
+          {clear && (
+            <button type="button" className="ot-bot-choice is-clear" onClick={() => onPick(null)}>
+              <strong>{clear}</strong>
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // How long lobby settings sent wait to be confirmed by the table (see Lobby).
 const DRAFT_MS = 4000;
@@ -623,9 +667,35 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
     }
   };
   const near = mySeat >= 0 ? mySeat : 0;
+  // The host choosing a bot for a seat (in a sheet of the page's own - a
+  // phone's own list for a <select> is a poor fit upright).
+  const [picking, setPicking] = useState<number | null>(null);
+  const pickingSeat = picking === null ? null : table.seats[picking];
+  // 🎲: every empty seat a bot, all different - and once the seats are full,
+  // the bots there picked again.
+  const empties = table.seats.flatMap((x, i) => (x ? [] : [i]));
+  const botSeats = table.seats.flatMap((x, i) => (x?.kind === "bot" ? [i] : []));
+  const dice = () => {
+    const seats = empties.length ? empties : botSeats;
+    const kept = new Set(table.seats.flatMap((x, i) => (x?.kind === "bot" && !seats.includes(i) && x.bot !== MYSTERY_BOT ? [x.bot] : [])));
+    const picks = randomBots(seats.length, kept, empties.length ? [] : seats.map((i) => table.seats[i]));
+    seats.forEach((seat, k) => send({ t: "setBot", seat, bot: picks[k] }));
+  };
   return (
     <div className="ot-page ot-lobby">
       <BackButton onClick={onLeave} label="Leave" />
+      <SeeAllRequests table={table} send={send} />
+      {picking !== null && (
+        <BotPicker
+          title={`${WIND_CHARS[seatWind(picking, s.firstDealer)]} seat`}
+          clear={pickingSeat ? (pickingSeat.kind === "human" ? `Clear ${pickingSeat.name}'s seat` : "Remove the bot") : null}
+          onPick={(bot) => {
+            send({ t: "setBot", seat: picking, bot });
+            setPicking(null);
+          }}
+          onClose={() => setPicking(null)}
+        />
+      )}
       <div className="ot-room">
         <div className="ot-table">
           <div className="ot-felt" aria-hidden="true" />
@@ -648,6 +718,8 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
                 {table.watchers?.length && table.watchers.length <= 3 ? `${table.watchers.join(", ")} watching` : `${table.watching} watching`}
               </span>
             )}
+            {/* Watching, the hands not shown: ask the host to see them all. */}
+            <SeeAllAsk table={table} send={send} host={me.host} className="ot-see-all" />
           </div>
           {[0, 1, 2, 3].map((k) => {
             const i = (near + k) % 4;
@@ -684,23 +756,9 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
                   )}
                   {/* (Someone who's left the lobby, the host can clear or put a bot in for.) */}
                   {me.host && (seat?.kind !== "human" || (!seat.connected && i !== mySeat)) && (
-                    <select
-                      className="ot-mini ot-select"
-                      aria-label={`Bot in seat ${i + 1}`}
-                      value=""
-                      onChange={(e) => send({ t: "setBot", seat: i, bot: (e.target.value === NO_BOT ? null : e.target.value) as TableBot | null })}
-                    >
-                      <option value="" disabled hidden>
-                        {seat ? "Swap" : "+ Bot"}
-                      </option>
-                      {seat && <option value={NO_BOT}>{seat.kind === "human" ? `Clear ${seat.name}'s seat` : "Remove the bot"}</option>}
-                      {TABLE_BOTS.map((b) => (
-                        <option key={b} value={b}>
-                          {botName(b)}
-                        </option>
-                      ))}
-                      <option value={MYSTERY_BOT}>{MYSTERY_NAME} (random)</option>
-                    </select>
+                    <button type="button" className="ot-mini" aria-label={`Bot in seat ${i + 1}`} onClick={() => setPicking(i)}>
+                      {seat ? "Swap" : "+ Bot"}
+                    </button>
                   )}
                 </span>
               </div>
@@ -722,13 +780,6 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
             {[true, false].map((on) => (
               <Seg key={String(on)} on={(s.reveal !== false) === on} disabled={!me.host} onClick={() => setup({ reveal: on })}>
                 {on ? "Shown" : "Players choose"}
-              </Seg>
-            ))}
-          </Setting>
-          <Setting label="觀戰 Observers" note={s.observers ? "anyone watching sees every player's hand - only for tables you trust" : "anyone watching sees only what's face up"}>
-            {[false, true].map((on) => (
-              <Seg key={String(on)} on={!!s.observers === on} disabled={!me.host} onClick={() => setup({ observers: on })}>
-                {on ? "See all" : "Off"}
               </Seg>
             ))}
           </Setting>
@@ -795,13 +846,6 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               ))}
             </Setting>
           )}
-          <Setting label="獎池 Jackpot" note={s.jackpot ? `each puts ${s.jackpot} in on a draw; a 自摸 takes it all` : "off"}>
-            {JACKPOTS.map((j) => (
-              <Seg key={j} on={(s.jackpot ?? 0) === j} disabled={!me.host} onClick={() => setup({ jackpot: j })}>
-                {j ? j : "Off"}
-              </Seg>
-            ))}
-          </Setting>
           <Setting label="Bot speed">
             {(Object.keys(BOT_SPEEDS) as BotSpeed[]).map((sp) => (
               <Seg key={sp} on={(s.botSpeed ?? "normal") === sp} disabled={!me.host} onClick={() => setup({ botSpeed: sp })}>
@@ -832,7 +876,7 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
           </Setting>
           {/* The rules hardly anyone changes, out of the way. */}
           <details className="ot-more">
-            <summary>More · 一炮多響 · 反雪 · 包自摸</summary>
+            <summary>More · 一炮多響 · 反雪 · 包自摸 · 獎池</summary>
           <Setting label="One discard, several winners" note={s.multiWin ? "一炮多響: everyone who can win, wins" : "截糊: the first in turn takes it"}>
             {[false, true].map((on) => (
               <Seg key={String(on)} on={s.multiWin === on} disabled={!me.host} onClick={() => setup({ multiWin: on })}>
@@ -854,6 +898,13 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
+          <Setting label="獎池 Jackpot" note={s.jackpot ? `each puts ${s.jackpot} in on a draw; a 自摸 takes it all` : "off"}>
+            {JACKPOTS.map((j) => (
+              <Seg key={j} on={(s.jackpot ?? 0) === j} disabled={!me.host} onClick={() => setup({ jackpot: j })}>
+                {j ? j : "Off"}
+              </Seg>
+            ))}
+          </Setting>
           </details>
         </section>
 
@@ -863,6 +914,11 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               <span key={i} className={seat ? "is-on" : undefined} />
             ))}
           </span>
+          {me.host && (empties.length > 0 || botSeats.length > 0) && (
+            <button type="button" className="ot-chip-button ot-dice" onClick={dice}>
+              🎲 {empties.length ? `Fill ${empties.length === 1 ? "the empty seat" : `the ${empties.length} empty seats`} with bots` : botSeats.length === 1 ? "Pick the bot again" : "Pick the bots again"}
+            </button>
+          )}
           {me.host ? (
             <button type="button" className={`ph-item is-primary${full ? " is-ready" : ""}`} disabled={!full} onClick={() => send({ t: "start" })}>
               <span className="ph-item-zh">開局</span>

@@ -16722,3 +16722,22 @@ button.sc-stat:active {
 .panel .hand-card .breakdown-group.meld-remove {
   padding: calc(var(--tile-input) * 0.007) calc(var(--tile-input) * 0.02);
 }
+
+/* Someone watching has the walkie-talkie: said by the eye, lit like a talker's mic. */
+.play-watching.is-talking {
+  background: var(--play-gold, #e9c46a);
+  color: #1c1c1e;
+  font-weight: 600;
+}
+
+.play-watching.is-talking svg {
+  width: 13px;
+  height: 13px;
+}
+
+.play-tap-to-hear {
+  border: none;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
