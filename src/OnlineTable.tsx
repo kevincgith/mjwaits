@@ -32,9 +32,10 @@ import {
 } from "./lib/onlineTable";
 import type { ScoreGame } from "@mjwaits/shared/engine/ledger";
 import { TableVoice, type VoiceView } from "./lib/tableVoice";
+import { playLoud } from "./lib/sound";
 import { loadObserve, observedView, saveObserve, type Observe } from "./lib/observer";
 import { TableChat, type OnlineChat } from "./TableChat";
-import { SeeAllAsk, SeeAllRequests } from "./SeeAll";
+import { SeeAllAsk, SeeAllRequests, SeeAllShown } from "./SeeAll";
 import { PlayScores } from "./scores/playScores";
 import { PlayPanel, type OnlinePlay } from "./PlayPanel";
 import type { Tile } from "@mjwaits/shared/engine/mahjong";
@@ -109,7 +110,7 @@ export function OnlineTable({ initialCode, onExit }: { initialCode: string | nul
   const [refused, setRefused] = useState<OnlinePlay["refused"]>(null);
   // The walkie-talkie.
   const voice = useRef<TableVoice | null>(null);
-  const [voiceView, setVoiceView] = useState<VoiceView>({ mine: "idle", talking: null, asleep: false, muted: [] });
+  const [voiceView, setVoiceView] = useState<VoiceView>({ mine: "idle", talking: null, busy: false, asleep: false, muted: [] });
   // The chat: every line this phone has, how many it hasn't seen, and the
   // last to show as a bubble at the table. (Read from the connection's
   // callbacks, so kept in refs too.)
@@ -163,6 +164,14 @@ export function OnlineTable({ initialCode, onExit }: { initialCode: string | nul
     },
     []
   );
+
+  // At a table, its sound is heard with the iPhone's silent switch on - a
+  // friend's walkie-talkie above all (see playLoud). Gone: the usual again.
+  useEffect(() => {
+    if (!code) return;
+    playLoud(true);
+    return () => playLoud(false);
+  }, [code]);
 
   // One connection per table this screen is at.
   useEffect(() => {
@@ -574,7 +583,13 @@ function randomBots(n: number, kept: Set<TableBot>, before: (TableState["seats"]
   const pool = TABLE_BOTS.filter((b) => !kept.has(b));
   let best: TableBot[] = [];
   for (let tries = 0; tries < 20; tries++) {
-    const order = [...pool].sort(() => Math.random() - 0.5).slice(0, n);
+    // (Fisher-Yates: every order as likely as any other.)
+    const order = [...pool];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    order.length = Math.min(n, order.length);
     best = order;
     if (order.every((b, k) => !(before[k]?.kind === "bot" && before[k]!.bot === b))) break;
   }
@@ -738,6 +753,19 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
             )}
             {/* Watching, the hands not shown: ask the host to see them all. */}
             <SeeAllAsk table={table} send={send} host={me.host} className="ot-see-all" />
+            {/* The host: who's been let see every hand - and a Stop. */}
+            <SeeAllShown
+              table={table}
+              send={send}
+              row={(name, stop) => (
+                <span className="see-all-shown">
+                  🎥 {name} sees every hand
+                  <button type="button" onClick={stop}>
+                    Stop
+                  </button>
+                </span>
+              )}
+            />
           </div>
           {[0, 1, 2, 3].map((k) => {
             const i = (near + k) % 4;

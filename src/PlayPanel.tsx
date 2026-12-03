@@ -133,7 +133,7 @@ import { RecordSheet } from "./PlayRecord";
 import { isMuted, play as playSound, resumeAudio, setMuted, wakeAudio, type Sound } from "./lib/sound";
 import { addHand, loadRecord, saveRecord, type Opponent } from "./lib/playRecord";
 import type { GLFlight, GLMine, GLPile, GLSwapRow, GLTableView, GLWall, PeekSide } from "./play3d/types";
-import { SeeAllAsk, SeeAllRequests } from "./SeeAll";
+import { SeeAllAsk, SeeAllRequests, SeeAllShown } from "./SeeAll";
 import { cornerDragged, hasPeeked, noteCornerDragged, notePeeked, wallCounts, type Observe, type ObserveMode } from "./lib/observer";
 import { mayPeek, peekView, type PeekView } from "@mjwaits/shared/engine/view";
 import { giverOrder, swapSlots } from "./play3d/swapOrder";
@@ -627,8 +627,8 @@ const MicIcon = () => (
 // The walkie-talkie: down to talk, up to stop. Held with the pointer captured,
 // so a thumb sliding off doesn't leave the microphone on.
 function TalkButton({ voice }: { voice: OnlineVoice }) {
-  // (Live, the floor's this phone's: busy is someone else having it.)
-  const busy = voice.talking !== null && voice.mine !== "live";
+  // (Someone else has the floor - this phone's own turn just ended isn't.)
+  const busy = voice.busy;
   // Gone from the screen mid-sentence (the game over): the turn ends with it.
   const release = useRef(voice.release);
   release.current = voice.release;
@@ -4132,6 +4132,21 @@ export function PlayPanel({
               <SoundRow />
               <TalkRows />
               <VoiceRows table={online.table} voice={online.voice} me={online.chat.me} />
+              {/* The host: who's watching with every hand shown - taken back here. */}
+              <SeeAllShown
+                table={online.table}
+                send={online.send}
+                row={(name, stop) => (
+                  <div className="play-menu-row">
+                    <span>🎥 {name} sees every hand</span>
+                    <span className="play-menu-seg">
+                      <button type="button" onClick={stop}>
+                        Stop
+                      </button>
+                    </span>
+                  </div>
+                )}
+              />
               <button type="button" onClick={onExit}>
                 {seated ? "Leave (your seat waits for you)" : "Stop watching"}
               </button>

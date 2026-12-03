@@ -43,6 +43,10 @@
   box-shadow: 0 0.6rem 1.8rem rgba(0, 0, 0, 0.45);
 }
 
+.see-all-requests.is-lower {
+  top: calc(env(safe-area-inset-top, 0px) + 7rem);
+}
+
 .see-all-buttons {
   display: inline-flex;
   gap: 0.4rem;
@@ -69,4 +73,25 @@
   margin-top: 0.25rem;
   padding: 0.25rem 0.65rem;
   font-size: 0.7rem;
+}
+
+/* (The host, in the lobby: who's been let see every hand, and a Stop.) */
+.see-all-shown {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+  color: var(--play-on-felt-muted, rgba(255, 255, 255, 0.75));
+  font-size: 0.7rem;
+}
+
+.see-all-shown > button {
+  border: none;
+  border-radius: var(--radius-pill, 999px);
+  padding: 0.2rem 0.6rem;
+  background: var(--play-shade, rgba(0, 0, 0, 0.35));
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
