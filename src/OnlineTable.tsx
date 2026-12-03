@@ -581,9 +581,21 @@ function randomBots(n: number, kept: Set<TableBot>, before: (TableState["seats"]
   return best;
 }
 
+// What each bot is like, in a line for the picker (the whole of it in the
+// title: its blurb).
+const BOT_LINES: Record<TableBot | typeof MYSTERY_BOT, string> = {
+  grandmaster: "The strongest - fast, greedy, hardly defends",
+  veteran: "Quick and sharp, defends a little",
+  speedster: "Races to ready, calls almost everything",
+  hunter: "Chases flushes, all-pungs and honours",
+  wall: "Stays 門清, folds against anyone ready",
+  gambler: "Big hands at full speed, never folds",
+  casual: "A friendly club player - the odd lazy throw",
+  [MYSTERY_BOT]: "One of them at random - which, you guess",
+};
+
 // A seat's bot, chosen from a sheet over the lobby: every personality, the
-// mystery one, or none - by name, in a compact grid (what each is like, held
-// in its title).
+// mystery one, or none - in a two-column grid, each with a line on what it's like.
 function BotPicker({ title, clear, onPick, onClose }: { title: string; clear: string | null; onPick: (bot: TableBot | typeof MYSTERY_BOT | null) => void; onClose: () => void }) {
   return (
     <div className="ot-sheet-backdrop" onClick={onClose}>
@@ -598,12 +610,18 @@ function BotPicker({ title, clear, onPick, onClose }: { title: string; clear: st
           {TABLE_BOTS.map((b) => (
             <button key={b} type="button" className="ot-bot-choice" title={profileById(b).blurb} onClick={() => onPick(b)}>
               <BotFace />
-              <strong>{botName(b)}</strong>
+              <span>
+                <strong>{botName(b)}</strong>
+                <small>{BOT_LINES[b]}</small>
+              </span>
             </button>
           ))}
           <button type="button" className="ot-bot-choice" title="One of the personalities, picked at random - which one is for you to work out." onClick={() => onPick(MYSTERY_BOT)}>
             <BotFace />
-            <strong>{MYSTERY_NAME}</strong>
+            <span>
+              <strong>{MYSTERY_NAME}</strong>
+              <small>{BOT_LINES[MYSTERY_BOT]}</small>
+            </span>
           </button>
           {clear && (
             <button type="button" className="ot-bot-choice is-clear" onClick={() => onPick(null)}>
