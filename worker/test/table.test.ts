@@ -434,7 +434,9 @@ describe("playing", () => {
     host.send({ t: "move", step: s.step - 1, move: { kind: "discard", tile: s.view!.players[0].hand![0] } });
     expect((await host.error()).code).toBe("stale");
     const hand = s.view!.players[0].hand!;
-    const missing = [1, 2, 3, 4, 5, 6, 7].map((rank) => ({ suit: "z" as const, rank })).find((t) => !hand.some((h) => same(h, t)))!;
+    // (Any tile not in hand - a deal can hold every honour.)
+    const kinds = [...(["m", "t", "b"] as const).flatMap((suit) => [1, 2, 3, 4, 5, 6, 7, 8, 9].map((rank) => ({ suit, rank }))), ...[1, 2, 3, 4, 5, 6, 7].map((rank) => ({ suit: "z" as const, rank }))];
+    const missing = kinds.find((t) => !hand.some((h) => same(h, t)))!;
     host.send({ t: "move", step: s.step, move: { kind: "discard", tile: missing } });
     expect((await host.error()).code).toBe("illegal");
     host.send({ t: "claim", step: s.step, claim: null });
