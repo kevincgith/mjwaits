@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fullWall, newGame, nextHand, HUMAN, type GameState, type WallTile } from "./game";
 import { seededRng } from "./bots";
-import { DESTINY_KINDS, destinyMet, destinyTier, luckyDeal, luckyDraw, pickDestiny, themeFit, type Destiny, type FunLevel, type FunLuck } from "./luck";
+import { DESTINY_KINDS, destinyMet, destinyName, destinyTier, luckyDeal, luckyDraw, pickDestiny, themeFit, type Destiny, type FunLevel, type FunLuck } from "./luck";
 import { isCompleteHand, parseHand, tileKey, type Tile } from "./mahjong";
 
 const keys = (tiles: Tile[]) => tiles.map(tileKey).sort();
@@ -87,6 +87,17 @@ describe("destinies", () => {
     expect(legendary(tally("veryLucky"))).toBeGreaterThan(legendary(tally("lucky")));
   });
 
+  it("帶X is built round the hand's own rank, and named for it", () => {
+    const rng = seededRng(9);
+    for (let i = 0; i < 200; i++) {
+      const d = pickDestiny(parseHand("345m456m567t3b4b5b6b1z2z3z"), "blessed", rng);
+      if (d.kind === "pureRank" || d.kind === "mixedRank") {
+        expect(d.rank).toBe(5);
+        expect(destinyName(d)).toMatch(/帶五$/);
+      }
+    }
+  });
+
   it("not the same destiny two hands running", () => {
     const rng = seededRng(5);
     for (let i = 0; i < 300; i++) expect(pickDestiny(hand, "lucky", rng, "flush").kind).not.toBe("flush");
@@ -111,6 +122,16 @@ describe("destinies", () => {
     expect(destinyMet({ kind: "allHonours" }, parseHand("111z222z333z55z"), [pung("777z"), pung("666z")])).toBe(true);
     expect(destinyMet({ kind: "pureTerminals" }, parseHand("111m999m111t99t"), [pung("999b")])).toBe(true);
     expect(destinyMet({ kind: "pureStraight", suit: "b" }, parseHand("123b456b789b55b"), [])).toBe(true);
+    // 帶么: a terminal in every set; 混 needs honours somewhere, 全 none.
+    expect(destinyMet({ kind: "pureOutside" }, parseHand("123m789m111t99b"), [{ kind: "run", tiles: parseHand("789t") }, pung("111b")])).toBe(true);
+    expect(destinyMet({ kind: "pureOutside" }, parseHand("123m789m111t99b"), [{ kind: "run", tiles: parseHand("678t") }, pung("111b")])).toBe(false);
+    expect(destinyMet({ kind: "mixedOutside" }, parseHand("123m789m111z99b"), [pung("999t"), pung("111b")])).toBe(true);
+    expect(destinyMet({ kind: "mixedOutside" }, parseHand("123m789m111t99b"), [pung("999t"), pung("111b")])).toBe(false);
+    // 帶X: every set holds a 5 (全: the pair too, no honours).
+    expect(destinyMet({ kind: "pureRank", rank: 5 }, parseHand("345m456m567t55b"), [pung("555t"), pung("555m")])).toBe(true);
+    expect(destinyMet({ kind: "pureRank", rank: 5 }, parseHand("345m456m567t55z"), [pung("555t"), pung("555m")])).toBe(false);
+    expect(destinyMet({ kind: "mixedRank", rank: 5 }, parseHand("345m456m111z55z"), [pung("555t"), pung("222z")])).toBe(true);
+    expect(destinyMet({ kind: "mixedRank", rank: 5 }, parseHand("345m678m111z55z"), [pung("555t"), pung("222z")])).toBe(false);
   });
 
   it("the closing help would rather finish the destiny hand", () => {
