@@ -44,6 +44,7 @@ import {
   type ScoreResult,
   type Wind,
 } from "./scoring";
+import { luckyDeal, luckyDraw, pickDestiny, type DestinyKind, type FunLevel, type FunLuck } from "./luck";
 import { checkTake, pileLeft, swapCount, swapRounds, swapsOn, takeOrder, type Split, type SwapPhase, type SwapRules } from "./swap";
 
 export const SEATS = 4;
@@ -244,6 +245,9 @@ export interface GameState {
   // The last 雙響 / 三響 - who dealt in, who won, and what each would pay
   // back - till the next win (a draw keeps it).
   fanXueDue?: { loser: number; winners: number[]; amount: number };
+  // 神之手 Golden Hand (fun mode, see luck.ts): one seat dealt and drawn lucky. Set only
+  // at a single-player table, carried from hand to hand like multiWin.
+  fun?: FunLuck;
 }
 
 export interface TableBonus {
@@ -370,6 +374,7 @@ function cloneState(s: GameState): GameState {
     })),
     log: s.log.slice(),
     ...(s.tableBonuses ? { tableBonuses: s.tableBonuses.slice() } : {}),
+    ...(s.fun ? { fun: { ...s.fun } } : {}),
   };
 }
 
@@ -382,6 +387,12 @@ export const liveTilesLeft = (s: GameState) => Math.max(0, s.wall.length - DEAD_
 function drawInto(s: GameState, seat: number, fromBack: boolean): { tile: Tile | null; flowered: boolean; flowers: number } {
   let back = fromBack;
   let flowers = 0;
+  // 神之手: the lucky seat's own draw (not a tile of the deal) may be one
+  // from further down the wall.
+  const p = s.players[seat];
+  if (!fromBack && s.fun?.seat === seat && p.hand.length === meldsNeeded(p) * 3 + 1) {
+    luckyDraw(p.hand, meldsNeeded(p), s.wall, s.fun, !p.riichi?.passed && !p.overWater, Math.random, p.melds);
+  }
   while (s.wall.length > DEAD_WALL_SIZE) {
     delete s.players[seat].passedPung; // a draw lifts a passed pung
     delete s.players[seat].passedPungs;
@@ -546,7 +557,7 @@ export function feelAfter(s: GameState): Feel {
   return { form, sore };
 }
 
-export function newGame(opts: { multiWin?: boolean; noFanXue?: boolean; noBaoZimo?: boolean; noSecondChance?: boolean; swapRules?: SwapRules } = {}): GameState {
+export function newGame(opts: { multiWin?: boolean; noFanXue?: boolean; noBaoZimo?: boolean; noSecondChance?: boolean; swapRules?: SwapRules; fun?: FunLevel } = {}): GameState {
   return dealHand({ dealer: 0, roundWind: 1, dealerStreak: 0, ...opts });
 }
 
@@ -564,6 +575,8 @@ export function dealHand(
     fanXueDue?: GameState["fanXueDue"];
     swapRules?: SwapRules;
     feel?: Feel;
+    fun?: FunLevel; // 神之手: you (seat 0) dealt and drawn lucky
+    funLast?: DestinyKind; // the hand before's destiny, not dealt twice running
   },
   wall?: WallTile[],
   random: Random = Math.random
@@ -600,6 +613,12 @@ export function dealHand(
   for (let i = 0; i < SEATS; i++) {
     const seat = (opts.dealer + i) % SEATS;
     for (let n = 0; n < MELDS_REQUIRED * 3 + 1; n++) drawInto(s, seat, false);
+  }
+  // 神之手: your 16 steered toward a big hand, from the wall.
+  if (opts.fun) {
+    const hand = s.players[HUMAN].hand;
+    const destiny = luckyDeal(hand, s.wall, opts.fun, random, pickDestiny(hand, opts.fun, random, opts.funLast));
+    s.fun = { seat: HUMAN, level: opts.fun, destiny };
   }
   // A round that swaps: the dealer's two dice, and the swapping before the
   // first draw (see swap.ts).
@@ -1374,7 +1393,7 @@ export function nextHand(s: GameState, wall?: WallTile[], random: Random = Math.
   const multiWin = s.multiWin;
   const swapRules = s.swapRules;
   const firstDealer = s.firstDealer ?? 0;
-  const carried = { firstDealer, lahs, multiWin, swapRules, noFanXue: s.noFanXue, noBaoZimo: s.noBaoZimo, noSecondChance: s.noSecondChance, fanXueDue: s.fanXueDue, feel: feelAfter(s) };
+  const carried = { firstDealer, lahs, multiWin, swapRules, noFanXue: s.noFanXue, noBaoZimo: s.noBaoZimo, noSecondChance: s.noSecondChance, fanXueDue: s.fanXueDue, feel: feelAfter(s), fun: s.fun?.level, funLast: s.fun?.destiny?.kind };
   // The dealer stays on a draw, or when among the winners.
   if (winner === null || winner === s.dealer || alsoWon?.some((w) => w.winner === s.dealer)) {
     return dealHand({ dealer: s.dealer, roundWind: s.roundWind, dealerStreak: s.dealerStreak + 1, ...carried }, wall, random);

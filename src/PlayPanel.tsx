@@ -77,6 +77,7 @@ import {
 } from "@mjwaits/shared/engine/game";
 import { allTileKinds, DEFAULT_SUIT_ORDER, getWaits, isSuitOrder, shanten, sortTiles, sortTilesBy, tileKey, tileLabel, type Tile } from "@mjwaits/shared/engine/mahjong";
 import { botGive, SWAP_TIMER_S, DEFAULT_SWAP_RULES, givePlans, quickSwap, SWAP_JOIN_MS, SWAP_PACE_MS, type GivePlan, type SwapPhase, type SwapRules } from "@mjwaits/shared/engine/swap";
+import { FUN_LEVELS, type FunLevel } from "@mjwaits/shared/engine/luck";
 import { PlayDie } from "./PlayDie";
 import { AUTO_TAKE_MS, dealDiceMs, DIE_SAY_MS, evenTake, SWAP_FLIGHT_MS, SWAP_ROUND_HOLD_MS, SwapControls, SwapDice, swapDiceMs, SwapSheet, TakeRing, type Flight } from "./PlaySwap";
 import { sortBonusTiles, type BonusTile } from "@mjwaits/shared/engine/scoring";
@@ -312,6 +313,7 @@ interface Saved {
   peeking?: boolean; // after 叮, a look at the others' tiles (absent: on)
   swapRules?: SwapRules; // 換牌: which rounds, and what the dice mean
   jackpot?: number; // 獎池: each player's share per draw (0: off)
+  fun?: FunLevel | null; // 神之手 Golden Hand: how lucky you're dealt and draw (absent: off)
   record?: boolean;
   // The bot ids at seats 1-3.
   opponents?: string[];
@@ -1161,6 +1163,7 @@ export function PlayPanel({
         noBaoZimo: saved?.baoZimo === false,
         noSecondChance: saved?.secondChance === false,
         swapRules: saved?.swapRules ?? saved?.game?.swapRules ?? DEFAULT_SWAP_RULES,
+        fun: saved?.fun ?? undefined,
       })
   );
   const [localTotals, setTotals] = useState<number[]>(() => resume?.totals ?? [0, 0, 0, 0]);
@@ -1266,6 +1269,9 @@ export function PlayPanel({
   useEffect(() => {
     if (!online && !setupOpen && !game.noSecondChance !== secondChanceOn) setGame((g) => ({ ...g, ...(secondChanceOn ? { noSecondChance: undefined } : { noSecondChance: true }) }));
   }, [game, secondChanceOn, online, setupOpen]);
+  // 神之手 Golden Hand (off unless picked): you dealt and drawn lucky (luck.ts).
+  // A single-player table only; it comes in with a new game's deal.
+  const [funLevel, setFunLevel] = useState<FunLevel | null>(() => saved?.fun ?? saved?.game?.fun?.level ?? null);
   // 偷睇: after your 叮, a finger on another seat's rack. Online the server
   // sends that seat's tiles only while it's held, and tells that player.
   const [peekingOn, setPeekingOn] = useState(() => saved?.peeking ?? true);
@@ -1925,7 +1931,7 @@ export function PlayPanel({
   const [confirmNew, setConfirmNew] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   // The settings as they were when the setup page was opened mid-game (Back restores them).
-  const setupFrom = useRef<{ opponents: string[]; randomOpponents: boolean; multiWin: boolean; fanXue: boolean; baoZimo: boolean; secondChanceOn: boolean; peekingOn: boolean; jackpot: number; swapRules: SwapRules; record: boolean } | null>(null);
+  const setupFrom = useRef<{ opponents: string[]; randomOpponents: boolean; multiWin: boolean; fanXue: boolean; baoZimo: boolean; secondChanceOn: boolean; peekingOn: boolean; jackpot: number; swapRules: SwapRules; record: boolean; funLevel: FunLevel | null } | null>(null);
   // A game started from here (so Back from the setup page returns to it).
   const ledgerStarted = useRef(!fresh || !!quick);
   const [trackerOpen, setTrackerOpen] = useState(false);
@@ -1978,7 +1984,7 @@ export function PlayPanel({
     // (An online table's game isn't this device's: the one kept here stays as it is.)
     if (online) return;
     if (!ledgerStarted.current || setupOpen) return void pendingSave.current?.();
-    const data: Saved = { game: localGame, totals: localTotals, hint, timer, opponents, randomOpponents, speed, oneTap, seenCopies, dingMarks, sortOrder, waits: showWaits, record, multiWin, multiWinSet, fanXue, baoZimo, secondChance: secondChanceOn, peeking: peekingOn, swapRules, jackpot, ledger: localLedger };
+    const data: Saved = { game: localGame, totals: localTotals, hint, timer, opponents, randomOpponents, speed, oneTap, seenCopies, dingMarks, sortOrder, waits: showWaits, record, multiWin, multiWinSet, fanXue, baoZimo, secondChance: secondChanceOn, peeking: peekingOn, swapRules, jackpot, fun: funLevel, ledger: localLedger };
     // (Not saved: still waiting - tried again on leaving, or the next change.)
     const write = () => {
       const ok = save(data);
@@ -1988,7 +1994,7 @@ export function PlayPanel({
     pendingSave.current = write;
     const id = window.setTimeout(write, SAVE_DELAY_MS);
     return () => window.clearTimeout(id);
-  }, [localGame, localTotals, hint, timer, opponents, randomOpponents, speed, oneTap, seenCopies, dingMarks, sortOrder, showWaits, record, multiWin, multiWinSet, fanXue, baoZimo, secondChanceOn, peekingOn, swapRules, jackpot, localLedger, setupOpen, online]);
+  }, [localGame, localTotals, hint, timer, opponents, randomOpponents, speed, oneTap, seenCopies, dingMarks, sortOrder, showWaits, record, multiWin, multiWinSet, fanXue, baoZimo, secondChanceOn, peekingOn, swapRules, jackpot, funLevel, localLedger, setupOpen, online]);
   // The page hidden or going (a phone may not come back to it): saved now.
   useEffect(() => {
     const now = () => pendingSave.current?.();
@@ -3426,6 +3432,21 @@ export function PlayPanel({
                   ))}
                 </span>
               </div>
+              {!online && (
+                <div className="play-menu-row">
+                  <span title="A lucky deal leaning toward a big hand, lucky draws, and once you're ready your winning tile comes sooner. Golden Hand hands aren't counted in your record.">
+                    神之手 Golden Hand
+                    <span className="play-menu-note"> · {funLevel ? "lucky tiles for big hands - not in your record" : "off"}</span>
+                  </span>
+                  <span className="play-menu-seg">
+                    {([null, ...FUN_LEVELS] as (FunLevel | null)[]).map((level) => (
+                      <button key={String(level)} type="button" className={funLevel === level ? "toggle-on" : undefined} aria-pressed={funLevel === level} onClick={() => setFunLevel(level)}>
+                        {level === null ? "Off" : level === "lucky" ? "Lucky" : level === "veryLucky" ? "Very" : "Blessed"}
+                      </button>
+                    ))}
+                  </span>
+                </div>
+              )}
               <div className="play-menu-row">
                 <span title="After declaring 叮, drag along another player's rack to look at their tiles">
                   Peeking (after declaring 叮)
@@ -3561,6 +3582,7 @@ export function PlayPanel({
     setRandomOpponents(true);
     setOpponents(randomLineup());
     setRecord(false);
+    setFunLevel(null);
   };
   const startNewGame = () => {
     // (Nothing the last game was about to say is said in this one.)
@@ -3580,7 +3602,7 @@ export function PlayPanel({
     movesSeen.current = { game: null, decisions: [] };
     setSurrenderArmed(null);
     handId.current = String(Date.now());
-    const g = newGame({ multiWin, noFanXue: !fanXue, noBaoZimo: !baoZimo, noSecondChance: !secondChanceOn, swapRules });
+    const g = newGame({ multiWin, noFanXue: !fanXue, noBaoZimo: !baoZimo, noSecondChance: !secondChanceOn, swapRules, fun: funLevel ?? undefined });
     ledgerFrom.current = g;
     const fresh = newPlayLedger(playerNames(opponents), g.dealer);
     setLedger({ ...fresh, events: playEvents(null, g, fresh.seats) });
@@ -3683,6 +3705,8 @@ export function PlayPanel({
     recordedOver.current = over;
     if (!over) setMilestones([]);
     if (!ended || !result || !seated) return;
+    // A 神之手 Golden Hand hand was dealt lucky: not one for your record.
+    if (game.fun) return;
     const opponents: Opponent[] = [1, 2, 3].map((seat) => {
       const bot = bots[seat];
       if (!bot) return { seat, key: `people:${nameOf(seat)}`, name: nameOf(seat) };
@@ -4229,7 +4253,7 @@ export function PlayPanel({
                 className="play-menu-link"
                 onClick={() => {
                   setMenuOpen(false);
-                  setupFrom.current = { opponents, randomOpponents, multiWin, fanXue, baoZimo, secondChanceOn, peekingOn, jackpot, swapRules, record };
+                  setupFrom.current = { opponents, randomOpponents, multiWin, fanXue, baoZimo, secondChanceOn, peekingOn, jackpot, swapRules, record, funLevel };
                   // A new game, a new table - unless one's been picked.
                   if (randomOpponents) setOpponents(randomLineup());
                   setSetupOpen(true);
@@ -4648,6 +4672,7 @@ export function PlayPanel({
                         setJackpot(was.jackpot);
                         setSwapRules(was.swapRules);
                         setRecord(was.record);
+                        setFunLevel(was.funLevel);
                       }
                       setSetupOpen(false);
                     }}
