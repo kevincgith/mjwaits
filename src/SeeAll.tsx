@@ -1,7 +1,8 @@
 // 觀戰 at an online table: someone watching asks the host to see every
 // hand, and the host lets them or says no (the table's askSeeAll /
-// answerSeeAll) - for them alone.
+// answerSeeAll) - for them alone, and the host can take it back.
 
+import { Fragment, type ReactNode } from "react";
 import type { TableClientMessage, TableState } from "@mjwaits/shared/protocol/table";
 import "./SeeAll.css";
 
@@ -30,7 +31,8 @@ export function SeeAllRequests({ table, send }: { table: TableState; send: Send 
   if (!asker) return null;
   const more = (table.seeAllAsks?.length ?? 1) - 1;
   return (
-    <div className="see-all-requests" role="dialog" aria-label="Asking to see all">
+    // (Below the table's "Still watching?" when that's up too - not over it.)
+    <div className={`see-all-requests${table.asking ? " is-lower" : ""}`} role="dialog" aria-label="Asking to see all">
       <span>
         <strong>{asker.name}</strong> is watching and asks to see every player's hand{more > 0 ? ` (+${more} more asking)` : ""}
       </span>
@@ -44,4 +46,11 @@ export function SeeAllRequests({ table, send }: { table: TableState; send: Send 
       </span>
     </div>
   );
+}
+
+// The host: who's watching with every hand shown, each with a Stop that
+// takes it back (they're told it's a no, and can ask again). `row` lays one
+// out where it's shown - the lobby, the table's menu.
+export function SeeAllShown({ table, send, row }: { table: TableState; send: Send; row: (name: string, stop: () => void) => ReactNode }) {
+  return <>{table.seeAllIds?.map((p) => <Fragment key={p.id}>{row(p.name, () => send({ t: "answerSeeAll", id: p.id, ok: false }))}</Fragment>)}</>;
 }

@@ -145,7 +145,8 @@ const TableClientSchema = tagged({
   chat: object({ t: literal("chat"), text: str(CHAT_RAW_MAX), rid }),
   voice: object({ t: literal("voice"), a: str(VOICE_FRAME_MAX_CHARS, /^[A-Za-z0-9+/]+={0,2}$/), rid }),
   // Watching: ask the host to see every hand (on), or stop asking. The host's answer to someone
-  // asking, by their id (TableState.seeAllAsks).
+  // asking, by their id (TableState.seeAllAsks) - and, to someone already let (seeAllIds), ok
+  // false takes it back.
   askSeeAll: object({ t: literal("askSeeAll"), on: bool, rid }),
   answerSeeAll: object({ t: literal("answerSeeAll"), id: str(32), ok: bool, rid }),
   ping: object({ t: literal("ping"), rid }),
@@ -254,8 +255,10 @@ export interface TableState {
   // on the host, or turned down. Absent from a server not yet sending them.
   seeAll?: boolean;
   seeAllAsk?: "waiting" | "no";
-  // The host: who's watching and asking to see every hand.
+  // The host: who's watching and asking to see every hand, and who's
+  // watching with every hand shown (theirs to take back).
   seeAllAsks?: { id: string; name: string }[];
+  seeAllIds?: { id: string; name: string }[];
   // Nobody's playing a seat themself (bots, 自動) and it's dealt its few
   // hands: the table's waiting for anyone to say they're still watching (`here`).
   asking?: boolean;

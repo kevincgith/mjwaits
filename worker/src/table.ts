@@ -690,6 +690,12 @@ export class Table extends Hub<TableMessage> {
       }
       case "answerSeeAll": {
         hostOnly();
+        // Let see all already: a no takes it back (they can ask again).
+        if (!msg.ok && msg.id !== personId && this.seesAll(msg.id)) {
+          rt.seeAll = rt.seeAll!.filter((id) => id !== msg.id);
+          rt.seeAllNo = [...(rt.seeAllNo ?? []).filter((id) => id !== msg.id), msg.id];
+          break;
+        }
         // (Gone from the asks - they stopped asking, or sat down: nothing to answer.)
         if (!rt.seeAllAsks?.includes(msg.id)) break;
         rt.seeAllAsks = rt.seeAllAsks.filter((id) => id !== msg.id);
@@ -1488,6 +1494,8 @@ export class Table extends Hub<TableMessage> {
     const seesAll = seat === null && this.seesAll(person);
     // The host is told who's asking to see every hand (those still here, watching).
     const asks = this.isHost(person) ? people.filter((p) => rt.seeAllAsks?.includes(p.id) && online.has(p.id) && this.seatOf(p.id) === null).map((p) => ({ id: p.id, name: p.name })) : [];
+    // And who's watching with every hand shown - not the host themself.
+    const shown = this.isHost(person) ? watching.filter((p) => p.id !== person && this.seesAll(p.id)).map((p) => ({ id: p.id, name: p.name })) : [];
     return {
       code: this.meta<string>("code")!,
       version: this.clock.version,
@@ -1501,6 +1509,7 @@ export class Table extends Hub<TableMessage> {
       ...(seesAll ? { seeAll: true } : {}),
       ...(seat === null && !seesAll && rt.seeAllAsks?.includes(person) ? { seeAllAsk: "waiting" as const } : seat === null && !seesAll && rt.seeAllNo?.includes(person) ? { seeAllAsk: "no" as const } : {}),
       ...(asks.length ? { seeAllAsks: asks } : {}),
+      ...(shown.length ? { seeAllIds: shown } : {}),
       settings: rt.settings,
       totals: rt.totals,
       hand: rt.hand,

@@ -8,7 +8,7 @@
 import { VOICE_FRAME_SAMPLES, VOICE_MAX_MS, VOICE_QUIET_MS, VOICE_SAMPLE_RATE } from "@mjwaits/shared/protocol/limits";
 import type { TableClientMessage, Talker } from "@mjwaits/shared/protocol/table";
 import { decodeAdpcm, encodeAdpcm, fromBase64, newAdpcmState, toBase64 } from "./adpcm";
-import { audioSession, madeAudio, onAudioState, wakeAudio } from "./sound";
+import { audioSession, madeAudio, onAudioState, usualAudioSession, wakeAudio } from "./sound";
 
 // ---- The sums ---------------------------------------------------------------------
 
@@ -172,12 +172,12 @@ const openPhoneMic: OpenMic = async (onSamples) => {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   } catch (e) {
-    audioSession("playback");
+    usualAudioSession();
     throw e;
   }
   const closeStream = () => {
     stream.getTracks().forEach((t) => t.stop());
-    audioSession("playback");
+    usualAudioSession();
   };
   try {
     await loadWorklet(ctx);
@@ -223,6 +223,7 @@ export type MicState = "idle" | "opening" | "waiting" | "live";
 export interface VoiceView {
   mine: MicState;
   talking: Talker | null; // who has the floor (a player, or someone watching)
+  busy: boolean; // someone else has it: this phone can't talk just now
   asleep: boolean; // they're talking and this phone's sound is asleep: a tap to hear them
   muted: string[]; // the people this phone won't play
 }
@@ -281,7 +282,13 @@ export class TableVoice {
   }
 
   get view(): VoiceView {
-    return { mine: this.mine, talking: this.talking, asleep: this.asleep, muted: [...this.muted] };
+    return { mine: this.mine, talking: this.talking, busy: this.busy(), asleep: this.asleep, muted: [...this.muted] };
+  }
+
+  // The floor someone else's - not this phone's own, the moment after its
+  // turn ran out and before the table says it's free.
+  private busy(): boolean {
+    return this.talking !== null && this.talking.id !== this.link.me();
   }
 
   private setAsleep(asleep: boolean) {
@@ -302,8 +309,7 @@ export class TableVoice {
   // The button went down. (From the tap itself: an iPhone only wakes audio then.)
   press() {
     wakeAudio();
-    const me = this.link.me();
-    if (me === null || this.mine !== "idle" || (this.talking !== null && this.talking.id !== me)) return;
+    if (this.link.me() === null || this.mine !== "idle" || this.busy()) return;
     const attempt = ++this.attempt;
     this.setMine("opening");
     void this.open(attempt);

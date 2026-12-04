@@ -6083,6 +6083,18 @@ html.playing body {
     padding-block: 0.08rem;
   }
 
+  /* (A long label - someone's name in it - wraps in its column, rather than
+     running under the row beside it.) */
+  .play-menu-row > span:first-child {
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  .play-menu-row > .play-menu-seg {
+    flex-shrink: 0;
+  }
+
   .play-menu-seg button {
     min-height: 1.75rem;
     padding-block: 0.1rem;

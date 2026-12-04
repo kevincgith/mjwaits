@@ -126,7 +126,7 @@ describe("the walkie-talkie", () => {
     p.voice.press();
     await p.mic();
     p.voice.onTalking(talker(2));
-    expect(p.voice.view).toMatchObject({ mine: "idle", talking: talker(2) });
+    expect(p.voice.view).toMatchObject({ mine: "idle", talking: talker(2), busy: true });
     expect(p.stop).toHaveBeenCalledOnce();
     // Busy: pressing does nothing until they've finished.
     p.voice.press();
@@ -156,6 +156,8 @@ describe("the walkie-talkie", () => {
       vi.advanceTimersByTime(VOICE_MAX_MS);
       expect(p.voice.view.mine).toBe("idle");
       expect(p.sent.at(-1)).toEqual({ t: "talk", on: false });
+      // Before the table says the floor's free: still this phone's, not busy.
+      expect(p.voice.view).toMatchObject({ talking: talker(1), busy: false });
     } finally {
       vi.useRealTimers();
     }

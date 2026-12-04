@@ -8,7 +8,9 @@
 //
 // Two ways an iPhone went quiet for good: a page's Web Audio is "ambient"
 // sound, which the ring/silent switch mutes (so a friend's walkie-talkie
-// wasn't heard at all) - the page asks to be played as media instead; and,
+// wasn't heard at all) - at an online table the page asks to be played as
+// media instead (playLoud; Play on its own stays ambient: quiet with the
+// switch on, and mixed with another app's music); and,
 // back from another app, an audio context the phone won't wake again - after
 // a couple of taps that don't, a fresh one is made.
 
@@ -37,10 +39,17 @@ export function setMuted(m: boolean) {
 }
 
 // The page's sound as an iPhone plays it (Safari's audio session; nothing
-// elsewhere): "playback", heard with the silent switch on, like a video -
-// "play-and-record" while the walkie-talkie's microphone is open.
-type SessionType = "playback" | "play-and-record";
+// elsewhere): "ambient", Play on its own - muted by the silent switch, and
+// mixed with other apps' sound (YouTube, music keep playing; "auto" left
+// Safari to choose, and it could pause them); "playback", heard with the silent switch on, like a video (it
+// pauses other apps' music); "play-and-record" while the walkie-talkie's
+// microphone is open.
+type SessionType = "ambient" | "playback" | "play-and-record";
+// (The walkie-talkie's microphone open: the audio's never started afresh
+// under it - that would cut this phone's talking off.)
+let recording = false;
 export function audioSession(type: SessionType) {
+  recording = type === "play-and-record";
   const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
   if (!session || session.type === type) return;
   try {
@@ -50,6 +59,19 @@ export function audioSession(type: SessionType) {
   }
 }
 
+// At an online table (OnlineTable): played as media, so friends are heard
+// with the silent switch on. Anywhere else, the usual.
+let loud = false;
+export function playLoud(on: boolean) {
+  loud = on;
+  // (Talking just now: the microphone, closing, puts it right.)
+  if (!recording) usualAudioSession();
+}
+// Back to the page's sound for where it is (the microphone closed, say).
+export function usualAudioSession() {
+  audioSession(loud ? "playback" : "ambient");
+}
+
 // Taps in a row that tried to wake the audio and found it still asleep.
 let stuck = 0;
 const STUCK_TAPS = 2;
@@ -57,6 +79,14 @@ const STUCK_TAPS = 2;
 // still - and no sound. Where the clock was at the last tap, and when.
 let lastTap: { clock: number; at: number } | null = null;
 const frozen = (a: AudioContext) => !!lastTap && a.state === "running" && performance.now() - lastTap.at > 1000 && a.currentTime - lastTap.clock < 0.05;
+// Off screen, or put to sleep, the clock stops as it should: a tap from
+// before then says nothing about it now (or the first tap back would take
+// healthy audio for frozen and start it afresh, cutting off whatever's playing).
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") lastTap = null;
+  });
+}
 // Others told when the audio wakes or sleeps (the walkie-talkie's "tap to hear").
 const listeners = new Set<() => void>();
 export function onAudioState(fn: () => void): () => void {
@@ -72,14 +102,14 @@ function audio(tap: boolean): AudioContext | null {
   if (typeof window === "undefined") return null;
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return null;
-  if (ctx && (ctx.state === "closed" || (tap && ((stuck >= STUCK_TAPS && ctx.state !== "running") || frozen(ctx))))) {
+  if (ctx && (ctx.state === "closed" || (tap && !recording && ((stuck >= STUCK_TAPS && ctx.state !== "running") || frozen(ctx))))) {
     void ctx.close().catch(() => {});
     ctx = null;
     stuck = 0;
     lastTap = null;
   }
   if (!ctx) {
-    audioSession("playback");
+    usualAudioSession();
     const made = new AC();
     ctx = made;
     // Put to sleep by the phone (a call, another app): woken again where it
@@ -87,7 +117,10 @@ function audio(tap: boolean): AudioContext | null {
     made.onstatechange = () => {
       if (made !== ctx) return;
       if (made.state === "running") stuck = 0;
-      else if (document.visibilityState === "visible") void made.resume().catch(() => {});
+      else {
+        lastTap = null;
+        if (document.visibilityState === "visible") void made.resume().catch(() => {});
+      }
       told();
     };
   }

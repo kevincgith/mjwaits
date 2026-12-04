@@ -434,7 +434,9 @@ describe("playing", () => {
     host.send({ t: "move", step: s.step - 1, move: { kind: "discard", tile: s.view!.players[0].hand![0] } });
     expect((await host.error()).code).toBe("stale");
     const hand = s.view!.players[0].hand!;
-    const missing = [1, 2, 3, 4, 5, 6, 7].map((rank) => ({ suit: "z" as const, rank })).find((t) => !hand.some((h) => same(h, t)))!;
+    // (Any tile not in hand - a deal can hold every honour.)
+    const kinds = [...(["m", "t", "b"] as const).flatMap((suit) => [1, 2, 3, 4, 5, 6, 7, 8, 9].map((rank) => ({ suit, rank }))), ...[1, 2, 3, 4, 5, 6, 7].map((rank) => ({ suit: "z" as const, rank }))];
+    const missing = kinds.find((t) => !hand.some((h) => same(h, t)))!;
     host.send({ t: "move", step: s.step, move: { kind: "discard", tile: missing } });
     expect((await host.error()).code).toBe("illegal");
     host.send({ t: "claim", step: s.step, claim: null });
@@ -553,6 +555,18 @@ describe("observers", () => {
     expect((await eve.error()).code).toBe("notHost");
     host.send({ t: "askSeeAll", on: true });
     expect((await host.error()).code).toBe("illegal");
+
+    // The host is told who sees all - and takes it back: Eve's sent no
+    // hands again, and told it's a no (she can ask again).
+    const shown = await host.table((s) => s.seeAllIds?.[0]?.id === eveIn.id);
+    expect(shown.seeAllIds!.map((p) => p.name)).toEqual(["Eve"]);
+    expect(dan.latest!.seeAllIds).toBeUndefined();
+    expect(eve.latest!.seeAllIds).toBeUndefined();
+    host.send({ t: "answerSeeAll", id: eveIn.id, ok: false });
+    const back = await eve.table((s) => !s.seeAll);
+    expect(back.seeAllAsk).toBe("no");
+    expect(back.view!.players.every((pl) => pl.hand === null)).toBe(true);
+    await host.table((s) => !s.seeAllIds);
   });
 
   it("joins to watch without taking a free seat", async () => {
