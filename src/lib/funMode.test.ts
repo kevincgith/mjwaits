@@ -33,7 +33,7 @@ function aimed(start: GameState, rng: () => number): GameState {
       let move = botTurnMoveFor(s, p, rng);
       const me = s.players[0];
       if (s.phase.seat === 0 && move.kind === "discard" && !me.riichi && s.fun?.destiny) {
-        move = { kind: "discard", tile: destinyDiscard(me.hand, meldsNeeded(me), s.fun.destiny, forbiddenDiscards(s)) };
+        move = { kind: "discard", tile: destinyDiscard(me.hand, meldsNeeded(me), s.fun.destiny, forbiddenDiscards(s), me.melds) };
       }
       s = applyTurnMove(s, move);
     } else {
@@ -63,7 +63,7 @@ function aim(kind: DestinyKind, hands: number) {
     if (end.phase.kind !== "over" || end.phase.result.winner !== 0) continue;
     wins++;
     const names = (end.phase.result.score?.matched ?? []).map((m) => m.pattern.name).join(" ");
-    if (names.includes(destinyName(destiny)) || (kind === "flushPungs" && names.includes("清一色") && names.includes("對對"))) made++;
+    if (names.includes(destinyName({ kind })) || (kind === "flushPungs" && names.includes("清一色") && names.includes("對對"))) made++;
   }
   return { wins, made };
 }
@@ -79,9 +79,11 @@ describe("神之手, whole hands", () => {
   }, 120_000);
 
   it("aiming for it, every destiny hand gets made", () => {
-    // Last measured, very lucky over 60 hands each, the destiny made: 混一色
-    // 27, 對對胡 11, 清一色對對胡 37, 大三元 18, 小四喜 22, 嚦咕嚦咕 59,
-    // 混老頭 12, 字一色 31, 清老頭 14, 十三么 7-44 (by its weighing).
+    // Last measured, very lucky over 60 hands each, wins / the destiny made:
+    // 清一色 27/17, 混一色 38/37, 對對胡 48/18, 小三元 20/14, 混帶么 12/5,
+    // 混帶X 27/5, 清一色對對胡 46/10, 大三元 39/16, 小四喜 24/14, 清龍 52/9,
+    // 嚦咕嚦咕 59/59, 混老頭 14/14, 全帶么 29/22, 全帶X 40/10, 字一色 27/25,
+    // 大四喜 29/7, 清老頭 25/8, 十三么 46/46.
     let made = 0;
     for (const kind of DESTINY_KINDS) {
       const r = aim(kind, 12);
