@@ -136,11 +136,11 @@ describe("the iPhone's audio session", () => {
   it("plays as media only at an online table", async () => {
     const { wakeAudio, playLoud } = await load();
     wakeAudio();
-    expect(session.type).toBe("auto");
+    expect(session.type).toBe("ambient");
     playLoud(true);
     expect(session.type).toBe("playback");
     playLoud(false);
-    expect(session.type).toBe("auto");
+    expect(session.type).toBe("ambient");
   });
 
   it("leaves an open microphone's session alone, and the mic closing puts it right", async () => {
@@ -150,6 +150,6 @@ describe("the iPhone's audio session", () => {
     playLoud(false);
     expect(session.type).toBe("play-and-record");
     usualAudioSession();
-    expect(session.type).toBe("auto");
+    expect(session.type).toBe("ambient");
   });
 });

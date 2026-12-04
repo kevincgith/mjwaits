@@ -39,11 +39,12 @@ export function setMuted(m: boolean) {
 }
 
 // The page's sound as an iPhone plays it (Safari's audio session; nothing
-// elsewhere): "auto", the usual - muted by the silent switch, mixed with other
-// apps' sound; "playback", heard with the silent switch on, like a video (it
+// elsewhere): "ambient", Play on its own - muted by the silent switch, and
+// mixed with other apps' sound (YouTube, music keep playing; "auto" left
+// Safari to choose, and it could pause them); "playback", heard with the silent switch on, like a video (it
 // pauses other apps' music); "play-and-record" while the walkie-talkie's
 // microphone is open.
-type SessionType = "auto" | "playback" | "play-and-record";
+type SessionType = "ambient" | "playback" | "play-and-record";
 // (The walkie-talkie's microphone open: the audio's never started afresh
 // under it - that would cut this phone's talking off.)
 let recording = false;
@@ -68,7 +69,7 @@ export function playLoud(on: boolean) {
 }
 // Back to the page's sound for where it is (the microphone closed, say).
 export function usualAudioSession() {
-  audioSession(loud ? "playback" : "auto");
+  audioSession(loud ? "playback" : "ambient");
 }
 
 // Taps in a row that tried to wake the audio and found it still asleep.
