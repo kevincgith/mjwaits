@@ -11008,8 +11008,6 @@ function PlayIntro({
   onMore: () => void;
 }) {
   const saved = savedSummary();
-  // A quick start ends the game in progress: the first tap asks.
-  const [confirmNew, setConfirmNew] = useState(false);
   // On a phone the page is sized to the screen while this is up, so it
   // doesn't scroll (see html.play-intro-shown).
   useEffect(() => {
@@ -11046,16 +11044,11 @@ function PlayIntro({
               <IntroChevron />
             </button>
           )}
-          <button
-            type="button"
-            className={`ph-item${saved ? "" : " is-primary"}${confirmNew ? " is-armed" : ""}`}
-            onClick={() => (saved && !confirmNew ? setConfirmNew(true) : onQuickStart())}
-            onBlur={() => setConfirmNew(false)}
-          >
+          <button type="button" className={`ph-item${saved ? "" : " is-primary"}`} onClick={onQuickStart}>
             <span className="ph-item-zh">快開</span>
             <span className="ph-item-text">
-              <strong>{confirmNew ? "Tap again to start over" : "Quick start"}</strong>
-              <small>{confirmNew ? "The game in progress ends" : "Deal now · you against three bots"}</small>
+              <strong>Quick start</strong>
+              <small>{saved ? "Deal now · the game in progress is kept" : "Deal now · you against three bots"}</small>
             </span>
             <IntroChevron />
           </button>

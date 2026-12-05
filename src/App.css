@@ -15558,6 +15558,10 @@ button.sc-stat:active {
   animation-delay: 0.44s;
 }
 
+.ph-menu > :nth-child(5) {
+  animation-delay: 0.52s;
+}
+
 .ph-item {
   display: flex;
   align-items: center;
@@ -15649,6 +15653,75 @@ button.sc-stat:active {
 .ph-chevron {
   flex: none;
   opacity: 0.55;
+}
+
+/* 留局: games a new game put aside, each to pick up or end. Scrolls on
+   its own when there are many, so the menu still fits the screen. */
+.ph-kept {
+  display: grid;
+  gap: 0.3rem;
+  max-height: calc(22 * var(--vh));
+  overflow-y: auto;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.9rem;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.16);
+}
+
+.ph-kept-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--play-gold);
+  letter-spacing: 0.04em;
+}
+
+.ph-kept-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ph-kept-go {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  justify-items: start;
+  padding: 0.35rem 0.6rem;
+  border: none;
+  border-radius: 0.65rem;
+  background: rgba(255, 209, 102, 0.08);
+  color: var(--text);
+  text-align: left;
+}
+
+.ph-kept-go strong {
+  font-size: 0.88rem;
+}
+
+.ph-kept-go small {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.ph-kept-end {
+  flex: none;
+  padding: 0.35rem 0.65rem;
+  border: none;
+  border-radius: 0.65rem;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.ph-kept-end.is-armed {
+  background: rgba(255, 143, 128, 0.18);
+  color: #ff8f80;
+}
+
+.ph-kept-go:active,
+.ph-kept-end:active {
+  transform: scale(0.97);
 }
 
 .ph-minor {

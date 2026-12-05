@@ -10,7 +10,7 @@ import { TileGlyphSpan } from "./TileGlyphs";
 import { RecordSheet } from "./PlayRecord";
 import { loadRecord } from "./lib/playRecord";
 import { isMuted, setMuted, wakeAudio } from "./lib/sound";
-import type { SavedSummary } from "./lib/playSaved";
+import { endKept, keptGames, resumeKept, type SavedSummary } from "./lib/playSaved";
 
 // 發 中 白, fanned.
 const HERO: Tile[] = [
@@ -35,8 +35,10 @@ export function PlayHome({
   const [record, setRecord] = useState(loadRecord);
   const [recordOpen, setRecordOpen] = useState(false);
   const [soundOff, setSoundOff] = useState(isMuted);
-  // A new game ends the one in progress: the first tap asks.
-  const [confirmNew, setConfirmNew] = useState(false);
+  // 留局: games put aside by a new game, kept till you end them. Ending one
+  // takes a second tap.
+  const [kept, setKept] = useState(keptGames);
+  const [confirmEnd, setConfirmEnd] = useState<string | null>(null);
 
   return (
     <div className="play-screen ph-screen">
@@ -76,19 +78,48 @@ export function PlayHome({
               <Chevron />
             </button>
           )}
-          <button
-            type="button"
-            className={`ph-item${saved ? "" : " is-primary"}${confirmNew ? " is-armed" : ""}`}
-            onClick={() => (saved && !confirmNew ? setConfirmNew(true) : onPlay(true))}
-            onBlur={() => setConfirmNew(false)}
-          >
+          <button type="button" className={`ph-item${saved ? "" : " is-primary"}`} onClick={() => onPlay(true)}>
             <span className="ph-item-zh">開局</span>
             <span className="ph-item-text">
-              <strong>{confirmNew ? "Tap again to start over" : "New game"}</strong>
-              <small>{confirmNew ? "The game in progress ends" : "You against three bots"}</small>
+              <strong>New game</strong>
+              <small>{saved ? "The game in progress is kept" : "You against three bots"}</small>
             </span>
             <Chevron />
           </button>
+          {kept.length > 0 && (
+            <div className="ph-kept" role="group" aria-label="Kept games">
+              <span className="ph-kept-title">留局 Kept games</span>
+              {kept.map((k) => (
+                <div key={k.id} className="ph-kept-row">
+                  <button
+                    type="button"
+                    className="ph-kept-go"
+                    onClick={() => {
+                      if (resumeKept(k.id)) onPlay(false);
+                    }}
+                  >
+                    <strong>
+                      {k.round} · You {signed(k.you)}
+                    </strong>
+                    <small>Kept {keptWhen(k.at)}</small>
+                  </button>
+                  <button
+                    type="button"
+                    className={`ph-kept-end${confirmEnd === k.id ? " is-armed" : ""}`}
+                    onClick={() => {
+                      if (confirmEnd !== k.id) return setConfirmEnd(k.id);
+                      endKept(k.id);
+                      setConfirmEnd(null);
+                      setKept(keptGames());
+                    }}
+                    onBlur={() => setConfirmEnd((c) => (c === k.id ? null : c))}
+                  >
+                    {confirmEnd === k.id ? "Tap to end" : "End"}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
           <button type="button" className="ph-item" onClick={onOnline}>
             <span className="ph-item-zh">線上</span>
             <span className="ph-item-text">
@@ -123,6 +154,13 @@ export function PlayHome({
       </div>
     </div>
   );
+}
+
+// "today 14:05", "3 Dec 14:05".
+function keptWhen(at: number): string {
+  const d = new Date(at);
+  const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString() ? `today ${time}` : `${d.toLocaleDateString([], { day: "numeric", month: "short" })} ${time}`;
 }
 
 function Chevron() {

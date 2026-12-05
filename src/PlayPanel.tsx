@@ -125,7 +125,7 @@ import type { VoiceView } from "./lib/tableVoice";
 import { TableChat, type OnlineChat } from "./TableChat";
 import { BLANK, seatState, takenFaces } from "./lib/seatState";
 import { holdStatusBar, STATUS_TABLE } from "./lib/gameMode";
-import { PLAY_SAVE_KEY } from "./lib/playSaved";
+import { keepCurrent, PLAY_SAVE_KEY } from "./lib/playSaved";
 import { replayCached, withEvents, type Lah, type ScoreEvent, type ScoreGame } from "@mjwaits/shared/engine/ledger";
 import { carriedOver, newPlayLedger, playEvents, uniqueNames } from "@mjwaits/shared/engine/playLedger";
 import { PlayScores } from "./scores/playScores";
@@ -1142,6 +1142,9 @@ export function PlayPanel({
   // The status bar in the table's dark room while it's up.
   useEffect(() => holdStatusBar(STATUS_TABLE), []);
   const saved = useMemo(loadSaved, []);
+  // A quick start deals a new game at once: the one in progress is kept aside
+  // first (留局 - see keepCurrent), not ended.
+  useState(() => fresh && quick && !online && keepCurrent());
   // A save waiting its moment (see SAVE_DELAY_MS), and whether the last one failed.
   const pendingSave = useRef<(() => void) | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -3585,6 +3588,11 @@ export function PlayPanel({
     setFunLevel(null);
   };
   const startNewGame = () => {
+    // The game in progress kept aside (留局), as it last was, not ended.
+    if (!online) {
+      pendingSave.current?.();
+      keepCurrent();
+    }
     // (Nothing the last game was about to say is said in this one.)
     dropPendingSays();
     setTotals([0, 0, 0, 0]);
