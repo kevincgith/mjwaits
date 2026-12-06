@@ -21,6 +21,8 @@ Each rule below is marked:
 - **HK** HK only.
 - **?** open: a choice for Kevin. The value shown is the draft default; the code reads it from
   settings, so changing it later is a settings edit, not a rewrite.
+- **opt** a table option (`HkRules` in `shared/engine/hkScoring.ts`). The value shown is the
+  default, as Kevin's table plays (decided 2026-12-07).
 
 ---
 
@@ -35,25 +37,25 @@ Each rule below is marked:
 | Wall end (留尾) | ? | 0 kept back, like HKTW |
 | Calls | = | 上 from the left only; 碰 / 明槓 / 暗槓 / 加槓 from anyone |
 | Claim priority | = | 食糊 > 碰/槓 > 上 |
-| Two wins off one discard | ? | 截糊 (first in turn order wins). 一炮多響 as a table setting |
+| Two wins off one discard | opt | **截糊** (first in turn order wins), or 一炮多響 |
 | 搶槓 | = | allowed |
 | 叮 (riichi) | ≠ | none in HK |
 | 過水 (passed a win) | ? | off: no 過水 rule |
 | 換牌 swap round | ≠ | none in HK |
 | Dealer | ? | dealer wins → 連莊; draw → 連莊; anyone else wins → deal passes. No extra 番 for the dealer |
-| Minimum to win (起糊) | ? | 3番 |
-| Limit (爆棚 / 滿糊) | ? | 10番 |
+| Minimum to win (起糊) | opt | **3番** |
+| Limit (爆棚 / 滿糊) | opt | **10番** |
 
 ## 2. Special hands
 
 | Hand | | HK |
 |---|---|---|
 | 十三么 | ≠ | the 13 orphan kinds + one doubled = 14. Fully concealed. Limit |
-| 七對子 | ? | off (old HK rules don't have it). If on: 7 distinct pairs, 4番 |
+| 七對子 | opt | **off**. If on: 7 different pairs (four of a kind isn't two), 4番 |
 | 九子連環 | HK | concealed one-suit 1112345678999 + any tile of that suit. Already a normal 4+1 shape, so it needs no new shape code, only a scoring pattern. Limit |
 | 十六不搭, 嚦咕嚦咕 | ≠ | 16-tile only: not in HK |
 
-## 3. 番 list (draft defaults, all editable)
+## 3. 番 list (draft defaults; every value is an option)
 
 **Limit** means it scores the 爆棚 value (§1) on its own.
 
@@ -64,8 +66,6 @@ Each rule below is marked:
 | 無花 | 1 | no flowers or seasons |
 | 正花 | 1 each | flower or season matching your seat |
 | 一台花 | 2 | all 4 flowers, or all 4 seasons (instead of their 正花) |
-| 花糊 (七花) | 3 | win by holding 7 bonus tiles ? |
-| 八仙過海 | limit | all 8 bonus tiles ? |
 | 平糊 | 1 | four runs and a non-scoring pair ? (some tables also require no flowers) |
 | 對對糊 | 3 | four triplets/kongs |
 | 混一色 | 3 | one suit + honors |
@@ -95,8 +95,8 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 
 | Rule | | HK |
 |---|---|---|
-| 番 → points | ? | 半辣上: 1:1 2:2 3:4 4:8 5:12 6:16 7:24 8:32 9:48 10:64. 全辣 doubles every 番 |
-| Off a discard | ? | 半銃: the discarder pays 2× points, the other two pay 1× each. 全銃: the discarder pays for all three (4×) |
+| 番 → points | opt | **半辣**: 1:1 2:2 3:4 4:8 5:12 6:16 7:24 8:32 9:48 10:64. 全辣 doubles every 番 |
+| Off a discard | opt | **半銃**: the discarder pays 2× points, the other two pay 1× each. 全銃: the discarder pays for all three (4×) |
 | 自摸 | ? | each of the three pays 2× points |
 | Dealer extra | ≠ | none (no 莊 台) |
 | 拉/踢, 反雪 | ≠ | none in HK |
@@ -150,19 +150,25 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 
 ## 6. Build order (all on `hk-style`)
 
-1. Style type + 13-tile shape engine + tests. HKTW tests unchanged. ← **started**
-2. HK scorer + Scoring tab in 番.
+1. Style type + 13-tile shape engine + tests. HKTW tests unchanged. ✓
+2. HK scorer (`hkScoring.ts`) and payouts (`hkMoney.ts`) ✓; Scoring tab in 番 ← **next**
 3. HK ledger payouts + Ledger tab.
 4. Offline Play (deal, claims, 起糊, bots).
 5. Online (protocol, Worker, lobby).
 6. Full tap-through, offline and online, then Kevin decides on merging.
 
-## 7. Questions for Kevin
+## 7. Decided, and still open
 
-Every **?** above. The ones that change the most code:
+Decided (2026-12-07), all kept as options: 3番起糊, 10番爆棚, 半辣, 半銃, no 七對, 截糊.
 
-1. 起糊 and 爆棚: 3 / 10? Or 1 / 13?
-2. Payment: 半辣 or 全辣? 半銃 or 全銃? 自摸 at 2× each?
-3. 七對子: in or out?
-4. 截糊 only, or 一炮多響 as an option?
-5. Any HKTW house rules you *do* want in HK (過水, jackpot, 詐糊 amount)?
+Still open (the **?** above):
+
+1. 自摸 at 2× from each player?
+2. The 番 values in §3: 大三元 8 or limit, 小四喜 6 or limit, 坎坎糊 limit or 8, 平糊's pair and
+   flowers, 槓上槓.
+3. 花糊 / 八仙過海 (winning on 7 or 8 bonus tiles): a Play event, not a hand pattern - in or out?
+4. Any HKTW house rules wanted in HK (過水, jackpot, 詐糊 amount)?
+
+How bigger hands replace smaller ones (the scorer's choice, flag if wrong): 清一色 replaces
+混一色; 大/小三元 replace their 三元牌; 大/小四喜 replace 門風 and 圈風; 坎坎糊 replaces 對對糊 and
+門前清; 九子連環 replaces 清一色 and 門前清; 一台花 replaces that set's 正花.

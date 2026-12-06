@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+import { parseHand, type Tile } from "./mahjong";
+import { parseScoringHand, type BonusTile } from "./scoring";
+import { DEFAULT_HK_CONTEXT, DEFAULT_HK_RULES, hkRulesOf, scoreHkHand, type HkContext, type HkRules } from "./hkScoring";
+import { hkPayments, hkPoints } from "./hkMoney";
+
+const tile = (s: string): Tile => parseHand(s)[0];
+
+function score(hand: string, ctx: Partial<HkContext> = {}, rules: Partial<HkRules> = {}, bonus: BonusTile[] = []) {
+  const parsed = { ...parseScoringHand(hand), bonusTiles: bonus };
+  return scoreHkHand(parsed, { ...DEFAULT_HK_CONTEXT, ...ctx }, { ...DEFAULT_HK_RULES, ...rules });
+}
+
+// A breakdown as "id:fan" strings, in display order.
+const parts = (r: ReturnType<typeof score>) => r?.matched.map((m) => `${m.id}:${m.fan}`);
+
+const flower = (rank: 1 | 2 | 3 | 4): BonusTile => ({ kind: "flower", rank });
+
+describe("HK scoring - everyday hands", () => {
+  it("scores a plain concealed hand and flags it under 起糊", () => {
+    const r = score("123m456m789t234b55z", { winningTile: tile("4b") }, {}, [flower(2)]);
+    // Concealed, all runs - 2番 - and a wrong flower adds nothing.
+    expect(parts(r)).toEqual(["all-runs:1", "concealed:1"]);
+    expect(r?.fan).toBe(2);
+    expect(r?.belowMinimum).toBe(true);
+  });
+
+  it("adds 自摸, 無花 and a seat flower", () => {
+    const r = score("123m456m789t234b55z", { selfDraw: true, seatWind: 2 }, {}, [flower(2)]);
+    expect(parts(r)).toEqual(["all-runs:1", "concealed:1", "self-draw:1", "seat-flower:1"]);
+    expect(r?.belowMinimum).toBe(false);
+    expect(score("123m456m789t234b55z")?.matched.some((m) => m.id === "no-flowers")).toBe(true);
+  });
+
+  it("counts dragon and wind triplets", () => {
+    // East round, South seat: 南 triplet is 門風 only; 中 is a 三元牌.
+    const r = score("(222z)(555z)123m456m99t", { seatWind: 2, roundWind: 1 }, {}, [flower(1)]);
+    expect(parts(r)).toEqual(["dragon:1", "seat-wind:1"]);
+    // East seat in the East round: one 東 triplet is both.
+    const east = score("(111z)123m456m789m99t", { seatWind: 1, roundWind: 1 }, {}, [flower(3)]);
+    expect(parts(east)).toEqual(["seat-wind:1", "round-wind:1"]);
+  });
+
+  it("scores the flush family, the bigger replacing the smaller", () => {
+    // 北 triplet, South seat in the East round: no wind 番.
+    expect(parts(score("(123m)(456m)(789m)444z99m", { seatWind: 2 }, {}, [flower(3)]))).toEqual(["half-flush:3"]);
+    expect(parts(score("(123m)(456m)(789m)(111m)99m", {}, {}, [flower(3)]))).toEqual(["full-flush:7"]);
+  });
+
+  it("scores 對對糊 and 混么九 together", () => {
+    const r = score("(111m)(999t)(111b)(222z)55z", { seatWind: 1, roundWind: 1 }, {}, [flower(3)]);
+    // 南 isn't the seat or round wind; a dragon pair scores nothing.
+    expect(parts(r)).toEqual(["all-triplets:3", "mixed-terminals:1"]);
+  });
+});
+
+describe("HK scoring - big hands", () => {
+  it("小三元 and 大三元 replace their 三元牌", () => {
+    // (Man + honors only: 混一色 too.)
+    expect(parts(score("(555z)(666z)123m456t77z", {}, {}, [flower(3)]))).toEqual(["small-dragons:5"]);
+    expect(parts(score("(555z)(666z)(777z)123m99m", {}, {}, [flower(3)]))).toEqual(["big-dragons:8", "half-flush:3"]);
+  });
+
+  it("小四喜 and 大四喜", () => {
+    const small = score("(111z)(222z)(333z)123m44z", { seatWind: 1, roundWind: 1 }, {}, [flower(3)]);
+    expect(parts(small)).toEqual(["small-winds:6", "half-flush:3"]);
+    const big = score("(111z)(222z)(333z)(444z)99m");
+    expect(big?.limit).toBe(true);
+    expect(big?.fan).toBe(10);
+  });
+
+  it("stops at 爆棚", () => {
+    // 清一色 7 + 對對糊 3 + 門前清 + 自摸 = 12 → 10.
+    const r = score("111m333m555m777m99m", { selfDraw: true }, {}, [flower(3)]);
+    expect(r?.fan).toBe(10);
+    expect(r?.limit).toBe(true);
+  });
+
+  it("坎坎糊 needs the triplets concealed - a discard finishing one opens it", () => {
+    expect(score("111m333t555b777z99m", { selfDraw: true })?.matched.some((m) => m.id === "four-concealed-triplets")).toBe(true);
+    // Off a discard on 9m: the pair, so the triplets stay concealed.
+    expect(score("111m333t555b777z99m", { winningTile: tile("9m") })?.limit).toBe(true);
+    // Off a discard on 3t: that triplet was claimed.
+    const claimed = score("111m333t555b777z99m", { winningTile: tile("3t") });
+    expect(claimed?.limit).toBe(false);
+    expect(claimed?.matched.some((m) => m.id === "all-triplets")).toBe(true);
+  });
+
+  it("十三么 and 九子連環 are limit hands", () => {
+    expect(score("19m19t19b1234567z1m")?.matched.map((m) => m.id)).toContain("thirteen-orphans");
+    expect(score("19m19t19b1234567z1m")?.fan).toBe(10);
+    expect(score("11123455678999m")?.matched.map((m) => m.id)).toContain("nine-gates");
+  });
+
+  it("a called hand can't be 九子連環", () => {
+    expect(score("(111m)2345678999m5m")?.matched.map((m) => m.id)).not.toContain("nine-gates");
+  });
+});
+
+describe("HK rules are options", () => {
+  const pairs = "1133m5577t99b1122z";
+
+  it("七對子 is off by default, on as an option", () => {
+    expect(score(pairs)).toBeNull();
+    const r = score(pairs, {}, { sevenPairs: true }, [flower(3)]);
+    expect(parts(r)).toEqual(["seven-pairs:4"]);
+  });
+
+  it("起糊 and 爆棚 come from the table", () => {
+    expect(score("123m456m789t234b55z", {}, { minFan: 1 })?.belowMinimum).toBe(false);
+    expect(score("19m19t19b1234567z1m", {}, { limitFan: 13 })?.fan).toBe(13);
+  });
+
+  it("a pattern's 番 can change, or be turned off", () => {
+    const r = score("(555z)(666z)(777z)123m99m", {}, { fan: { "big-dragons": "limit" } });
+    expect(r?.limit).toBe(true);
+    const off = score("123m456m789t234b55z", {}, { fan: { "all-runs": 0 } });
+    expect(off?.matched.map((m) => m.id)).not.toContain("all-runs");
+  });
+
+  it("reads saved rules safely over the defaults", () => {
+    expect(hkRulesOf(undefined)).toEqual(DEFAULT_HK_RULES);
+    const r = hkRulesOf({ minFan: 1, limitFan: 13, payScale: "full", discardPays: "full", sevenPairs: true, multiWin: "all", fan: { "big-dragons": "limit", bogus: 3, "all-runs": -1 } });
+    expect(r).toEqual({ minFan: 1, limitFan: 13, payScale: "full", discardPays: "full", sevenPairs: true, multiWin: "all", fan: { "big-dragons": "limit" } });
+    expect(hkRulesOf({ minFan: 20, limitFan: 10 }).minFan).toBe(10);
+  });
+});
+
+describe("HK money", () => {
+  it("半辣 and 全辣 scales", () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((f) => hkPoints(f, "half"))).toEqual([1, 2, 4, 8, 12, 16, 24, 32, 48, 64]);
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((f) => hkPoints(f, "full"))).toEqual([1, 2, 4, 8, 16, 32, 64, 128, 256, 512]);
+  });
+
+  it("半銃: the discarder pays double, the others their share", () => {
+    expect(hkPayments({ winner: 0, fan: 3, discarder: 2 }, { payScale: "half", discardPays: "half" })).toEqual([16, -4, -8, -4]);
+  });
+
+  it("全銃: the discarder pays it all", () => {
+    expect(hkPayments({ winner: 0, fan: 3, discarder: 2 }, { payScale: "half", discardPays: "full" })).toEqual([16, 0, -16, 0]);
+  });
+
+  it("自摸: everyone pays double", () => {
+    expect(hkPayments({ winner: 1, fan: 5, discarder: null }, { payScale: "half", discardPays: "half" })).toEqual([-24, 72, -24, -24]);
+  });
+});
