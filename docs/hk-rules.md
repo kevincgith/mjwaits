@@ -1,0 +1,168 @@
+# HK style (港式) - rules and impact
+
+Draft, 2026-12-06. Lives on the `hk-style` branch only; nothing here reaches main until the
+whole HK style is tested end to end.
+
+The app has two **styles**. They are not house-rule sets of each other:
+
+| | **HKTW** (港式台牌 - today's app) | **HK** (港式 - new) |
+|---|---|---|
+| Code id | `hktw` | `hk` |
+| Hand | 16 tiles, 5 melds + pair (17 to win) | 13 tiles, 4 melds + pair (14 to win) |
+| Unit | 台 | 番 |
+| Money | base + 台 + 莊, 拉/踢, 反雪, jackpot | 番 → points table, 半辣/全辣, 包 |
+
+A style is fixed for a game. House rules (the 設定 sheet) tweak values *within* a style.
+
+Each rule below is marked:
+
+- **=** same as HKTW: reuse its code.
+- **≠** different from HKTW: HK has its own version.
+- **HK** HK only.
+- **?** open: a choice for Kevin. The value shown is the draft default; the code reads it from
+  settings, so changing it later is a settings edit, not a rewrite.
+
+---
+
+## 1. Tiles and table
+
+| Rule | | HK |
+|---|---|---|
+| Tile set | = | 136 + 8 flowers/seasons = 144 |
+| Hand size | ≠ | 13 each, dealer starts on 14 |
+| Win shape | ≠ | 4 melds + 1 pair (14), or a special hand (§2) |
+| Bonus tiles | = | set aside and replaced from the back of the wall |
+| Wall end (留尾) | ? | 0 kept back, like HKTW |
+| Calls | = | 上 from the left only; 碰 / 明槓 / 暗槓 / 加槓 from anyone |
+| Claim priority | = | 食糊 > 碰/槓 > 上 |
+| Two wins off one discard | ? | 截糊 (first in turn order wins). 一炮多響 as a table setting |
+| 搶槓 | = | allowed |
+| 叮 (riichi) | ≠ | none in HK |
+| 過水 (passed a win) | ? | off: no 過水 rule |
+| 換牌 swap round | ≠ | none in HK |
+| Dealer | ? | dealer wins → 連莊; draw → 連莊; anyone else wins → deal passes. No extra 番 for the dealer |
+| Minimum to win (起糊) | ? | 3番 |
+| Limit (爆棚 / 滿糊) | ? | 10番 |
+
+## 2. Special hands
+
+| Hand | | HK |
+|---|---|---|
+| 十三么 | ≠ | the 13 orphan kinds + one doubled = 14. Fully concealed. Limit |
+| 七對子 | ? | off (old HK rules don't have it). If on: 7 distinct pairs, 4番 |
+| 九子連環 | HK | concealed one-suit 1112345678999 + any tile of that suit. Already a normal 4+1 shape, so it needs no new shape code, only a scoring pattern. Limit |
+| 十六不搭, 嚦咕嚦咕 | ≠ | 16-tile only: not in HK |
+
+## 3. 番 list (draft defaults, all editable)
+
+**Limit** means it scores the 爆棚 value (§1) on its own.
+
+| 番種 | 番 | Notes |
+|---|---|---|
+| 自摸 | 1 | |
+| 門前清 | 1 | no 上/碰/明槓 |
+| 無花 | 1 | no flowers or seasons |
+| 正花 | 1 each | flower or season matching your seat |
+| 一台花 | 2 | all 4 flowers, or all 4 seasons (instead of their 正花) |
+| 花糊 (七花) | 3 | win by holding 7 bonus tiles ? |
+| 八仙過海 | limit | all 8 bonus tiles ? |
+| 平糊 | 1 | four runs and a non-scoring pair ? (some tables also require no flowers) |
+| 對對糊 | 3 | four triplets/kongs |
+| 混一色 | 3 | one suit + honors |
+| 清一色 | 7 | one suit only |
+| 混么九 | 1 | terminals + honors only (counts with 對對糊) ? |
+| 清么九 | limit | terminals only |
+| 字一色 | limit | honors only |
+| 三元牌 | 1 each | triplet of 中 / 發 / 白 |
+| 門風 | 1 | triplet of your seat wind |
+| 圈風 | 1 | triplet of the round wind |
+| 小三元 | 5 | two dragon triplets + dragon pair (instead of 三元牌) |
+| 大三元 | 8 | three dragon triplets ? (some tables: limit) |
+| 小四喜 | 6 | three wind triplets + wind pair ? (some tables: limit) |
+| 大四喜 | limit | four wind triplets |
+| 坎坎糊 (四暗刻) | limit | four concealed triplets ? (some tables: 8) |
+| 十八羅漢 | limit | four kongs |
+| 十三么 | limit | |
+| 九子連環 | limit | |
+| 天糊 / 地糊 | limit | |
+| 槓上開花 | 1 | win on a kong replacement draw (2 for 槓上槓 ?) |
+| 海底撈月 | 1 | win on the last tile |
+| 搶槓 | 1 | |
+
+## 4. Money (ledger)
+
+HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
+
+| Rule | | HK |
+|---|---|---|
+| 番 → points | ? | 半辣上: 1:1 2:2 3:4 4:8 5:12 6:16 7:24 8:32 9:48 10:64. 全辣 doubles every 番 |
+| Off a discard | ? | 半銃: the discarder pays 2× points, the other two pay 1× each. 全銃: the discarder pays for all three (4×) |
+| 自摸 | ? | each of the three pays 2× points |
+| Dealer extra | ≠ | none (no 莊 台) |
+| 拉/踢, 反雪 | ≠ | none in HK |
+| Jackpot | ? | off |
+| 包 (responsibility) | HK | 包自摸: whoever discarded the tile that gave a 大三元 / 大四喜 / 清一色 / 十二張落地 player their last exposed meld pays the whole 自摸 alone |
+| 詐糊 (false win) | ? | pays every other player the limit, as if they had won by 自摸 |
+| Minimum check | HK | a hand under 起糊 can't be entered as a win (it's a 詐糊) |
+
+## 5. Impact on the app
+
+### Engine - hand shape (`shared/engine/mahjong.ts` + new `hk/shape.ts`)
+- The existing win, waits and shanten functions already take a meld count, and they allow the
+  HKTW special hands only when that count is 5. HK reuses the plain meld + pair search as is and
+  adds its own special hands (十三么 at 14 tiles, optional 七對) in **`hk/shape.ts`**. HKTW code
+  stays as it is.
+- `style.ts` holds the style type and the per-style sizes (melds needed, hand size), so callers
+  don't hard-code 16/17.
+
+### Scoring (`shared/engine/scoring.ts` → new `hk/scoring.ts`)
+- A **separate scorer**. HKTW's 4,400-line scorer is built around 台, 明/暗 pairs and 16-tile
+  ladders; HK's list (§3) is short and has a different shape (limit hands, 起糊). Shared: the
+  hand-splitting into melds, `GameContext` fields that mean the same thing (seat and round wind,
+  自摸, winning tile, last tile, kong replacement, 搶槓), and the 設定 sheet's rule-set storage,
+  under a per-style key.
+- Result: `{ fan, limit: boolean, belowMinimum: boolean, breakdown }`.
+- Scoring tab: hand area 14 (+1 per kong), shows 番, warns "未夠番" under 起糊.
+
+### Ledger (`shared/engine/ledger.ts`)
+- Keep the event log + replay design and the events (hand won, draw, bonus, seat swap, settings).
+- Add `style` to the game. Replay picks the payout rule by style: HKTW's as today; HK's from §4
+  (points table, 半銃/全銃, 包, 詐糊). No 拉/踢/反雪/莊 in HK.
+- New settings for HK: 起糊, limit, 半辣/全辣, 半銃/全銃, points per unit. They must also go into
+  the protocol schema (`shared/protocol/game.ts`) or the build breaks.
+- Scores tab: style badge on the board and history; stats split by style.
+
+### Play (`shared/engine/game.ts`, `bots.ts`, `src/play3d`)
+- Deal 13 (dealer 14). Win check, waits and claims use the HK shape and scorer.
+- Turn off HKTW-only flow for HK: 叮, 換牌, 過水 (unless chosen on), the luck/destiny deals until
+  they're checked against 13 tiles.
+- A win under 起糊 isn't offered. **Bots must respect 起糊**: they need to aim for 番, not just a
+  complete hand.
+- The ONNX discard model was trained on 16-tile hands: HK bots use the rule-based bots until a
+  13-tile model is trained.
+- 3D table: 13-tile rows and walls. Speech: 番 calls, HK phrasing.
+- Online: style in the lobby and protocol, the Worker runs the HK engine, tested online too.
+
+### UI
+- App-wide style chip in the header for the tools (Scoring, Waits, Drills); a fixed style per
+  game for Ledger, Play and Online, chosen at 新局 / 開局 / lobby, shown as a badge.
+- Hidden behind a dev flag until HK scoring works end to end.
+
+## 6. Build order (all on `hk-style`)
+
+1. Style type + 13-tile shape engine + tests. HKTW tests unchanged. ← **started**
+2. HK scorer + Scoring tab in 番.
+3. HK ledger payouts + Ledger tab.
+4. Offline Play (deal, claims, 起糊, bots).
+5. Online (protocol, Worker, lobby).
+6. Full tap-through, offline and online, then Kevin decides on merging.
+
+## 7. Questions for Kevin
+
+Every **?** above. The ones that change the most code:
+
+1. 起糊 and 爆棚: 3 / 10? Or 1 / 13?
+2. Payment: 半辣 or 全辣? 半銃 or 全銃? 自摸 at 2× each?
+3. 七對子: in or out?
+4. 截糊 only, or 一炮多響 as an option?
+5. Any HKTW house rules you *do* want in HK (過水, jackpot, 詐糊 amount)?

@@ -1,0 +1,49 @@
+// The two mahjong styles the app plays (docs/hk-rules.md). A style is fixed
+// for a game - the ledger, a Play table, an online table - and the tools
+// (Scoring, Waits, Drills) follow the app's current one. House rules (the
+// 設定 sheet) only tweak values within a style; they never switch it.
+//
+// - hktw: 港式台牌, 16 tiles (5 melds + a pair), scored in 台. Everything the
+//   app did before HK style - a game saved without a style is this one.
+// - hk:   港式, 13 tiles (4 melds + a pair), scored in 番.
+
+export type MjStyle = "hktw" | "hk";
+
+export const STYLES: readonly MjStyle[] = ["hktw", "hk"];
+
+// What a game saved before styles existed (or anything unreadable) is.
+export const DEFAULT_STYLE: MjStyle = "hktw";
+
+export const isStyle = (v: unknown): v is MjStyle => v === "hktw" || v === "hk";
+
+/** A stored or received style, falling back to HKTW for old saves. */
+export const styleOf = (v: unknown): MjStyle => (isStyle(v) ? v : DEFAULT_STYLE);
+
+export interface StyleShape {
+  /** Melds a complete hand needs besides its pair. */
+  melds: number;
+  /** Tiles held between turns (one short of complete). */
+  handSize: number;
+  /** Tiles in a complete hand, kongs counted as three. */
+  completeSize: number;
+}
+
+const shape = (melds: number): StyleShape => ({ melds, handSize: melds * 3 + 1, completeSize: melds * 3 + 2 });
+
+export const STYLE_SHAPE: Record<MjStyle, StyleShape> = {
+  hktw: shape(5), // 16 / 17
+  hk: shape(4), // 13 / 14
+};
+
+export interface StyleLabel {
+  /** Short badge, as the header chip and game badges show it. */
+  zh: string;
+  en: string;
+  /** The scoring unit. */
+  unit: "台" | "番";
+}
+
+export const STYLE_LABEL: Record<MjStyle, StyleLabel> = {
+  hktw: { zh: "港台", en: "HKTW", unit: "台" },
+  hk: { zh: "港式", en: "HK", unit: "番" },
+};
