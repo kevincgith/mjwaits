@@ -127,7 +127,7 @@ import {
 import { RIVALS } from "@mjwaits/shared/engine/lines/rivals";
 import { getTalk, getYourVoice, isAloud, sayAloud, sayLineAloud, setAloud, setTalk, setYourVoice, tableVoices, warmVoices, type Talk, type VoiceCall, type YourVoice } from "./lib/voice";
 import { winScoreView, type ResultView, type ScoreView } from "@mjwaits/shared/engine/view";
-import { DEFAULT_STYLE, STYLE_LABEL, type MjStyle } from "@mjwaits/shared/engine/styles/index";
+import { DEFAULT_STYLE, STYLE_LABEL, STYLE_SHAPE, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 import { enabledStyles, loadStyleRules, saveStyleRules } from "./lib/appStyle";
 import { STYLE_UI } from "./styles/index";
 import { MYSTERY_BOT, REACTIONS, type Reaction, type TableClientMessage, type TableState } from "@mjwaits/shared/protocol/table";
@@ -3613,7 +3613,7 @@ export function PlayPanel({
                 <div className="play-menu-row">
                   <span>
                     玩法 Style
-                    <span className="play-menu-note"> · {playStyle === DEFAULT_STYLE ? "港式台牌, 16 tiles" : `${STYLE_LABEL[playStyle].zh}, ${STYLE_LABEL[playStyle].unit}`}</span>
+                    <span className="play-menu-note"> · {`${playStyle === DEFAULT_STYLE ? "港式台牌" : STYLE_LABEL[playStyle].zh}, ${STYLE_SHAPE[playStyle].melds * 3 + 1} tiles, ${STYLE_LABEL[playStyle].unit}`}</span>
                   </span>
                   <span className="play-menu-seg">
                     {shownStyles.map((st) => (
