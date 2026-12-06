@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { scoreView } from "./view";
 import { parseHand, tileKey } from "./mahjong";
 import {
   checkTileCopies,
@@ -3046,6 +3047,15 @@ describe("PATTERNS: 嚦咕雙食 (same tiles valid as both 嚦咕嚦咕 and an o
   it("doesn't set `second` when only one reading is valid", () => {
     const result = scoreHand("1111m223344m5566777t", ctx());
     expect(result.second).toBeUndefined();
+  });
+
+  it("keeps the readings apart as it travels to the table (scoreView's `second`)", () => {
+    const result = scoreHand("112233m667788t777z55z", ctx());
+    const view = scoreView(result);
+    expect(view.second).toBe(result.matched.length);
+    expect(view.patterns.slice(0, view.second).some((p) => p.id === "eight-pairs")).toBe(true);
+    expect(view.patterns.slice(view.second).some((p) => p.id === "eight-pairs")).toBe(false);
+    expect(scoreView(scoreHand("1111m223344m5566777t", ctx())).second).toBeUndefined();
   });
 });
 

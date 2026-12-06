@@ -122,7 +122,7 @@ import {
 } from "@mjwaits/shared/engine/speech";
 import { RIVALS } from "@mjwaits/shared/engine/lines/rivals";
 import { getTalk, getYourVoice, isAloud, sayAloud, sayLineAloud, setAloud, setTalk, setYourVoice, tableVoices, warmVoices, type Talk, type VoiceCall, type YourVoice } from "./lib/voice";
-import { scoreView, type ResultView } from "@mjwaits/shared/engine/view";
+import { scoreView, type ResultView, type ScoreView } from "@mjwaits/shared/engine/view";
 import { MYSTERY_BOT, REACTIONS, type Reaction, type TableClientMessage, type TableState } from "@mjwaits/shared/protocol/table";
 import type { VoiceView } from "./lib/tableVoice";
 import { TableChat, type OnlineChat } from "./TableChat";
@@ -1127,6 +1127,51 @@ function pastDeal(g: GameState, swaps: boolean): boolean {
   if (g.phase.kind === "over" || g.discardsMade > 0 || g.players.some((p) => p.melds.length > 0)) return true;
   if (g.phase.kind === "swap") return g.phase.round > 1 || g.phase.stage !== "give" || g.phase.piles.some(Boolean);
   return swaps;
+}
+
+// A win's patterns and total. A 嚦咕雙食 hand reads two ways and scores
+// both: each reading its own list with its own subtotal, under an "and",
+// so what's in both (底, 叮, 自摸...) is seen to belong to each reading.
+function ResultPatterns({ score }: { score: ScoreView }) {
+  const split = score.second;
+  const readings = split ? [score.patterns.slice(0, split), score.patterns.slice(split)] : [score.patterns];
+  const sum = (ps: ScoreView["patterns"]) => ps.reduce((n, p) => n + p.tai, 0);
+  return (
+    <>
+      {readings.map((ps, r) => (
+        <Fragment key={r}>
+          {r > 0 && <p className="play-result-and">and · 嚦咕雙食 - the same tiles also read as an ordinary hand; both readings score</p>}
+          <ul className="play-result-patterns">
+            {ps.map(({ id, name, tai }, i) => (
+              <li key={`${i}-${id}`}>
+                <span>{name}</span>
+                <span>{tai}</span>
+              </li>
+            ))}
+            {split ? (
+              <li className="play-result-subtotal">
+                <span>{r === 0 ? "This reading" : "That reading"}</span>
+                <span>{sum(ps)}</span>
+              </li>
+            ) : (
+              <li className="play-result-total">
+                <span>Total</span>
+                <span>{score.total} 番</span>
+              </li>
+            )}
+          </ul>
+        </Fragment>
+      ))}
+      {split ? (
+        <ul className="play-result-patterns is-total">
+          <li className="play-result-total">
+            <span>Total (both readings)</span>
+            <span>{score.total} 番</span>
+          </li>
+        </ul>
+      ) : null}
+    </>
+  );
 }
 
 // `quick`: that new game is dealt at once, with the rules as they were last
@@ -4911,20 +4956,7 @@ export function PlayPanel({
                       <Melds melds={game.players[w.winner].melds} inRow />
                       <RevealedHand tiles={game.players[w.winner].hand} winningTile={result.tile} order={sortOrder} />
                     </div>
-                    {w.score && (
-                      <ul className="play-result-patterns">
-                        {w.score.patterns.map(({ id, name, tai }, i) => (
-                          <li key={`${i}-${id}`}>
-                            <span>{name}</span>
-                            <span>{tai}</span>
-                          </li>
-                        ))}
-                        <li className="play-result-total">
-                          <span>Total</span>
-                          <span>{w.score.total} 番</span>
-                        </li>
-                      </ul>
-                    )}
+                    {w.score && <ResultPatterns score={w.score} />}
                     {w.scoreError && <p className="play-result-error">Couldn't score this hand: {w.scoreError}</p>}
                   </div>
                 ))}
