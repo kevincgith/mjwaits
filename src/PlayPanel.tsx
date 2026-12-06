@@ -110,6 +110,7 @@ import {
 } from "@mjwaits/shared/engine/bots";
 import {
   BIG_WIN_TAI,
+  talkSize,
   CHATTINESS,
   isComeback,
   LineCounter,
@@ -2345,7 +2346,7 @@ export function PlayPanel({
     seenOver.current = overKey;
     const r = game.phase.result;
     // (Online the scores come with the table's result - the game's own copy has none.)
-    const scored = net?.result ?? r;
+    const scored = net?.result ?? { ...r, score: winScoreView(r), alsoWon: r.alsoWon?.map((w) => ({ ...w, score: winScoreView(w) })) };
     const winners = scored.winner === null ? [] : [{ winner: scored.winner, score: scored.score }, ...(scored.alsoWon ?? [])];
     // (The table's record has this hand already.)
     if (!tableOutcomes)
@@ -2363,9 +2364,11 @@ export function PlayPanel({
       return;
     }
     // How big a win it was - the biggest, with more than one - so what's said fits.
-    const tai = Math.max(...winners.map((w) => w.score?.total ?? 0));
+    // (In the talk's terms: a style's own count scaled to it - see talkSize.)
+    const size = (total: number) => talkSize(total, game.style);
+    const tai = Math.max(...winners.map((w) => size(w.score?.total ?? 0)));
     winners.forEach(({ winner, score }, i) => {
-      const own = score?.total ?? 0;
+      const own = size(score?.total ?? 0);
       // Off the one who'd been winning off it: evens. Off the same one again: thanks.
       const again: keyof Speech | null =
         r.from === null || r.robKong ? null : sore(winner, r.from) && rand() < 0.6 ? "revenge" : sore(r.from, winner) && rand() < 0.5 ? "feastAgain" : null;
