@@ -36,10 +36,13 @@ import {
   type TurnMove,
   handWaits,
   leastWin,
+  gameStyle,
+  tableRules,
   styleScoreWin,
 } from "./game";
 import { allTileKinds, shanten as rawShanten, specialDistances, tileCount, tileKey, type SpecialRoutes, type Tile } from "./mahjong";
 import { MYSTERY_SPEECH, SPEECH, type Speech } from "./speech";
+import { engineFor } from "./styles/index";
 
 export interface BotProfile {
   id: string;
@@ -494,8 +497,7 @@ const clamp = (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 // 門清 - near enough HK's 番 too), its own flowers (or none at all), and
 // half a 番 for the 自摸 / 平糊 it may pick up.
 function fanEstimate(s: GameState, seat: number, hand: Tile[], p: Player): number {
-  const own = seatWind(seat, s.dealer);
-  const flowers = p.flowers.length === 0 ? 1 : p.flowers.filter((f) => f.rank === own).length;
+  const flowers = engineFor(gameStyle(s)).bonusValue(p.flowers, seatWind(seat, s.dealer), tableRules(s));
   return 0.8 * handValue(s, seat, hand, p) + flowers + 0.5;
 }
 

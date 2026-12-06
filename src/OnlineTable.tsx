@@ -8,13 +8,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { seatWind } from "@mjwaits/shared/engine/game";
+import { playFeatures, seatWind } from "@mjwaits/shared/engine/game";
 import { MYSTERY_NAME, profileById } from "@mjwaits/shared/engine/bots";
 import { cleanNickname, normalizeRoomCode, ROOM_CODE_LENGTH } from "@mjwaits/shared/protocol/limits";
 import { rewriteAddress } from "./lib/backButton";
 import { BOT_SPEEDS, JACKPOTS, MYSTERY_BOT, TABLE_BOTS, type BotSpeed, type ChatMessage, TURN_TIMERS, type TableBot, type TableClientMessage, type TableSettings, type TableState } from "@mjwaits/shared/protocol/table";
 import { DEFAULT_SWAP_RULES } from "@mjwaits/shared/engine/swap";
-import { DEFAULT_STYLE, STYLE_LABEL, type MjStyle } from "@mjwaits/shared/engine/styles/index";
+import { DEFAULT_STYLE, STYLE_LABEL, engineFor, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 import { enabledStyles, loadStyleRules, saveStyleRules } from "./lib/appStyle";
 import { STYLE_UI } from "./styles/index";
 import { SWAP_PRESETS } from "./PlaySwap";
@@ -693,11 +693,14 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
     return () => window.clearTimeout(t);
   }, [draft]);
   // The style (HKTW, or behind ?styles= HK…): the host's pick, its rules
-  // as the host's 設定 has them. Everyone sees which; only HKTW has the
-  // 換牌 / 叮 / 反雪 / 獎池 rows.
+  // as the host's 設定 has them. Everyone sees which; each table row shows
+  // only where the style plays it (its PlayFeatures; 反雪 rides on HKTW's
+  // own 拉 money).
   const shownStyles = useMemo(() => enabledStyles(), []);
   const style: MjStyle = s.style ?? DEFAULT_STYLE;
-  const hktw = style === DEFAULT_STYLE;
+  const builtIn = engineFor(style).builtIn;
+  const feats = playFeatures({ style, styleRules: s.styleRules });
+  const moreRows = [feats.multiWin === undefined && "一炮多響", builtIn && "反雪", "包自摸", feats.tableBonuses && "獎池"].filter(Boolean).join(" · ");
   const styleUi = STYLE_UI[style];
   const StyleRules = styleUi.RulesSheet;
   const [styleRulesOpen, setStyleRulesOpen] = useState(false);
@@ -836,8 +839,8 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
             枱例 Table rules
             {!me.host && <small> · set by the host</small>}
           </h2>
-          {(shownStyles.length > 1 || !hktw) && (
-            <Setting label="玩法 Style" note={hktw ? "港式台牌 · 16 tiles · 台" : `${STYLE_LABEL[style].zh} · ${styleUi.rulesSummary?.(s.styleRules) ?? STYLE_LABEL[style].unit}`}>
+          {(shownStyles.length > 1 || !builtIn) && (
+            <Setting label="玩法 Style" note={builtIn ? "港式台牌 · 16 tiles · 台" : `${STYLE_LABEL[style].zh} · ${styleUi.rulesSummary?.(s.styleRules) ?? STYLE_LABEL[style].unit}`}>
               {(me.host ? shownStyles : [style]).map((st) => (
                 <Seg key={st} on={style === st} disabled={!me.host} onClick={() => pickStyle(st)}>
                   {STYLE_LABEL[st].zh}
@@ -884,7 +887,7 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
-          {hktw && (
+          {feats.swap && (
           <>
           {/* 換牌, as the Play table has it: off, or a preset - and which round winds swap. */}
           <Setting
@@ -951,7 +954,7 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
-          {hktw && (
+          {feats.riichi && (
           <>
           <Setting label="Peeking (after declaring 叮)" note={s.peeking === false ? "off" : "after 叮, drag along a rack to look at that player's tiles - they're told"}>
             {[true, false].map((on) => (
@@ -971,8 +974,8 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
           </Setting>
           {/* The rules hardly anyone changes, out of the way. */}
           <details className="ot-more">
-            <summary>More · {hktw ? "一炮多響 · 反雪 · 包自摸 · 獎池" : "包自摸"}</summary>
-          {hktw && (
+            <summary>More · {moreRows}</summary>
+          {feats.multiWin === undefined && (
           <>
           <Setting label="One discard, several winners" note={s.multiWin ? "一炮多響: everyone who can win, wins" : "截糊: the first in turn takes it"}>
             {[false, true].map((on) => (
@@ -981,6 +984,10 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
+          </>
+          )}
+          {builtIn && (
+          <>
           <Setting label="反雪" note={s.fanXue === false ? "off" : "dealt into a 雙響 / 三響, then self-drew the next hand won: 5 (10) back from each of those winners"}>
             {[true, false].map((on) => (
               <Seg key={String(on)} on={(s.fanXue !== false) === on} disabled={!me.host} onClick={() => setup({ fanXue: on })}>
@@ -997,7 +1004,7 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
-          {hktw && (
+          {feats.tableBonuses && (
           <>
           <Setting label="獎池 Jackpot" note={s.jackpot ? `each puts ${s.jackpot} in on a draw; a 自摸 takes it all` : "off"}>
             {JACKPOTS.map((j) => (

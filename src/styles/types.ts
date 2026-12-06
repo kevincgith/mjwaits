@@ -19,12 +19,7 @@ export interface StyleRulesSheetProps<R> {
 }
 
 export interface StyleUi<R = unknown, S = unknown> {
-  /**
-   * The app's own HKTW screens (its 台 Scoring tab, 設定 sheet, Ledger),
-   * built before styles - richer than this interface. Every other style
-   * fills in the parts below and gets the shared screens.
-   */
-  builtIn: boolean;
+  // (HKTW's own screens - its engine is builtIn - fill in none of these.)
   /** The situation chips under the wind pickers. */
   Situation?: ComponentType<StyleSituationProps<S>>;
   /** What's switched on, for the collapsed summary. */

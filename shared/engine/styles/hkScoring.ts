@@ -293,6 +293,17 @@ function bonusPatterns(bonus: BonusTile[], seat: Wind): Partial<Record<HkPattern
   return out;
 }
 
+/** What the bonus tiles alone are worth under these rules (無花 / 正花 / 一台花), 番. */
+export function hkBonusFan(bonus: BonusTile[], seat: Wind, rules: HkRules = DEFAULT_HK_RULES): number {
+  const counts = bonusPatterns(bonus, seat);
+  let fan = 0;
+  for (const id of Object.keys(counts) as HkPatternId[]) {
+    const v = fanOf(rules, id);
+    fan += v === "limit" ? rules.limitFan : v * (counts[id] ?? 0);
+  }
+  return Math.min(fan, rules.limitFan);
+}
+
 function situationPatterns(ctx: HkContext): Partial<Record<HkPatternId, number>> {
   const out: Partial<Record<HkPatternId, number>> = {};
   if (ctx.heavenly === "heaven") out["heavenly-win"] = 1;

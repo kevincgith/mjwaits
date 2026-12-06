@@ -145,7 +145,7 @@ export const ENGINE_PAYS_UNUSED: readonly (keyof ScoreSettings)[] = [
 ];
 
 /** Does this style's engine work out a win's money (rather than ledger.ts's 台 rules)? */
-export const enginePays = (style: MjStyle | undefined): boolean => !!engineFor(styleOf(style)).payments;
+export const enginePays = (style: MjStyle | undefined): boolean => !engineFor(styleOf(style)).builtIn;
 
 /** A game's settings as its style plays them. */
 export function settingsForStyle(style: MjStyle | undefined, settings: ScoreSettings): ScoreSettings {
@@ -448,12 +448,13 @@ function engineWin(
   bao: number | null,
 ): PairPayment[] {
   const engine = engineFor(state.style);
+  if (engine.builtIn) throw new Error("engineWin: HKTW is paid by its own 台 / 拉 settlement");
   const rules = engine.rulesOf(state.styleRules);
   const pairs: PairPayment[] = [];
   for (const w of winners) {
-    const delta = engine.payments!({ winner: w.seat, value: w.tai, discarder: from }, rules, SEATS);
-    const owed = [0, 1, 2, 3].filter((s) => s !== w.seat && delta[s] < 0);
-    const shares = from === null && bao !== null && bao !== w.seat ? [{ seat: bao, amount: owed.reduce((n, s) => n - delta[s], 0) }] : owed.map((s) => ({ seat: s, amount: -delta[s] }));
+    // Who pays what is the engine's (包自摸 included); here it's only split into pairs.
+    const delta = engine.payments({ winner: w.seat, value: w.tai, discarder: from, bao }, rules, SEATS);
+    const shares = [0, 1, 2, 3].filter((s) => s !== w.seat && delta[s] < 0).map((s) => ({ seat: s, amount: -delta[s] }));
     for (const { seat, amount } of shares) {
       pairs.push({ winner: state.seats[w.seat], payer: state.seats[seat], base: 0, tai: w.tai, dealer: 0, lah: 0, lahKind: null, lahBefore: 0, worth: amount });
     }

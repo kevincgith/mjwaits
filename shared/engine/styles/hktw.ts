@@ -5,7 +5,7 @@
 // the app's own, richer than this interface (see src/styles).
 
 import { getWaits, isCompleteHand, shanten } from "../mahjong";
-import { scoreParsedHand, type GameContext, type TaiRules } from "../scoring";
+import { scoreParsedHand, valueOf, type BonusTile, type GameContext, type TaiRules, type Wind } from "../scoring";
 import { normalizeRules } from "../taiRules";
 import type { StyleEngine } from "./types";
 import { STYLE_LABEL, STYLE_SHAPE } from "./style";
@@ -31,6 +31,7 @@ const NONE: HktwSituationExtra = {
 
 export const HKTW_ENGINE: StyleEngine<TaiRules, HktwSituationExtra> = {
   id: "hktw",
+  builtIn: true,
   label: STYLE_LABEL.hktw,
   shape: STYLE_SHAPE.hktw,
   defaultRules: normalizeRules(undefined).rules,
@@ -42,6 +43,8 @@ export const HKTW_ENGINE: StyleEngine<TaiRules, HktwSituationExtra> = {
   shanten: (tiles, meldsNeeded) => shanten(tiles, meldsNeeded),
 
   minWin: () => 1,
+  bigWin: 10,
+  bonusValue: (bonus, seat, rules) => hktwBonusTai(bonus, seat, rules),
 
   score(hand, situation, rules) {
     let r;
@@ -64,3 +67,18 @@ export const HKTW_ENGINE: StyleEngine<TaiRules, HktwSituationExtra> = {
   // (一炮多響 is the table's own setting here.)
   play: () => ({ bonusTiles: true, riichi: true, swap: true, passedWinBar: true, deadWall: 0, tableBonuses: true, luck: true }),
 };
+
+// 無花 / 正花 / 爛花 under these rules - what the flowers alone add, 台.
+function hktwBonusTai(bonus: BonusTile[], seat: Wind, rules: TaiRules): number {
+  const counts: Record<string, number> = {
+    "no-flowers": bonus.length === 0 ? 1 : 0,
+    "correct-flower": bonus.filter((b) => b.rank === seat).length,
+    "wrong-flower": bonus.filter((b) => b.rank !== seat).length,
+  };
+  let tai = 0;
+  for (const [id, n] of Object.entries(counts)) {
+    const rule = rules.patterns[id];
+    if (rule?.enabled) tai += valueOf(id, n, rule);
+  }
+  return tai;
+}

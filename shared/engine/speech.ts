@@ -12,7 +12,7 @@
 // counter (LineCounter): the line it has said least, never one just said.
 
 import { CASUAL } from "./lines/casual";
-import { DEFAULT_STYLE, type MjStyle } from "./styles/index";
+import { DEFAULT_STYLE, engineFor, type MjStyle } from "./styles/index";
 import { GAMBLER } from "./lines/gambler";
 import { GRANDMASTER } from "./lines/grandmaster";
 import { HUNTER } from "./lines/hunter";
@@ -175,13 +175,10 @@ export const LATE_TILES = 16;
 export const MARGIN = 6;
 export const BIG_WIN_TAI = 10;
 
-// What makes a big win in each style's own count - HKTW 10台, HK 7番 (a
-// 清一色) - so the talk scales to it (see talkSize).
-const BIG_WIN_IN: Record<MjStyle, number> = { hktw: BIG_WIN_TAI, hk: 7 };
-
 // A win's size in the talk's terms (台 at HKTW's scale), from its total in
 // the style's own unit.
-export const talkSize = (total: number, style: MjStyle = DEFAULT_STYLE) => Math.round((total * BIG_WIN_TAI) / BIG_WIN_IN[style]);
+// (A big win in the style's own count - its engine's bigWin - talks like 10台.)
+export const talkSize = (total: number, style: MjStyle = DEFAULT_STYLE) => Math.round((total * BIG_WIN_TAI) / engineFor(style).bigWin);
 
 // Everything that's true of this seat right now, in no order.
 export function situations(m: TableMood): Situation[] {

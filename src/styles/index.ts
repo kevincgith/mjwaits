@@ -6,7 +6,8 @@ import type { MjStyle } from "@mjwaits/shared/engine/styles/index";
 import type { AnyStyleUi } from "./types";
 import { HK_UI } from "./hk";
 
-const HKTW_UI: AnyStyleUi = { builtIn: true };
+// HKTW's screens are the app's own (its engine is builtIn): nothing here.
+const HKTW_UI: AnyStyleUi = {};
 
 export const STYLE_UI: Record<MjStyle, AnyStyleUi> = {
   hktw: HKTW_UI,

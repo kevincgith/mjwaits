@@ -14,7 +14,7 @@ export const STYLES: readonly MjStyle[] = ["hktw", "hk"];
 // What a game saved before styles existed (or anything unreadable) is.
 export const DEFAULT_STYLE: MjStyle = "hktw";
 
-export const isStyle = (v: unknown): v is MjStyle => v === "hktw" || v === "hk";
+export const isStyle = (v: unknown): v is MjStyle => (STYLES as readonly unknown[]).includes(v);
 
 /** A stored or received style, falling back to HKTW for old saves. */
 export const styleOf = (v: unknown): MjStyle => (isStyle(v) ? v : DEFAULT_STYLE);

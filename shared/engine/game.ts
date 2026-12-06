@@ -32,7 +32,6 @@
 import {
   allTileKinds,
   getWaits,
-  isCompleteHand,
   shanten,
   sortTiles,
   tileCount,
@@ -290,7 +289,7 @@ export function tableRules(t?: TableStyle): unknown {
 export const playFeatures = (t?: TableStyle): PlayFeatures => styleEngine(t).play(tableRules(t));
 
 // Scored and paid by the style's engine (every style but HKTW's built-in 台 / 拉).
-export const scoredByStyle = (t?: TableStyle) => !!styleEngine(t).playSituation;
+export const scoredByStyle = (t?: TableStyle) => !styleEngine(t).builtIn;
 
 // The least a win must be worth at this table, in the style's unit (HK's
 // 起糊); 0 where any win counts.
@@ -300,12 +299,10 @@ export const leastWin = (t?: TableStyle): number => (scoredByStyle(t) ? styleEng
 export const dealSize = (t?: TableStyle) => styleEngine(t).shape.melds * 3 + 1;
 
 // Shanten as the style counts it (HK: 十三么 at 13 tiles).
-export const handShanten = (t: TableStyle | undefined, tiles: Tile[], melds: number) =>
-  gameStyle(t) === DEFAULT_STYLE ? shanten(tiles, melds) : styleEngine(t).shanten(tiles, melds, tableRules(t));
+export const handShanten = (t: TableStyle | undefined, tiles: Tile[], melds: number) => styleEngine(t).shanten(tiles, melds, tableRules(t));
 
 // The tiles that would complete these, as the style counts it.
-export const handWaits = (t: TableStyle | undefined, tiles: Tile[], melds: number) =>
-  gameStyle(t) === DEFAULT_STYLE ? getWaits(tiles, melds) : styleEngine(t).waits(tiles, melds, tableRules(t));
+export const handWaits = (t: TableStyle | undefined, tiles: Tile[], melds: number) => styleEngine(t).waits(tiles, melds, tableRules(t));
 
 export interface TableBonus {
   seat: number;
@@ -724,7 +721,6 @@ const hasPlayed = (p: Player) => !!p.played || p.discards.length > 0;
 
 export function isWinningHand(p: Player, extra?: Tile, t?: TableStyle): boolean {
   const hand = extra ? [...p.hand, extra] : p.hand;
-  if (gameStyle(t) === DEFAULT_STYLE) return isCompleteHand(hand, meldsNeeded(p));
   return styleEngine(t).isComplete(hand, meldsNeeded(p, t), tableRules(t));
 }
 
@@ -1371,7 +1367,7 @@ export function styleScoreWin(s: GameState, winner: number, from: number | null,
     roundWind: s.roundWind,
     selfDraw: from === null,
     winningTile: tile,
-    ...(engine.playSituation ? engine.playSituation(winFacts(s, winner, from, chain, robKong)) : engine.defaultSituation),
+    ...(engine.builtIn ? engine.defaultSituation : engine.playSituation(winFacts(s, winner, from, chain, robKong))),
   };
   return engine.score({ declaredMelds, freeTiles: p.hand, bonusTiles: p.flowers }, situation, tableRules(s));
 }
@@ -1521,6 +1517,7 @@ function finishWins(s: GameState, seats: number[], from: number, tile: Tile, rob
 // style's payments say. The winning tile is in each winner's hand.
 function finishStyleWins(s: GameState, seats: number[], from: number | null, tile: Tile, chain: Chain | null, robKong: boolean): GameState {
   const engine = styleEngine(s);
+  if (engine.builtIn) throw new Error("finishStyleWins: HKTW is paid by its own 台 / 拉 settlement");
   const rules = tableRules(s);
   const scored = seats.map((seat) => {
     try {
@@ -1533,8 +1530,9 @@ function finishStyleWins(s: GameState, seats: number[], from: number | null, til
   const bao = from === null && chain?.bao !== undefined && chain.bao !== seats[0] ? chain.bao : null;
   const deltas = [0, 0, 0, 0];
   for (const w of scored) {
-    const paid = engine.payments?.({ winner: w.winner, value: w.styleScore?.total ?? 0, discarder: from, bao }, rules, SEATS) ?? [];
-    paid.forEach((d, i) => (deltas[i] += d));
+    // (A winner whose hand couldn't be scored is paid nothing, not the least rate.)
+    if (!w.styleScore) continue;
+    engine.payments({ winner: w.winner, value: w.styleScore.total, discarder: from, bao }, rules, SEATS).forEach((d, i) => (deltas[i] += d));
   }
   delete s.fanXueDue;
   const [first, ...rest] = scored;

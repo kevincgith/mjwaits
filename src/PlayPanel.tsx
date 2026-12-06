@@ -128,7 +128,7 @@ import {
 import { RIVALS } from "@mjwaits/shared/engine/lines/rivals";
 import { getTalk, getYourVoice, isAloud, sayAloud, sayLineAloud, setAloud, setTalk, setYourVoice, tableVoices, warmVoices, type Talk, type VoiceCall, type YourVoice } from "./lib/voice";
 import { winScoreView, type ResultView, type ScoreView } from "@mjwaits/shared/engine/view";
-import { DEFAULT_STYLE, STYLE_LABEL, STYLE_SHAPE, type MjStyle } from "@mjwaits/shared/engine/styles/index";
+import { DEFAULT_STYLE, STYLE_LABEL, STYLE_SHAPE, engineFor, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 import { enabledStyles, loadStyleRules, saveStyleRules } from "./lib/appStyle";
 import { STYLE_UI } from "./styles/index";
 import { MYSTERY_BOT, REACTIONS, type Reaction, type TableClientMessage, type TableState } from "@mjwaits/shared/protocol/table";
@@ -1390,8 +1390,9 @@ export function PlayPanel({
   useEffect(() => setPlayStyleRules(loadStyleRules(playStyle)), [playStyle]);
   const [styleRulesOpen, setStyleRulesOpen] = useState(false);
   const newGameStyle = playStyle === DEFAULT_STYLE ? {} : { style: playStyle, styleRules: playStyleRules };
-  // The HKTW-only rows (換牌, 叮's peeking, 神之手, 一炮多響, 反雪, 獎池) - for the style picked.
-  const hktwRules = playFeatures({ style: playStyle }).swap;
+  // Each rule row (換牌, 叮's peeking, 神之手, 一炮多響, 反雪, 獎池) shows where the style plays it (反雪: HKTW's own 拉 money).
+  const feats = playFeatures({ style: playStyle, styleRules: playStyleRules });
+  const builtInMoney = engineFor(playStyle).builtIn;
   // What the game in progress pays at the table: a style's own money has no 獎池.
   const tableJackpot = playFeatures(game).tableBonuses ? jackpot : 0;
   useEffect(() => {
@@ -3645,7 +3646,7 @@ export function PlayPanel({
                 <span>Opponents</span>
                 <span className="play-menu-value">{opponents.map((id) => shortName(botById(id))).join(" · ")} ›</span>
               </button>
-              {hktwRules && (
+              {feats.swap && (
               <button
                 type="button"
                 className="play-menu-link"
@@ -3671,7 +3672,7 @@ export function PlayPanel({
                   ))}
                 </span>
               </div>
-              {!online && hktwRules && (
+              {!online && feats.luck && (
                 <div className="play-menu-row">
                   <span title="A lucky deal leaning toward a big hand, lucky draws, and once you're ready your winning tile comes sooner. Golden Hand hands aren't counted in your record.">
                     神之手 Golden Hand
@@ -3686,7 +3687,7 @@ export function PlayPanel({
                   </span>
                 </div>
               )}
-              {hktwRules && (
+              {feats.riichi && (
               <div className="play-menu-row">
                 <span title="After declaring 叮, drag along another player's rack to look at their tiles">
                   Peeking (after declaring 叮)
@@ -3744,12 +3745,12 @@ export function PlayPanel({
               <button type="button" className="play-menu-link" aria-expanded={moreRules} onClick={() => setMoreRules((o) => !o)}>
                 <span>More</span>
                 <span className="play-menu-value">
-                  {hktwRules ? "一炮多響 · 反雪 · 包自摸 · 獎池" : "包自摸"} {moreRules ? "‹" : "›"}
+                  {[feats.multiWin === undefined && "一炮多響", builtInMoney && "反雪", "包自摸", feats.tableBonuses && "獎池"].filter(Boolean).join(" · ")} {moreRules ? "‹" : "›"}
                 </span>
               </button>
               {moreRules && (
                 <>
-              {hktwRules && (
+              {feats.multiWin === undefined && (
               <div className="play-menu-row">
                 <span>
                   一炮多響
@@ -3769,7 +3770,7 @@ export function PlayPanel({
                 </span>
               </div>
               )}
-              {hktwRules && (
+              {builtInMoney && (
               <div className="play-menu-row">
                 <span title="Dealt into a 雙響 / 三響, then self-drew the next hand anyone won: 5 (or 10) back from each of those winners, into your new 拉 on them">
                   反雪
@@ -3797,7 +3798,7 @@ export function PlayPanel({
                   ))}
                 </span>
               </div>
-              {hktwRules && (
+              {feats.tableBonuses && (
               <div className="play-menu-row">
                 {/* Each draw everyone puts this much in; a 自摸 takes the lot. */}
                 <span title="Each draw everyone puts this much in the pot; a 自摸 takes all of it">

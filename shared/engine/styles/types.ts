@@ -9,7 +9,7 @@
 // no browser APIs (the Worker runs it too).
 
 import type { Tile } from "../mahjong";
-import type { ParsedScoringHand, Wind } from "../scoring";
+import type { BonusTile, ParsedScoringHand, Wind } from "../scoring";
 import type { MjStyle, StyleLabel, StyleShape } from "./style";
 
 /** What a hand was won on - the part of the situation every style shares. */
@@ -99,8 +99,27 @@ export interface PlayFeatures {
 /**
  * A style's engine. `R` is its table rules (what its 設定 edits), `X` the
  * extra situation its scorer reads beyond BaseSituation.
+ *
+ * `builtIn` is the one answer to "is this HKTW?": HKTW's Play table, ledger
+ * and Scoring tab are the app's own (game.ts's 台 context, ledger.ts's 拉 /
+ * 踢 money), so it has no `playSituation` or `payments`. Every other style
+ * is scored and paid through its engine and must have both - the types
+ * won't let a style claim builtIn: false without them. Callers ask
+ * `builtIn` (or a PlayFeatures flag), never which style it is.
  */
-export interface StyleEngine<R = unknown, X extends object = object> {
+export type StyleEngine<R = unknown, X extends object = object> = StyleEngineBase<R, X> &
+  (
+    | { builtIn: true; playSituation?: undefined; payments?: undefined }
+    | {
+        builtIn: false;
+        /** Play's table facts as this style's extra situation. */
+        playSituation(facts: PlayWinFacts): X;
+        /** Each seat's change for one win (sums to 0). */
+        payments(win: StyleWin, rules: R, seats: number): number[];
+      }
+  );
+
+interface StyleEngineBase<R, X extends object> {
   id: MjStyle;
   label: StyleLabel;
   shape: StyleShape;
@@ -120,21 +139,20 @@ export interface StyleEngine<R = unknown, X extends object = object> {
   /** The least a win can be worth at this table (HK's 起糊); 1 when any win counts. */
   minWin(rules: R): number;
 
+  /**
+   * A total that makes a big win, in the style's unit (HKTW 10台, HK 7番 -
+   * a 清一色): what the table talk scales a win's size to.
+   */
+  bigWin: number;
+
+  /**
+   * What a hand's bonus tiles (flowers / seasons) alone are worth, in the
+   * style's unit - the bots' sense of a hand's worth before it's complete.
+   */
+  bonusValue(bonusTiles: BonusTile[], seatWind: Wind, rules: R): number;
+
   /** Score a complete hand; null when it isn't one. */
   score(hand: ParsedScoringHand, situation: BaseSituation & X, rules: R): StyleScore | null;
-
-  /**
-   * Play's table facts as this style's extra situation. Every style that
-   * scores through `score` at Play's table has one; HKTW (builtIn) builds
-   * its own fuller context in game.ts.
-   */
-  playSituation?(facts: PlayWinFacts): X;
-
-  /**
-   * Each seat's change for one win (sums to 0). Absent for a style whose
-   * money lives elsewhere (HKTW's 拉/踢 ledger in ledger.ts).
-   */
-  payments?(win: StyleWin, rules: R, seats: number): number[];
 
   /** Play's table features, under these rules. */
   play(rules: R): PlayFeatures;

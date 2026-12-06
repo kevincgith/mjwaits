@@ -10,7 +10,7 @@
 
 import { replay, type ScoreGame } from "../engine/ledger";
 import { array, bool, int, literal, nullable, num, object, oneOf, optional, str, tagged, type Infer, type Result, type Schema } from "./schema";
-import { STYLES, engineFor, type MjStyle } from "../engine/styles/index";
+import { STYLES, engineFor, styleOf, type MjStyle } from "../engine/styles/index";
 import { PATTERN_NAME_MAX } from "./limits";
 
 // Long enough for any real evening's game (a hundred hands is some 150
@@ -159,8 +159,8 @@ export function checkGame(value: unknown): Result<ScoreGame> {
   if (new Set(game.seats).size !== game.seats.length) return { ok: false, error: "game.seats: a name is there twice" };
   // Rules kept only as the style's engine reads them (and none for a style that has no rules here).
   if (game.styleRules !== undefined) {
-    const engine = engineFor(game.style ?? "hktw");
-    game = engine.payments ? { ...game, styleRules: engine.rulesOf(game.styleRules) } : (({ styleRules: _drop, ...rest }) => rest)(game);
+    const engine = engineFor(styleOf(game.style));
+    game = engine.builtIn ? (({ styleRules: _drop, ...rest }) => rest)(game) : { ...game, styleRules: engine.rulesOf(game.styleRules) };
   }
   try {
     replay(game);

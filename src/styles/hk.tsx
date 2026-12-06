@@ -181,7 +181,6 @@ function HkRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<HkRules
 }
 
 export const HK_UI: StyleUi<HkRules, HkSituation> = {
-  builtIn: false,
   Situation: HkSituationChips,
   situationLabels,
   RulesSheet: HkRulesSheet,

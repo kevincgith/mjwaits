@@ -23,7 +23,6 @@
 import type * as ortWasm from "onnxruntime-web/wasm";
 import {
   allTileKinds,
-  COMPLETE_SIZE,
   isCompleteHand,
   isEightPairsComplete,
   isSixteenUnrelatedComplete,
@@ -32,10 +31,44 @@ import {
   type Suit,
   type Tile,
 } from "@mjwaits/shared/engine/mahjong";
+import type { AnyStyleEngine } from "@mjwaits/shared/engine/styles/index";
 import { modelUrl } from "./modelUrl";
 import { rememberScanEngine } from "./scanEngine";
 
 export const IMG_SIZE = 640;
+
+// The hand shape a scan reads rows for: the style the scanning tab is in
+// (see setScanShape). HKTW's 17 tiles (5 melds + a pair, its 十三么 /
+// 十六不搭 / 八仙 special hands) unless told otherwise.
+export interface ScanShape {
+  /** Melds a complete hand needs besides its pair. */
+  melds: number;
+  /** A complete concealed hand of melds * 3 + 2 tiles, special hands included. */
+  isComplete(tiles: Tile[]): boolean;
+  /** Just the style's special hands (no melds + pair reading), at that size. */
+  isSpecialComplete(tiles: Tile[]): boolean;
+}
+const HKTW_SCAN: ScanShape = {
+  melds: MELDS_REQUIRED,
+  isComplete: (t) => isCompleteHand(t),
+  isSpecialComplete: (t) => isThirteenOrphansComplete(t) || isSixteenUnrelatedComplete(t) || isEightPairsComplete(t),
+};
+let scanShape: ScanShape = HKTW_SCAN;
+/** Read the next scan for this style's hands (none: HKTW's). */
+export function setScanShape(shape?: ScanShape): void {
+  scanShape = shape ?? HKTW_SCAN;
+}
+const completeSize = () => scanShape.melds * 3 + 2;
+
+/** A style's hands as a scan reads them (undefined for HKTW's built-in shape). */
+export function scanShapeOf(engine: AnyStyleEngine, rules: unknown): ScanShape | undefined {
+  if (engine.builtIn) return undefined;
+  const melds = engine.shape.melds;
+  const isComplete = (t: Tile[]) => engine.isComplete(t, melds, rules);
+  // (The engine has no "special hands only" check; a complete hand of any
+  // shape is just as sure a sign of a concealed row.)
+  return { melds, isComplete, isSpecialComplete: isComplete };
+}
 const CONFIDENCE_THRESHOLD = 0.4;
 // How much two boxes may overlap before they're treated as the same
 // physical tile (see nonMaxSuppression) - standard YOLO default.
@@ -519,7 +552,7 @@ const BONUS_SPLIT_MIN_EDGE_PAD_TILES = 1.5;
 // possible, one extra tile per kong) pushes that no higher than
 // COMPLETE_SIZE + MELDS_REQUIRED. A row with more real tiles than this
 // can't be part of the hand itself at all - see isPlausibleHandRow.
-const MAX_PLAUSIBLE_HAND_ROW_TILES = COMPLETE_SIZE + MELDS_REQUIRED;
+const maxPlausibleHandRowTiles = () => completeSize() + scanShape.melds;
 
 function detectionCenterY(d: Detection): number {
   return (d.box[1] + d.box[3]) / 2;
@@ -1023,7 +1056,8 @@ export function looksLikeDeclaredMelds(row: Detection[]): boolean {
 // attempt to tolerate a MISSING tile, since there's no way to conjure one
 // back from a merely-undersized set.
 function looksLikeSpecialHand(tiles: Tile[]): boolean {
-  const isComplete = (t: Tile[]): boolean => isThirteenOrphansComplete(t) || isSixteenUnrelatedComplete(t) || isEightPairsComplete(t);
+  const isComplete = scanShape.isSpecialComplete;
+  const COMPLETE_SIZE = completeSize();
   if (tiles.length === COMPLETE_SIZE) return isComplete(tiles);
   if (tiles.length === COMPLETE_SIZE + 1) {
     for (let i = 0; i < tiles.length; i++) {
@@ -1110,7 +1144,7 @@ export function isRowADeclared(rowA: Detection[], rowB: Detection[]): boolean {
 // discard pile essentially never happens to fully decompose into melds by
 // chance either way.
 function isPlausibleHandRow(row: Detection[]): boolean {
-  return realTileCount(row) <= MAX_PLAUSIBLE_HAND_ROW_TILES;
+  return realTileCount(row) <= maxPlausibleHandRowTiles();
 }
 
 // Whether `row`'s real tiles (bonus tiles set aside) form a complete
@@ -1131,6 +1165,8 @@ function isPlausibleHandRow(row: Detection[]): boolean {
 export function isCompleteHandRow(row: Detection[]): boolean {
   const tiles = realTiles(row);
   const n = tiles.length;
+  const COMPLETE_SIZE = completeSize();
+  const isCompleteHand = scanShape.isComplete;
   if (n < COMPLETE_SIZE - 1 || n > COMPLETE_SIZE + 1) return false;
   const copies = (t: Tile, of: Tile[]) => of.filter((x) => x.suit === t.suit && x.rank === t.rank).length;
   // Every tile kind that could stand in for a missed/misread tile - never

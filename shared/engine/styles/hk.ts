@@ -5,7 +5,7 @@
 import type { StyleEngine } from "./types";
 import { STYLE_LABEL, STYLE_SHAPE } from "./style";
 import { hkShanten, hkWaits, isHkComplete } from "./hkShape";
-import { DEFAULT_HK_RULES, HK_PATTERN_BY_ID, hkRulesOf, scoreHkHand, type HkContext, type HkRules } from "./hkScoring";
+import { DEFAULT_HK_RULES, HK_PATTERN_BY_ID, hkBonusFan, hkRulesOf, scoreHkHand, type HkContext, type HkRules } from "./hkScoring";
 import { hkPayments } from "./hkMoney";
 
 export type HkSituationExtra = Pick<HkContext, "kongDraw" | "lastTile" | "robKong" | "heavenly">;
@@ -14,6 +14,7 @@ const shapeRules = (r: HkRules) => ({ sevenPairs: r.sevenPairs });
 
 export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
   id: "hk",
+  builtIn: false,
   label: STYLE_LABEL.hk,
   shape: STYLE_SHAPE.hk,
   defaultRules: DEFAULT_HK_RULES,
@@ -25,6 +26,8 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
   shanten: (tiles, meldsNeeded, rules) => hkShanten(tiles, meldsNeeded, shapeRules(rules)),
 
   minWin: (rules) => Math.max(1, rules.minFan),
+  bigWin: 7, // 清一色
+  bonusValue: (bonus, seat, rules) => hkBonusFan(bonus, seat, rules),
 
   score(hand, situation, rules) {
     const r = scoreHkHand(hand, situation, rules);

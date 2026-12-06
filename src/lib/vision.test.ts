@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseHand, type Suit } from "@mjwaits/shared/engine/mahjong";
+import { engineFor } from "@mjwaits/shared/engine/styles/index";
 import {
   clusterRows,
   concealednessScore,
@@ -11,6 +12,8 @@ import {
   findWinningTile,
   isCompleteHandRow,
   isHandLikeRow,
+  scanShapeOf,
+  setScanShape,
   IMG_SIZE,
   isPairOnlyRow,
   isRowADeclared,
@@ -1456,5 +1459,25 @@ describe("looksSideways", () => {
 
   it("is false for too few tiles to tell", () => {
     expect(looksSideways(upThePhoto(4))).toBe(false);
+  });
+});
+
+describe("a scan in another style (港式 HK)", () => {
+  const hk = engineFor("hk");
+  it("reads a complete row at the style's 14 tiles, 十三么 included - and HKTW's 17 again after", () => {
+    setScanShape(scanShapeOf(hk, hk.defaultRules));
+    try {
+      expect(isCompleteHandRow(rowFromHand("123m456m789t234b55z", 400, 480))).toBe(true);
+      expect(isCompleteHandRow(rowFromHand("19m19t19b12345677z", 400, 480))).toBe(true);
+      expect(isCompleteHandRow(rowFromHand("222333555111444z77m", 400, 480))).toBe(false);
+    } finally {
+      setScanShape();
+    }
+    expect(isCompleteHandRow(rowFromHand("222333555111444z77m", 400, 480))).toBe(true);
+    expect(isCompleteHandRow(rowFromHand("123m456m789t234b55z", 400, 480))).toBe(false);
+  });
+
+  it("is HKTW's own shape for HKTW", () => {
+    expect(scanShapeOf(engineFor("hktw"), engineFor("hktw").defaultRules)).toBeUndefined();
   });
 });

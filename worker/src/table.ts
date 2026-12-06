@@ -65,7 +65,7 @@ import type { Tile } from "@mjwaits/shared/engine/mahjong";
 import { mayPeek, viewFor } from "@mjwaits/shared/engine/view";
 import type { ScoreEvent, ScoreGame } from "@mjwaits/shared/engine/ledger";
 import { newPlayLedger, playEvents } from "@mjwaits/shared/engine/playLedger";
-import { DEFAULT_STYLE, engineFor } from "@mjwaits/shared/engine/styles/index";
+import { engineFor } from "@mjwaits/shared/engine/styles/index";
 import { CHAT_GAP_MS, CHAT_HISTORY, cleanChat, PROTOCOL_VERSION, VOICE_MAX_MS, VOICE_QUIET_MS } from "@mjwaits/shared/protocol/limits";
 import {
   BOT_SPEEDS,
@@ -579,7 +579,7 @@ export class Table extends Hub<TableMessage> {
         hostOnly();
         // A style's rules read through its engine (anything else dropped).
         rt.settings =
-          msg.settings.style && msg.settings.style !== DEFAULT_STYLE
+          msg.settings.style && !engineFor(msg.settings.style).builtIn
             ? { ...msg.settings, styleRules: engineFor(msg.settings.style).rulesOf(msg.settings.styleRules) as typeof msg.settings.styleRules }
             : (({ style: _s, styleRules: _r, ...rest }) => rest)(msg.settings);
         break;

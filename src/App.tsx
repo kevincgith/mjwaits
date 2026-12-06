@@ -150,10 +150,13 @@ import {
   looksSideways,
   prefetchModel,
   recheckRegion,
+  scanShapeOf,
+  setScanShape,
   type DetectedRegions,
   type Letterbox,
   type RecheckedDetection,
   type ScanProgress,
+  type ScanShape,
 } from "./lib/vision";
 import { boxAfterLast, boxAt, findGaps, photoOrder } from "./lib/scanReview";
 import {
@@ -2038,6 +2041,8 @@ const HandScanner = forwardRef<
     // The scan was backed out of before anything was applied: the camera or
     // photo picker closed with no photo, or the crop screen cancelled.
     onAbandon?: () => void;
+    // The hand shape to read rows for - the tab's style (absent: HKTW's).
+    scanShape?: ScanShape;
   }
 >(function HandScanner(
   {
@@ -2053,9 +2058,12 @@ const HandScanner = forwardRef<
     winningGuess,
     holdForReview,
     recheckUnless = autoApply,
+    scanShape,
   },
   ref
 ) {
+  const scanShapeRef = useRef(scanShape);
+  scanShapeRef.current = scanShape;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const libraryFileInputRef = useRef<HTMLInputElement>(null);
   // The camera / photo picker closing with nothing chosen, where the browser
@@ -2367,6 +2375,7 @@ const HandScanner = forwardRef<
 
   const handleScanFile = async (e: ChangeEvent<HTMLInputElement>) => {
     pickerOpenRef.current = false;
+    setScanShape(scanShapeRef.current);
     const file = e.target.files?.[0];
     e.target.value = ""; // allow re-selecting the same file next time
     if (!file) return;
@@ -2519,6 +2528,7 @@ const HandScanner = forwardRef<
   };
 
   const runScan = async (image: HTMLImageElement, rects: CropRect[]) => {
+    setScanShape(scanShapeRef.current);
     const myGeneration = scanGeneration.current;
     // "Select region"/"Adjust" reopen the crop screen as it was left - the
     // photo turned the way the user turned it, the boxes where they put them.
@@ -2934,7 +2944,8 @@ function Calculator({
   const COMPLETE_SIZE = engine.shape.completeSize;
   const rules = styleRules ?? engine.defaultRules;
   // The style's own waits / shanten at its hand's size; the shared ones below it.
-  const styleSized = (size: number) => style !== DEFAULT_STYLE && size === engine.shape.melds * 3 + 1;
+  const styleSized = (size: number) => !engine.builtIn && size === engine.shape.melds * 3 + 1;
+  const scanShape = useMemo(() => scanShapeOf(engine, rules), [engine, rules]);
   // `hand` always holds tiles in true input order - Sort never mutates it,
   // it only changes how `displayHand` (below) is derived for rendering/text.
   const [hand, setHand] = useState<HandTile[]>([]);
@@ -3247,6 +3258,7 @@ function Calculator({
       <HandScanner
         ref={handScannerRef}
         hideTrigger
+        scanShape={scanShape}
         onBusyChange={setScanBusy}
         onConfirm={(regions) => onTextChange(formatHand(regions.flatMap((r) => r.detections.flatMap((d) => (d.tile ? [d.tile] : [])))))}
         // A tile count the Calculator can't check waits for (see
@@ -6593,9 +6605,10 @@ function ScoringPanel({
   const engine = engineFor(style);
   const styleUi = STYLE_UI[style];
   // A registry style, scored by its engine and shown by the shared parts.
-  const otherStyle = !styleUi.builtIn;
+  const otherStyle = !engine.builtIn;
   const shape = engine.shape;
   const rulesForStyle = styleRules ?? engine.defaultRules;
+  const scanShape = useMemo(() => scanShapeOf(engine, rulesForStyle), [engine, rulesForStyle]);
   // Its situation: 自摸 and its own extras (winds are the shared pickers).
   const [styleSituation, setStyleSituation] = useState<Record<string, unknown> & { selfDraw: boolean }>(() => ({ selfDraw: false, ...engine.defaultSituation }));
   const [styleRulesOpen, setStyleRulesOpen] = useState(false);
@@ -8503,6 +8516,7 @@ function ScoringPanel({
       <HandScanner
         ref={handScannerRef}
         hideTrigger
+        scanShape={scanShape}
         onBusyChange={setScanBusy}
         onActiveChange={setScanActive}
         // A scan asked for from Scores and backed out of: straight back there.
