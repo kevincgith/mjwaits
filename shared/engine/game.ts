@@ -292,6 +292,10 @@ export const playFeatures = (t?: TableStyle): PlayFeatures => styleEngine(t).pla
 // Scored and paid by the style's engine (every style but HKTW's built-in 台 / 拉).
 export const scoredByStyle = (t?: TableStyle) => !!styleEngine(t).playSituation;
 
+// The least a win must be worth at this table, in the style's unit (HK's
+// 起糊); 0 where any win counts.
+export const leastWin = (t?: TableStyle): number => (scoredByStyle(t) ? styleEngine(t).minWin(tableRules(t)) : 0);
+
 // Tiles dealt to each seat (the dealer's first draw makes one more).
 export const dealSize = (t?: TableStyle) => styleEngine(t).shape.melds * 3 + 1;
 

@@ -20,7 +20,7 @@ import {
   type GameState,
 } from "./game";
 import { parseHand, type Tile } from "./mahjong";
-import { botClaimFor, botTurnFor, profileById } from "./bots";
+import { botClaimFor, botTurnFor, profileById, shortOfLeastWin } from "./bots";
 import { DEFAULT_HK_RULES } from "./styles/hkScoring";
 
 const hk = (styleRules?: unknown) => newGame({ style: "hk", ...(styleRules !== undefined ? { styleRules } : {}), swapRules: { on: true } as never, multiWin: true, fun: 3 as never });
@@ -151,5 +151,22 @@ describe("HK at Play's table", () => {
     const score = styleScoreWin(t, dealer, null, { suit: "b", rank: 5 }, null);
     expect(score?.limit).toBe(true);
     expect(canSelfDraw(t, dealer)).toBe(true);
+  });
+
+  it("the bots know a ready hand that can't reach 起糊 is no hand", () => {
+    const s = hk();
+    // (Past the first go-around: no 天糊 / 地糊.)
+    const base: GameState = { ...s, firstGoAround: false, discardsMade: 8, players: s.players.map((p) => ({ ...p, melds: [], flowers: [], played: true as const })) };
+    const p = base.players[1];
+    // 平糊 + 門前清 + 無花: 3番 off a discard - worth a win at 3番起糊.
+    expect(shortOfLeastWin(base, 1, parseHand("123456m789t234b5b"), p, 0)).toBe(0);
+    // At 6番起糊: not even a 自摸 gets there - set back more than a step.
+    const six = { ...base, styleRules: { ...DEFAULT_HK_RULES, minFan: 6 } };
+    expect(shortOfLeastWin(six, 1, parseHand("123456m789t234b5b"), p, 0)).toBeGreaterThan(1);
+    // At 4番起糊: only on a 自摸.
+    const four = { ...base, styleRules: { ...DEFAULT_HK_RULES, minFan: 4 } };
+    expect(shortOfLeastWin(four, 1, parseHand("123456m789t234b5b"), p, 0)).toBeCloseTo(0.4);
+    // HKTW: any win counts.
+    expect(shortOfLeastWin({ ...base, style: undefined, styleRules: undefined }, 1, parseHand("123456m789t234b5b555z"), p, 0)).toBe(0);
   });
 });

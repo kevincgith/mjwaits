@@ -52,7 +52,7 @@ import { STYLE_UI } from "./styles";
 import { StyleResult } from "./styles/StyleResult";
 import { enabledStyles, loadAppStyle, loadStyleRules, saveAppStyle, saveStyleRules } from "./lib/appStyle";
 import { engineFor, STYLE_LABEL, styleOf, type MjStyle } from "@mjwaits/shared/engine/styles/index";
-import { savedSummary } from "./lib/playSaved";
+import { savedSummary, styleTagline } from "./lib/playSaved";
 import { loadTestHands } from "./lib/lazyParts";
 import { inviteLaunch, startInstallAtInvite } from "./lib/onlineTable";
 import type { RecordRequest, ScoreHandRequest, SeatingResult } from "./ScoresPanel";
@@ -11124,7 +11124,7 @@ function PlayIntro({
           </div>
           <h2 className="play-intro-title">
             <span lang="zh-Hant">麻雀</span>
-            <small>Play · 港式台灣牌 十六張</small>
+            <small>Play · {styleTagline(saved?.style).replace(" · ", " ")}</small>
           </h2>
         </div>
 
@@ -11135,7 +11135,7 @@ function PlayIntro({
               <span className="ph-item-text">
                 <strong>Continue</strong>
                 <small>
-                  {saved.round} · You {saved.you > 0 ? `+${saved.you}` : saved.you}
+                  {saved.style ? `${STYLE_LABEL[saved.style].zh} · ` : ""}{saved.round} · You {saved.you > 0 ? `+${saved.you}` : saved.you}
                 </small>
               </span>
               <IntroChevron />

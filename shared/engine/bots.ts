@@ -34,6 +34,9 @@ import {
   type KongMove,
   type Player,
   type TurnMove,
+  handWaits,
+  leastWin,
+  styleScoreWin,
 } from "./game";
 import { allTileKinds, shanten as rawShanten, specialDistances, tileCount, tileKey, type SpecialRoutes, type Tile } from "./mahjong";
 import { MYSTERY_SPEECH, SPEECH, type Speech } from "./speech";
@@ -480,6 +483,48 @@ export function handValue(s: GameState, seat: number, hand: Tile[], p: Player): 
 
 const clamp = (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 
+// ---- A style's least win (HK's 起糊) --------------------------------------
+//
+// At a table where a win must be worth so much, a quick hand that can't get
+// there is no hand: the bots steer for value as they build, and keep a
+// cheap call off a hand that needs its 門前清.
+
+// What `hand` (with `p`'s melds and flowers) looks like being worth, in the
+// style's unit, before it's ready: handValue's read (flush, pungs, honours,
+// 門清 - near enough HK's 番 too), its own flowers (or none at all), and
+// half a 番 for the 自摸 / 平糊 it may pick up.
+function fanEstimate(s: GameState, seat: number, hand: Tile[], p: Player): number {
+  const own = seatWind(seat, s.dealer);
+  const flowers = p.flowers.length === 0 ? 1 : p.flowers.filter((f) => f.rank === own).length;
+  return 0.8 * handValue(s, seat, hand, p) + flowers + 0.5;
+}
+
+// How far short of the least win a hand held after a discard (`rest`, this
+// far from ready) falls, in shanten steps - 0 where any win counts or it
+// looks worth enough. Ready, it's scored on its waits: worth a win off a
+// discard, nothing; only on a 自摸, a little; never, more than a step back.
+export function shortOfLeastWin(s: GameState, seat: number, rest: Tile[], p: Player, sh: number): number {
+  const least = leastWin(s);
+  if (least <= 1) return 0;
+  if (sh > 0) {
+    const short = least - fanEstimate(s, seat, rest, p);
+    return short <= 0 ? 0 : 0.35 * short * (sh <= 2 ? 1 : 0.5);
+  }
+  const waits = handWaits(s, rest, meldsNeeded(p, s));
+  if (!waits.length) return 0;
+  let selfDrawOnly = false;
+  for (const w of waits) {
+    const won = { ...s, players: s.players.map((pl, i) => (i === seat ? { ...pl, hand: [...rest, w] } : pl)) };
+    try {
+      if (styleScoreWin(won, seat, (seat + 1) % SEATS, w, null)?.isWin) return 0;
+      if (styleScoreWin(won, seat, null, w, null)?.isWin) selfDrawOnly = true;
+    } catch {
+      // (Not scorable: no help.)
+    }
+  }
+  return selfDrawOnly ? 0.4 : 1.2;
+}
+
 // ---- Reading the table --------------------------------------------------
 
 // How likely `o` is to be ready, 0..1 - a logistic fit to how often seats
@@ -753,7 +798,8 @@ export function rateDiscardsFor(s: GameState, seat: number, profile: BotProfile)
     const value = handValue(s, seat, rest, p);
     const d = danger(s, seat, t, profile.read, unseen, profile.focus, view, profile.pullSense ?? 1, profile.grudge ?? 0);
     // In shanten steps: one step = 1.
-    const build = -sh + 0.5 * profile.speed * (acc / (acc + 25)) + 0.07 * profile.greed * value;
+    // (At a table with a least win, a hand that can't reach it is set back.)
+    const build = -sh + 0.5 * profile.speed * (acc / (acc + 25)) + 0.07 * profile.greed * value - shortOfLeastWin(s, seat, rest, p, sh);
     out.push({ tile: t, shanten: sh, acceptance: acc, value, danger: d, score: 0, build });
   }
   const best = out.reduce((a, b) => (b.build > a.build ? b : a));
@@ -871,9 +917,13 @@ export function botClaimFor(s: GameState, seat: number, own: BotProfile, rng: Rn
     const waived = rest.every(barred);
     const meld = { kind, tiles: [...used, tile], concealed: false, from };
     const p2: Player = { ...p, melds: [...p.melds, meld] };
-    if (kind === "kong") return { sh: shanten(rest, melds - 1), value: handValue(s, seat, rest, p2) };
+    if (kind === "kong") {
+      const sh = shanten(rest, melds - 1);
+      return { sh, value: handValue(s, seat, rest, p2), short: shortOfLeastWin(s, seat, rest, p2, sh) };
+    }
     let sh = Infinity;
     let value = 0;
+    let best: Tile[] = rest;
     for (const t of rest) {
       if (!waived && barred(t)) continue;
       const r2 = removeTiles(rest, [t]);
@@ -882,9 +932,10 @@ export function botClaimFor(s: GameState, seat: number, own: BotProfile, rng: Rn
       if (s2 < sh || (s2 === sh && v2 > value)) {
         sh = s2;
         value = v2;
+        best = r2;
       }
     }
-    return { sh, value };
+    return { sh, value, short: sh === Infinity ? 0 : shortOfLeastWin(s, seat, best, p2, sh) };
   };
 
   let best: { claim: Claim; score: number } | null = null;
@@ -900,6 +951,8 @@ export function botClaimFor(s: GameState, seat: number, own: BotProfile, rng: Rn
     if (o.kind === "kong") score += 0.6; // 槓 scores and draws a replacement
     if (isValueHonor(tile, s, seat) && o.kind !== "chow") score += 0.5;
     if (gain < 0) score -= 1;
+    // A call that leaves the hand short of the table's least win (HK's 起糊).
+    score -= 1.5 * res.short;
     if (!best || score > best.score) best = { claim: o, score };
   }
   if (!best) return null;

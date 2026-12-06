@@ -10,7 +10,8 @@ import { TileGlyphSpan } from "./TileGlyphs";
 import { RecordSheet } from "./PlayRecord";
 import { loadRecord } from "./lib/playRecord";
 import { isMuted, setMuted, wakeAudio } from "./lib/sound";
-import { endKept, keptGames, resumeKept, type SavedSummary } from "./lib/playSaved";
+import { endKept, keptGames, resumeKept, styleTagline, type SavedSummary } from "./lib/playSaved";
+import { STYLE_LABEL } from "@mjwaits/shared/engine/styles/index";
 
 // 發 中 白, fanned.
 const HERO: Tile[] = [
@@ -62,7 +63,7 @@ export function PlayHome({
             <span className="ph-title-zh">麻雀</span>
             <span className="ph-title-en">MJWaits</span>
           </h1>
-          <p className="ph-tagline">港式台灣牌 · 十六張</p>
+          <p className="ph-tagline">{styleTagline(saved?.style)}</p>
         </div>
 
         <nav className="ph-menu" aria-label="Play">
@@ -72,6 +73,7 @@ export function PlayHome({
               <span className="ph-item-text">
                 <strong>Continue</strong>
                 <small>
+                  {saved.style ? `${STYLE_LABEL[saved.style].zh} · ` : ""}
                   {saved.round} · You {signed(saved.you)}
                 </small>
               </span>
@@ -99,6 +101,7 @@ export function PlayHome({
                     }}
                   >
                     <strong>
+                      {k.style ? `${STYLE_LABEL[k.style].zh} · ` : ""}
                       {k.round} · You {signed(k.you)}
                     </strong>
                     <small>Kept {keptWhen(k.at)}</small>

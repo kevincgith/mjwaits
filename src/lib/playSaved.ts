@@ -1,13 +1,25 @@
 // The game Play left on this phone, as the Play tab's page and start
 // screen show it (Continue) - read here, without loading Play itself.
 import type { GameState } from "@mjwaits/shared/engine/game";
+import { DEFAULT_STYLE, STYLE_LABEL, STYLE_SHAPE, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 
 export const PLAY_SAVE_KEY = "mjwaits.play";
 
 export interface SavedSummary {
   round: string;
   you: number; // your total
+  style?: MjStyle; // a style other than HKTW
 }
+
+// What Play deals, as its pages put it: "港式台灣牌 · 十六張", "港式 · 十三張".
+const COUNT_ZH: Record<number, string> = { 13: "十三張", 16: "十六張" };
+export function styleTagline(style: MjStyle = DEFAULT_STYLE): string {
+  const tiles = STYLE_SHAPE[style].melds * 3 + 1;
+  return `${style === DEFAULT_STYLE ? "港式台灣牌" : STYLE_LABEL[style].zh} · ${COUNT_ZH[tiles] ?? `${tiles}張`}`;
+}
+
+// A game's style, when it isn't HKTW.
+const styleOfGame = (g: GameState) => (g.style && g.style !== DEFAULT_STYLE ? { style: g.style } : {});
 
 const WIND_CHARS = ["", "東", "南", "西", "北"];
 
@@ -20,7 +32,7 @@ export function savedSummary(): SavedSummary | null {
     if (!raw) return null;
     const saved = JSON.parse(raw) as { game?: GameState; totals?: number[] };
     if (!saved?.game?.players || saved.game.players.length !== 4 || !Array.isArray(saved.totals)) return null;
-    return { round: roundOf(saved.game), you: saved.totals[0] };
+    return { round: roundOf(saved.game), you: saved.totals[0], ...styleOfGame(saved.game) };
   } catch {
     return null;
   }
@@ -99,7 +111,7 @@ export function keepCurrent(): boolean {
 }
 
 export function keptGames(): KeptSummary[] {
-  return readKept().map((e) => ({ id: e.id, at: e.at, round: roundOf(e.saved.game), you: e.saved.totals[0] }));
+  return readKept().map((e) => ({ id: e.id, at: e.at, round: roundOf(e.saved.game), you: e.saved.totals[0], ...styleOfGame(e.saved.game) }));
 }
 
 // Pick a kept game up: it goes on the table, and the one there (if any) is kept in its place.
