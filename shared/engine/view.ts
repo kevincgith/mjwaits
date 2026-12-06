@@ -11,6 +11,7 @@
 import { sortTiles, type Tile } from "./mahjong";
 import { DEAD_WALL_SIZE, liveTilesLeft, type Chain, type GameMeld, type GameState, type HandResult, type Player, type TableBonus } from "./game";
 import { patternDisplayName, type ScoreResult } from "./scoring";
+import type { StyleScore } from "./styles/index";
 
 // A meld as another seat sees it: a concealed kong is four face-down tiles.
 export type MeldView = GameMeld | { kind: "kong"; concealed: true; hidden: true; from: null };
@@ -41,11 +42,27 @@ export interface ScoreView {
   // `patterns` holds both readings, the second from this index on - so each
   // is shown as its own list, not one list with everything in it twice.
   second?: number;
+  // A style's ceiling reached (HK's 爆棚).
+  limit?: true;
 }
-export type ResultView = Omit<HandResult, "score" | "alsoWon"> & {
+export type ResultView = Omit<HandResult, "score" | "styleScore" | "alsoWon"> & {
   score: ScoreView | null;
   alsoWon?: { winner: number; score: ScoreView | null; scoreError: string | null }[];
 };
+
+// A score a style's engine made (HK…): its lines by their Chinese names; a
+// limit pattern shows the hand's total.
+export function styleScoreView(score: StyleScore): ScoreView {
+  return {
+    total: score.total,
+    patterns: score.lines.map((l) => ({ id: l.id, name: l.count > 1 ? `${l.zh} ×${l.count}` : l.zh, tai: l.value === "limit" ? score.total : l.value })),
+    ...(score.limit ? { limit: true as const } : {}),
+  };
+}
+
+// One winner's score as it travels, whichever scorer made it.
+export const winScoreView = (w: { score: ScoreResult | null; styleScore?: StyleScore | null }): ScoreView | null =>
+  w.score ? scoreView(w.score) : w.styleScore ? styleScoreView(w.styleScore) : null;
 
 export function scoreView(score: ScoreResult): ScoreView {
   const named = (matched: ScoreResult["matched"], hand: ScoreResult["hand"]) =>
@@ -128,6 +145,10 @@ export interface TableView {
   chase?: GameState["chase"];
   // How the game's been going for each seat (see Feel) - by table seat.
   feel?: GameState["feel"];
+  // The style played (absent: HKTW) and its rules - for each phone's own
+  // hand checks (13 tiles, 起糊…).
+  style?: GameState["style"];
+  styleRules?: GameState["styleRules"];
 }
 
 const copyTiles = (tiles: Tile[]) => tiles.map((t) => ({ suit: t.suit, rank: t.rank }));
@@ -188,13 +209,13 @@ export function viewFor(s: GameState, you: number, shown: (seat: number) => bool
       ...(ph.takenBy ? { takenBy: ph.takenBy.map((row) => [...row]) } : {}),
     };
   } else {
-    const { score, alsoWon, ...rest } = s.phase.result;
+    const { score, styleScore, alsoWon, ...rest } = s.phase.result;
     phase = {
       kind: "over",
       result: {
         ...structuredClone(rest),
-        score: score ? scoreView(score) : null,
-        ...(alsoWon ? { alsoWon: alsoWon.map((w) => ({ winner: w.winner, score: w.score ? scoreView(w.score) : null, scoreError: w.scoreError })) } : {}),
+        score: winScoreView({ score, styleScore }),
+        ...(alsoWon ? { alsoWon: alsoWon.map((w) => ({ winner: w.winner, score: winScoreView(w), scoreError: w.scoreError })) } : {}),
       },
     };
   }
@@ -220,5 +241,7 @@ export function viewFor(s: GameState, you: number, shown: (seat: number) => bool
     tableBonuses: structuredClone(s.tableBonuses ?? []),
     ...(s.chase ? { chase: structuredClone(s.chase) } : {}),
     ...(s.feel ? { feel: structuredClone(s.feel) } : {}),
+    ...(s.style ? { style: s.style } : {}),
+    ...(s.styleRules !== undefined ? { styleRules: structuredClone(s.styleRules) } : {}),
   };
 }

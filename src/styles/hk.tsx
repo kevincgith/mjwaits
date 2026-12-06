@@ -185,5 +185,7 @@ export const HK_UI: StyleUi<HkRules, HkSituation> = {
   Situation: HkSituationChips,
   situationLabels,
   RulesSheet: HkRulesSheet,
+  rulesSummary: (r: HkRules) =>
+    [`${r.minFan}番起糊`, `${r.limitFan}番爆棚`, r.payScale === "half" ? "半辣" : "全辣", r.discardPays === "half" ? "半銃" : "全銃", r.multiWin === "first" ? "截糊" : "一炮多響"].join(" · "),
   pointsNote: (score: StyleScore, rules: HkRules) => (score.isWin ? `${hkPoints(score.total, rules.payScale)} points (${rules.payScale === "half" ? "半辣" : "全辣"})` : null),
 };

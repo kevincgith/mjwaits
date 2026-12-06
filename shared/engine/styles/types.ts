@@ -50,6 +50,30 @@ export interface StyleWin {
   value: number;
   /** The seat that threw the winning tile; null for a self-draw. */
   discarder: number | null;
+  /** 包自摸: on a self-draw, the one seat that pays everyone's share. */
+  bao?: number | null;
+}
+
+/**
+ * How a win came about at Play's table, in table terms every style can read
+ * (see StyleEngine.playSituation).
+ */
+export interface PlayWinFacts {
+  selfDraw: boolean;
+  /** Kongs replaced on the way to the winning draw this turn. */
+  kongDraw: number;
+  /** Bonus tiles replaced on the way to it. */
+  flowerDraw: number;
+  /** Won on the live wall's last tile (or its last discard). */
+  lastTile: boolean;
+  /** Won on a tile robbed from an added kong. */
+  robKong: boolean;
+  /**
+   * heaven: the dealer's opening hand. earth: off the dealer's first
+   * discard. man: any other win by a non-dealer before their first discard,
+   * with no meld.
+   */
+  heavenly: "none" | "heaven" | "earth" | "man";
 }
 
 /** Which table features Play turns on for a style. */
@@ -64,6 +88,12 @@ export interface PlayFeatures {
   passedWinBar: boolean;
   /** Tiles left unplayed at the wall's end. */
   deadWall: number;
+  /** The house bonuses paid at the table: 圍骰 / 蛇骰, 花 / 八仙 / 7搶1, 暗槓, 追. */
+  tableBonuses: boolean;
+  /** 神之手 (fun mode's lucky deal). */
+  luck: boolean;
+  /** 一炮多響 set by the style's rules; undefined: the table's own setting. */
+  multiWin?: boolean;
 }
 
 /**
@@ -92,6 +122,13 @@ export interface StyleEngine<R = unknown, X extends object = object> {
 
   /** Score a complete hand; null when it isn't one. */
   score(hand: ParsedScoringHand, situation: BaseSituation & X, rules: R): StyleScore | null;
+
+  /**
+   * Play's table facts as this style's extra situation. Every style that
+   * scores through `score` at Play's table has one; HKTW (builtIn) builds
+   * its own fuller context in game.ts.
+   */
+  playSituation?(facts: PlayWinFacts): X;
 
   /**
    * Each seat's change for one win (sums to 0). Absent for a style whose

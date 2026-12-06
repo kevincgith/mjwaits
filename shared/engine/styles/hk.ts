@@ -41,7 +41,26 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
     };
   },
 
-  payments: (win, rules, seats) => hkPayments({ winner: win.winner, fan: win.value, discarder: win.discarder }, rules, seats),
+  // 槓上開花 on any kong's replacement; 天糊 the dealer's opening hand; 地糊
+  // off the dealer's first discard or on a non-dealer's first draw (a
+  // 人糊 off a later discard is no special hand here).
+  playSituation: (f) => ({
+    kongDraw: f.selfDraw && f.kongDraw > 0,
+    lastTile: f.lastTile,
+    robKong: f.robKong,
+    heavenly: f.heavenly === "heaven" ? "heaven" : f.heavenly === "earth" || (f.heavenly === "man" && f.selfDraw) ? "earth" : "none",
+  }),
 
-  play: () => ({ bonusTiles: true, riichi: false, swap: false, passedWinBar: false, deadWall: 0 }),
+  payments: (win, rules, seats) => hkPayments({ winner: win.winner, fan: win.value, discarder: win.discarder, bao: win.bao ?? null }, rules, seats),
+
+  play: (rules) => ({
+    bonusTiles: true,
+    riichi: false,
+    swap: false,
+    passedWinBar: false,
+    deadWall: 0,
+    tableBonuses: false,
+    luck: false,
+    multiWin: rules.multiWin === "all",
+  }),
 };

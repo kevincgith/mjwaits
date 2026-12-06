@@ -31,6 +31,8 @@ export interface StyleUi<R = unknown, S = unknown> {
   situationLabels?: (s: S) => string[];
   /** The 設定 sheet for the style's table rules. */
   RulesSheet?: ComponentType<StyleRulesSheetProps<R>>;
+  /** The rules in a line ("3番起糊 · 10番爆棚 · 半辣 …"), for a picker's row. */
+  rulesSummary?: (rules: R) => string;
   /** A line under the result: what the score is worth. */
   pointsNote?: (score: StyleScore, rules: R) => string | null;
 }

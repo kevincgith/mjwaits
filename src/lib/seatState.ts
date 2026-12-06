@@ -104,6 +104,8 @@ export function seatState(view: TableView): SeatState {
     ...(view.chase ? { chase: { ...view.chase, seat: toLocal(view.chase.seat) } } : {}),
     ...(view.feel ? { feel: { form: turn(view.feel.form), sore: turn(view.feel.sore.map(turn)) } } : {}),
     multiWin: view.multiWin,
+    ...(view.style ? { style: view.style } : {}),
+    ...(view.styleRules !== undefined ? { styleRules: view.styleRules } : {}),
   };
   return { game, result, toLocal, toTable };
 }

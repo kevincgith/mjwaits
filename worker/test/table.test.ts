@@ -1695,3 +1695,30 @@ describe("包自摸 at an online table", () => {
     }
   });
 });
+
+describe("a table in another style (港式 HK)", () => {
+  it("keeps the style's rules as its engine reads them, deals 13 each, and plays a whole hand HK's way", { timeout: 120_000 }, async () => {
+    const swapRules = { winds: [1, 2, 3, 4], rounds: [1, 1, 1, 1, 1, 1], tiles: [3, 3, 3, 3, 3, 3] };
+    const { code, host } = await withBots(0, { style: "hk", styleRules: { minFan: 4, limitFan: 10, junk: 1 } as never, swapRules, jackpot: 10 });
+    const set = host.latest!;
+    expect(host.errors).toEqual([]);
+    expect(set.settings.style).toBe("hk");
+    expect(set.settings.styleRules).toMatchObject({ minFan: 4, limitFan: 10, payScale: "half", discardPays: "half" });
+    expect(set.settings.styleRules).not.toHaveProperty("junk");
+    await runInDurableObject(stubFor(code), (t: Table) => {
+      (t as unknown as { pause: number }).pause = 20;
+    });
+    host.send({ t: "start" });
+    const dealt = await host.table((s) => s.phase === "playing" && !!s.view && s.view.phase.kind === "turn");
+    // No 換牌 for HK: the dealer (you) holds 13 and the first draw.
+    expect(dealt.view!.players.map((p) => p.handCount)).toEqual([14, 13, 13, 13]);
+    host.send({ t: "autoplay", on: true });
+    const over = await host.table((s) => s.view?.phase.kind === "over", 60_000);
+    const result = over.view!.phase.kind === "over" ? over.view!.phase.result : null;
+    expect(result!.deltas.reduce((a, b) => a + b, 0)).toBe(0);
+    if (result!.winner !== null) expect(result!.score!.total).toBeGreaterThanOrEqual(4);
+    // No 獎池 at an HK table (a draw puts nothing in).
+    expect(over.pot).toBe(0);
+    expect(over.totals).toEqual(result!.deltas);
+  });
+});

@@ -14,7 +14,7 @@
 import {
   claimOptions,
   forbiddenDiscards,
-  canWin,
+  canSelfDraw,
   kongOptions,
   lahAddOn,
   liveTilesLeft,
@@ -734,7 +734,7 @@ const KONG_WORTH = 3;
 // simply scores best.
 export function rateDiscardsFor(s: GameState, seat: number, profile: BotProfile): DiscardChoice[] {
   const p = s.players[seat];
-  const melds = meldsNeeded(p);
+  const melds = meldsNeeded(p, s);
   const view = rememberedView(s, seat, profile.memory);
   const unseen = unseenCounts(view, seat);
   let unseenTotal = 0;
@@ -789,7 +789,7 @@ export function botTurnFor(s: GameState, own: BotProfile, rng: Rng = Math.random
   const seat = s.phase.seat;
   const profile = inMood(own, s, seat);
   const p = s.players[seat];
-  if (canWin(p)) return { move: { kind: "selfDraw" }, difficulty: 0.2 };
+  if (canSelfDraw(s, seat)) return { move: { kind: "selfDraw" }, difficulty: 0.2 };
   const forced = riichiForcedDiscard(s);
   if (forced) return { move: { kind: "discard", tile: forced }, difficulty: 0 };
   const options = rateDiscardsFor(s, seat, profile);
@@ -800,14 +800,14 @@ export function botTurnFor(s: GameState, own: BotProfile, rng: Rng = Math.random
         // Not when the tile does more kept (it gets the hand a step closer),
         // nor when it's too likely to be robbed (搶槓) for what a kong brings.
         const kept = options.find((o) => sameTile(o.tile, k.tile));
-        const without = shanten(removeTiles(p.hand, [k.tile]), meldsNeeded(p));
+        const without = shanten(removeTiles(p.hand, [k.tile]), meldsNeeded(p, s));
         if (best.shanten < without) continue;
         if (kept && DEAL_IN_PER_DANGER * kept.danger * dealInCost(without, profile) > KONG_WORTH) continue;
         return { move: k, difficulty: 0.3 };
       }
       // A concealed one only if it doesn't set the hand back.
       const rest = removeTiles(p.hand, [k.tile, k.tile, k.tile, k.tile]);
-      if (shanten(rest, meldsNeeded(p) - 1) <= best.shanten) return { move: k, difficulty: 0.6 };
+      if (shanten(rest, meldsNeeded(p, s) - 1) <= best.shanten) return { move: k, difficulty: 0.6 };
     }
   }
   const choice = pick(options, profile, rng);
@@ -856,7 +856,7 @@ export function botClaimFor(s: GameState, seat: number, own: BotProfile, rng: Rn
     if (profile.minTai > 0 && !p.riichi && !bearsGrudge(s, seat, from, profile) && liveTilesLeft(s) > 36 && winTai(s, seat) + lahAddOn(s.lahs, seat, from).amount < profile.minTai) return null;
     return { kind: "win" };
   }
-  const melds = meldsNeeded(p);
+  const melds = meldsNeeded(p, s);
   const now = shanten(p.hand, melds, specialRoutes(s, seat, profile, unseenCounts(rememberedView(s, seat, profile.memory), seat)));
   if (folding(s, seat, now, profile)) return null;
   const valueNow = handValue(s, seat, p.hand, p);
@@ -945,7 +945,7 @@ export function botThoughts(s: GameState, seat: number, own: BotProfile | null):
   const r = s.phase.result;
   if (r.winner === seat || r.alsoWon?.some((w) => w.winner === seat)) return [];
   const p = s.players[seat];
-  const melds = meldsNeeded(p);
+  const melds = meldsNeeded(p, s);
   // (Face up, and a hand between turns.)
   if (p.hand.length !== melds * 3 + 1 || p.hand.some((t) => t.rank === 0)) return [];
   const profile = own && inMood(own, s, seat);
@@ -954,7 +954,7 @@ export function botThoughts(s: GameState, seat: number, own: BotProfile | null):
   if (p.overWater || p.riichi?.passed) out.push({ kind: "passed" });
   if (sh <= 0) {
     const unseen = unseenCounts(s, seat);
-    const waits = ALL_KINDS.filter((k) => isWinningHand(p, k));
+    const waits = ALL_KINDS.filter((k) => isWinningHand(p, k, s));
     out.push({ kind: "ready", waits, left: waits.reduce((n, k) => n + Math.max(0, unseen.get(tileKey(k)) ?? 0), 0) });
   } else {
     let against = -1;

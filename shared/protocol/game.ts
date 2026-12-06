@@ -111,9 +111,9 @@ export const EventSchema = tagged({
 // A game's style, and its table rules (each style's own shape): read
 // through the style's engine, which keeps only what it knows - so what a
 // phone sends can only ever be rules the engine would have made itself.
-const styleSchema = oneOf<MjStyle>(...STYLES);
+export const styleSchema = oneOf<MjStyle>(...STYLES);
 const MAX_STYLE_RULES = 4000;
-const styleRulesSchema: Schema<unknown> = {
+export const styleRulesSchema: Schema<unknown> = {
   check: (v, path) => {
     if (v === null || typeof v !== "object" || Array.isArray(v)) return { ok: false, error: `${path}: expected an object` };
     let size: number;

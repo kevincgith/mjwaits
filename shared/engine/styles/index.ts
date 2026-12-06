@@ -20,4 +20,4 @@ export const engineFor = (style: MjStyle): AnyStyleEngine => STYLE_ENGINES[style
 
 export type { AnyStyleEngine, StyleEngine };
 export * from "./style";
-export type { BaseSituation, PlayFeatures, StyleScore, StyleScoreLine, StyleWin } from "./types";
+export type { BaseSituation, PlayFeatures, PlayWinFacts, StyleScore, StyleScoreLine, StyleWin } from "./types";

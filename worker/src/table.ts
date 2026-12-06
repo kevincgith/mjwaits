@@ -35,7 +35,8 @@ import {
   claimOptions,
   dealHand,
   forbiddenDiscards,
-  canWin,
+  canSelfDraw,
+  playFeatures,
   kongOptions,
   liveTilesLeft,
   nextHand,
@@ -64,6 +65,7 @@ import type { Tile } from "@mjwaits/shared/engine/mahjong";
 import { mayPeek, viewFor } from "@mjwaits/shared/engine/view";
 import type { ScoreEvent, ScoreGame } from "@mjwaits/shared/engine/ledger";
 import { newPlayLedger, playEvents } from "@mjwaits/shared/engine/playLedger";
+import { DEFAULT_STYLE, engineFor } from "@mjwaits/shared/engine/styles/index";
 import { CHAT_GAP_MS, CHAT_HISTORY, cleanChat, PROTOCOL_VERSION, VOICE_MAX_MS, VOICE_QUIET_MS } from "@mjwaits/shared/protocol/limits";
 import {
   BOT_SPEEDS,
@@ -299,7 +301,7 @@ export class Table extends Hub<TableMessage> {
       console.error("Tiles not all accounted for", JSON.stringify({ table: this.meta<string>("code"), step: this.rt.step, from: before?.phase.kind, to: after.phase.kind, census }));
     const head = this.meta<ScoreGame>("recordHead");
     if (!head) return;
-    this.addToRecord(playEvents(before, after, head.seats, Date.now(), { perDraw: this.rt.settings.jackpot ?? 0, pot: this.rt.pot ?? 0 }));
+    this.addToRecord(playEvents(before, after, head.seats, Date.now(), { perDraw: playFeatures(after).tableBonuses ? (this.rt.settings.jackpot ?? 0) : 0, pot: this.rt.pot ?? 0 }));
   }
 
   // The record's new rows wait with the table (see save), so neither is
@@ -575,14 +577,18 @@ export class Table extends Hub<TableMessage> {
       case "setup":
         lobby();
         hostOnly();
-        rt.settings = msg.settings;
+        // A style's rules read through its engine (anything else dropped).
+        rt.settings =
+          msg.settings.style && msg.settings.style !== DEFAULT_STYLE
+            ? { ...msg.settings, styleRules: engineFor(msg.settings.style).rulesOf(msg.settings.styleRules) as typeof msg.settings.styleRules }
+            : (({ style: _s, styleRules: _r, ...rest }) => rest)(msg.settings);
         break;
       case "start": {
         lobby();
         hostOnly();
         if (rt.seats.some((s) => s === null)) throw new Refusal("seatsNotFull", "every seat needs a player or a bot");
         rt.game = dealHand(
-          { dealer: rt.settings.firstDealer, roundWind: 1, dealerStreak: 0, multiWin: rt.settings.multiWin, ...(rt.settings.fanXue === false ? { noFanXue: true } : {}), ...(rt.settings.baoZimo === false ? { noBaoZimo: true } : {}), ...(rt.settings.secondChance === false ? { noSecondChance: true } : {}), ...(rt.settings.swapRules ? { swapRules: rt.settings.swapRules as SwapRules } : {}) },
+          { dealer: rt.settings.firstDealer, roundWind: 1, dealerStreak: 0, multiWin: rt.settings.multiWin, ...(rt.settings.fanXue === false ? { noFanXue: true } : {}), ...(rt.settings.baoZimo === false ? { noBaoZimo: true } : {}), ...(rt.settings.secondChance === false ? { noSecondChance: true } : {}), ...(rt.settings.swapRules ? { swapRules: rt.settings.swapRules as SwapRules } : {}), ...(rt.settings.style ? { style: rt.settings.style, styleRules: rt.settings.styleRules } : {}) },
           undefined,
           random
         );
@@ -591,7 +597,7 @@ export class Table extends Hub<TableMessage> {
         rt.phase = "playing";
         delete rt.pausedAt; // (a pause from the last game's no part of this one)
         // The record starts with the first deal (its dice and flowers).
-        this.setMeta("recordHead", newPlayLedger(rt.seats.map((x) => this.seatName(x!)), rt.settings.firstDealer, Date.now(), `table-${this.meta("code")}`));
+        this.setMeta("recordHead", newPlayLedger(rt.seats.map((x) => this.seatName(x!)), rt.settings.firstDealer, Date.now(), `table-${this.meta("code")}`, rt.game));
         this.record(null, rt.game);
         rt.hand = 1;
         rt.step = 1;
@@ -1101,7 +1107,7 @@ export class Table extends Hub<TableMessage> {
       if (rt.settled < rt.hand) {
         for (let i = 0; i < SEATS; i++) rt.totals[i] += r.deltas[i];
         // 獎池: a draw puts everyone's share in; a 自摸 takes the lot.
-        const share = rt.settings.jackpot ?? 0;
+        const share = playFeatures(g).tableBonuses ? (rt.settings.jackpot ?? 0) : 0;
         if (r.winner === null && share > 0) {
           for (let i = 0; i < SEATS; i++) rt.totals[i] -= share;
           rt.pot = (rt.pot ?? 0) + share * SEATS;
@@ -1225,8 +1231,7 @@ export class Table extends Hub<TableMessage> {
     const g = this.rt.game!;
     if (row.kind === "bot" && !timedOut) return botTurnMoveFor(g, profileById(row.bot), random);
     if (this.rt.chosen?.includes(seat) && !timedOut) return botTurnMoveFor(g, profileById(AUTOPLAY_BOT), random);
-    const p = g.players[seat];
-    if (!timedOut && canWin(p)) return { kind: "selfDraw" };
+    if (!timedOut && canSelfDraw(g, seat)) return { kind: "selfDraw" };
     const forced = riichiForcedDiscard(g);
     if (forced) return { kind: "discard", tile: forced };
     const drawn = g.phase.kind === "turn" ? g.phase.drawn : null;
@@ -1492,7 +1497,7 @@ export class Table extends Hub<TableMessage> {
       const p = g.players[seat];
       options =
         g.phase.kind === "turn"
-          ? { turn: { selfDraw: canWin(p), kongs: p.riichi || liveTilesLeft(g) === 0 ? [] : kongOptions(p, g.phase), riichi: riichiDiscards(g, seat), forbidden: forbiddenDiscards(g), ...(this.canRetract(seat) ? { retract: true } : {}) }, claims: [] }
+          ? { turn: { selfDraw: canSelfDraw(g, seat), kongs: p.riichi || liveTilesLeft(g) === 0 ? [] : kongOptions(p, g.phase), riichi: riichiDiscards(g, seat), forbidden: forbiddenDiscards(g), ...(this.canRetract(seat) ? { retract: true } : {}) }, claims: [] }
           : rt.kongBeat?.seat === seat
             ? { turn: null, claims: [], ...(this.canRetract(seat) ? { retract: true } : {}) }
             : { turn: null, claims: g.phase.kind === "claims" ? claimOptions(g, seat).filter((c) => !rt.secondChance || this.chanceClaim(c)) : [] };

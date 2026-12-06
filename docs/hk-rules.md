@@ -133,15 +133,19 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 - Scores tab: style badge on the board and history; stats split by style.
 
 ### Play (`shared/engine/game.ts`, `bots.ts`, `src/play3d`)
-- Deal 13 (dealer 14). Win check, waits and claims use the HK shape and scorer.
-- Turn off HKTW-only flow for HK: 叮, 換牌, 過水 (unless chosen on), the luck/destiny deals until
-  they're checked against 13 tiles.
-- A win under 起糊 isn't offered. **Bots must respect 起糊**: they need to aim for 番, not just a
-  complete hand.
+- Deal 13 (dealer 14). Win check, waits and claims use the HK shape and scorer. ✓
+- HKTW-only flow off for HK, through the engine's `play()` features: 叮, 換牌, 過水, 神之手, and
+  the house's table bonuses (圍骰 / 蛇骰, 花 / 八仙 / 7搶1, 暗槓, 追) and 獎池. 一炮多響 comes from
+  the HK rules (截糊 by default), not Play's own setting. 嗌錯 stays. ✓
+- A win under 起糊 isn't offered (claims, 自摸, the bots, the Worker). ✓ The bots win at 3番起糊
+  in simulation; they don't yet steer toward 番 on purpose - worth tuning at 4番起糊 and up.
+- Money: each win paid by `hkPayments` (半辣 / 全辣, 半銃 / 全銃, 包自摸); no 拉 / 踢, 莊, 反雪. Play's
+  own record (戰況) is an HK-style ledger, so it pays the same. ✓
 - The ONNX discard model was trained on 16-tile hands: HK bots use the rule-based bots until a
   13-tile model is trained.
-- 3D table: 13-tile rows and walls. Speech: 番 calls, HK phrasing.
-- Online: style in the lobby and protocol, the Worker runs the HK engine, tested online too.
+- 3D table: lays out 13 tiles fine. Speech still uses the HKTW phrasing.
+- Online: `style` / `styleRules` in the table settings (the Worker reads the rules through the
+  engine), the lobby's 玩法 row, the view carries the style so each phone checks its own hand. ✓
 
 ### UI
 - App-wide style chip in the header for the tools (Scoring, Waits, Drills); a fixed style per
@@ -151,11 +155,11 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 ## 6. Build order (all on `hk-style`)
 
 1. Style type + 13-tile shape engine + tests. HKTW tests unchanged. ✓
-2. HK scorer (`hkScoring.ts`) and payouts (`hkMoney.ts`) ✓; Scoring tab in 番 ← **next**
-3. HK ledger payouts + Ledger tab.
-4. Offline Play (deal, claims, 起糊, bots).
-5. Online (protocol, Worker, lobby).
-6. Full tap-through, offline and online, then Kevin decides on merging.
+2. HK scorer (`hkScoring.ts`) and payouts (`hkMoney.ts`) ✓; Scoring tab in 番 ✓
+3. HK ledger payouts + Ledger tab. ✓
+4. Offline Play (deal, claims, 起糊, bots). ✓
+5. Online (protocol, Worker, lobby). ✓
+6. Full tap-through, offline and online, then Kevin decides on merging. ← **next**
 
 ## 7. Decided, and still open
 

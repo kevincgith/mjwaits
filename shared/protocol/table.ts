@@ -17,6 +17,7 @@ import type { Tile } from "../engine/mahjong";
 import type { TableView } from "../engine/view";
 import { CHAT_RAW_MAX, MAX_MESSAGE_BYTES, NICKNAME_RAW_MAX, SEATS, TOKEN_PATTERN, VOICE_FRAME_MAX_CHARS } from "./limits";
 import { array, bool, int, literal, nullable, object, oneOf, optional, str, tagged, type Infer, type Result } from "./schema";
+import { styleRulesSchema, styleSchema } from "./game";
 
 // The personalities a host can seat (the Play tab's roster, bots.ts).
 export const TABLE_BOTS = ["grandmaster", "veteran", "speedster", "hunter", "wall", "gambler", "casual"] as const;
@@ -94,6 +95,12 @@ export const TableSettingsSchema = object({
   // ignored, from tables set up before.)
   observers: optional(bool),
   peeking: optional(bool), // after declaring 叮, a look at the others' tiles (absent: on)
+  // The style played (absent: HKTW) and its rules as the host's 設定 has
+  // them - the server reads them through the style's engine. The HKTW-only
+  // settings above (換牌, 反雪, 獎池, 一炮多響 where the style's rules set it)
+  // give way to the style's.
+  style: optional(styleSchema),
+  styleRules: optional(styleRulesSchema),
 });
 export type TableSettings = Infer<typeof TableSettingsSchema>;
 

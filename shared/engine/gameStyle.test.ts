@@ -1,0 +1,155 @@
+// Play's table in a style other than HKTW (HK, 港式): the deal, what the
+// style turns off, 起糊 on every win, and the style's own scoring and money.
+
+import { describe, expect, it } from "vitest";
+import {
+  applyTurnMove,
+  botClaim,
+  botTurnMove,
+  canSelfDraw,
+  claimOptions,
+  meldsNeeded,
+  newGame,
+  nextHand,
+  playFeatures,
+  resolveClaims,
+  riichiDiscards,
+  styleScoreWin,
+  waitValues,
+  type Claim,
+  type GameState,
+} from "./game";
+import { parseHand, type Tile } from "./mahjong";
+import { botClaimFor, botTurnFor, profileById } from "./bots";
+import { DEFAULT_HK_RULES } from "./styles/hkScoring";
+
+const hk = (styleRules?: unknown) => newGame({ style: "hk", ...(styleRules !== undefined ? { styleRules } : {}), swapRules: { on: true } as never, multiWin: true, fun: 3 as never });
+
+// A seeded random, so a run of bot hands is the same every time.
+function seeded(seed: number) {
+  let x = seed >>> 0 || 1;
+  return () => {
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    return (x >>> 0) / 2 ** 32;
+  };
+}
+
+// `seat` holds `hand`, with no melds or flowers, on a discard of `tile` from `from`.
+function onDiscard(base: GameState, seat: number, hand: string, from: number, tile: Tile): GameState {
+  const s: GameState = { ...base, players: base.players.map((p) => ({ ...p, melds: [], flowers: [] })) };
+  s.players[seat] = { ...s.players[seat], hand: parseHand(hand) };
+  s.players[from] = { ...s.players[from], discards: [...s.players[from].discards, tile] };
+  s.phase = { kind: "claims", from, tile };
+  s.firstGoAround = false;
+  s.discardsMade = 8;
+  return s;
+}
+
+describe("HK at Play's table", () => {
+  it("deals 13 each, the dealer's first draw making 14", () => {
+    const s = hk();
+    expect(s.style).toBe("hk");
+    expect(s.phase.kind).toBe("turn");
+    s.players.forEach((p, seat) => expect(p.hand.length).toBe(seat === s.dealer ? 14 : 13));
+    expect(meldsNeeded(s.players[1], s)).toBe(4);
+    // (And HKTW, beside it, still 16.)
+    expect(newGame().players[1].hand.length).toBe(16);
+  });
+
+  it("turns off what HK doesn't play: 換牌, 叮, 神之手, the house bonuses; 截糊 by its rules", () => {
+    const s = hk();
+    expect(s.swapRules).toBeUndefined();
+    expect(s.fun).toBeUndefined();
+    expect(s.diceBonus).toBeUndefined();
+    expect(s.tableBonuses ?? []).toEqual([]);
+    expect(s.multiWin).toBeUndefined();
+    expect(riichiDiscards(s, s.dealer)).toEqual([]);
+    expect(playFeatures(s)).toMatchObject({ riichi: false, swap: false, passedWinBar: false, tableBonuses: false, luck: false, multiWin: false });
+    // 一炮多響 when its rules say so.
+    expect(hk({ ...DEFAULT_HK_RULES, multiWin: "all" }).multiWin).toBe(true);
+  });
+
+  it("offers a win off a discard only at 起糊 or more", () => {
+    const base = hk();
+    // 平糊 + 門前清 + 無花 = 3番: a win at 3番起糊.
+    const three = onDiscard(base, 1, "123456m789t234b5b", 3, { suit: "b", rank: 5 });
+    expect(claimOptions(three, 1).map((c) => c.kind)).toContain("win");
+    // At 4番起糊 the same hand isn't enough.
+    const four = { ...three, styleRules: { ...DEFAULT_HK_RULES, minFan: 4 } };
+    expect(claimOptions(four, 1).map((c) => c.kind)).not.toContain("win");
+  });
+
+  it("scores and pays a win off a discard by HK's rules (半銃)", () => {
+    const s = onDiscard(hk(), 1, "123456m789t234b5b", 3, { suit: "b", rank: 5 });
+    const decisions: (Claim | null)[] = [null, { kind: "win" }, null, null];
+    const after = resolveClaims(s, decisions);
+    expect(after.phase.kind).toBe("over");
+    if (after.phase.kind !== "over") return;
+    const r = after.phase.result;
+    expect(r.score).toBeNull();
+    expect(r.styleScore?.total).toBe(3);
+    expect(r.pairs).toEqual([]);
+    // 3番 = 4 points: 半銃, the discarder 8, the other two 4 each.
+    expect(r.deltas).toEqual([-4, 16, -4, -8]);
+    expect(after.lahs ?? []).toEqual([]);
+  });
+
+  it("values waits in 番", () => {
+    const s = hk();
+    const base: GameState = { ...s, players: s.players.map((p) => ({ ...p, melds: [], flowers: [] })) };
+    base.players[1] = { ...base.players[1], hand: parseHand("123456m789t234b5b") };
+    const waits = waitValues(base, 1);
+    expect(waits.map((w) => `${w.tile.rank}${w.tile.suit}`)).toEqual(["2b", "5b"]);
+    expect(waits.map((w) => w.fan)).toEqual([3, 3]);
+  });
+
+  it("plays whole hands with the bots: every win at 起糊 or more, the money summing to 0", () => {
+    for (const bots of ["simple", "profiles"] as const) {
+      let s = newGame({ style: "hk" });
+      const random = seeded(bots === "simple" ? 7 : 11);
+      let wins = 0;
+      for (let hand = 0; hand < 16; hand++) {
+        for (let step = 0; step < 600 && s.phase.kind !== "over"; step++) {
+          if (s.phase.kind === "turn") {
+            const move = bots === "simple" ? botTurnMove(s) : botTurnFor(s, profileById("veteran")!, random).move;
+            if (move.kind === "selfDraw") expect(canSelfDraw(s, s.phase.seat)).toBe(true);
+            s = applyTurnMove(s, move);
+          } else if (s.phase.kind === "claims") {
+            const st = s;
+            const decisions = [0, 1, 2, 3].map((seat) => (bots === "simple" ? botClaim(st, seat) : botClaimFor(st, seat, profileById("veteran")!, random)));
+            s = resolveClaims(s, decisions);
+          } else throw new Error(`unexpected phase ${s.phase.kind}`);
+        }
+        expect(s.phase.kind).toBe("over");
+        if (s.phase.kind !== "over") return;
+        const r = s.phase.result;
+        expect(r.deltas.reduce((a, b) => a + b, 0)).toBe(0);
+        if (r.winner !== null) {
+          wins++;
+          expect(r.scoreError).toBeNull();
+          expect(r.styleScore?.isWin).toBe(true);
+          expect(r.styleScore!.total).toBeGreaterThanOrEqual(DEFAULT_HK_RULES.minFan);
+        }
+        s = nextHand(s, undefined, random);
+        expect(s.style).toBe("hk");
+        s.players.forEach((p, seat) => expect(p.hand.length).toBe(seat === s.dealer ? 14 : 13));
+      }
+      // Bots that never reach 起糊 would draw every hand.
+      expect(wins).toBeGreaterThan(3);
+    }
+  }, 60_000);
+
+  it("scores a 自摸 with HK's situation (no HKTW context)", () => {
+    const s = hk();
+    const dealer = s.dealer;
+    const t: GameState = { ...s, players: s.players.map((p) => ({ ...p, melds: [], flowers: [] })) };
+    t.players[dealer] = { ...t.players[dealer], hand: parseHand("123456m789t234b55b") };
+    t.phase = { kind: "turn", seat: dealer, drawn: { suit: "b", rank: 5 }, replacement: null };
+    // The dealer's opening hand: 天糊, a limit hand.
+    const score = styleScoreWin(t, dealer, null, { suit: "b", rank: 5 }, null);
+    expect(score?.limit).toBe(true);
+    expect(canSelfDraw(t, dealer)).toBe(true);
+  });
+});

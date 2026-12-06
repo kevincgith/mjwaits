@@ -14,6 +14,9 @@ import { cleanNickname, normalizeRoomCode, ROOM_CODE_LENGTH } from "@mjwaits/sha
 import { rewriteAddress } from "./lib/backButton";
 import { BOT_SPEEDS, JACKPOTS, MYSTERY_BOT, TABLE_BOTS, type BotSpeed, type ChatMessage, TURN_TIMERS, type TableBot, type TableClientMessage, type TableSettings, type TableState } from "@mjwaits/shared/protocol/table";
 import { DEFAULT_SWAP_RULES } from "@mjwaits/shared/engine/swap";
+import { DEFAULT_STYLE, STYLE_LABEL, type MjStyle } from "@mjwaits/shared/engine/styles/index";
+import { enabledStyles, loadStyleRules, saveStyleRules } from "./lib/appStyle";
+import { STYLE_UI } from "./styles/index";
 import { SWAP_PRESETS } from "./PlaySwap";
 import { defaultNickname, isRecent, type ConnectionStatus } from "./lib/online";
 import {
@@ -689,6 +692,16 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
     const t = window.setTimeout(() => setDraft(null), DRAFT_MS);
     return () => window.clearTimeout(t);
   }, [draft]);
+  // The style (HKTW, or behind ?styles= HK…): the host's pick, its rules
+  // as the host's 設定 has them. Everyone sees which; only HKTW has the
+  // 換牌 / 叮 / 反雪 / 獎池 rows.
+  const shownStyles = useMemo(() => enabledStyles(), []);
+  const style: MjStyle = s.style ?? DEFAULT_STYLE;
+  const hktw = style === DEFAULT_STYLE;
+  const styleUi = STYLE_UI[style];
+  const StyleRules = styleUi.RulesSheet;
+  const [styleRulesOpen, setStyleRulesOpen] = useState(false);
+  const pickStyle = (st: MjStyle) => setup(st === DEFAULT_STYLE ? { style: undefined, styleRules: undefined } : { style: st, styleRules: loadStyleRules(st) as TableSettings["styleRules"] });
   const link = tableLink(table.code);
   const [shared, setShared] = useState(false);
   const share = async () => {
@@ -823,6 +836,30 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
             枱例 Table rules
             {!me.host && <small> · set by the host</small>}
           </h2>
+          {(shownStyles.length > 1 || !hktw) && (
+            <Setting label="玩法 Style" note={hktw ? "港式台牌 · 16 tiles · 台" : `${STYLE_LABEL[style].zh} · ${styleUi.rulesSummary?.(s.styleRules) ?? STYLE_LABEL[style].unit}`}>
+              {(me.host ? shownStyles : [style]).map((st) => (
+                <Seg key={st} on={style === st} disabled={!me.host} onClick={() => pickStyle(st)}>
+                  {STYLE_LABEL[st].zh}
+                </Seg>
+              ))}
+              {me.host && StyleRules && (
+                <Seg on={false} disabled={false} onClick={() => setStyleRulesOpen(true)}>
+                  設定 ›
+                </Seg>
+              )}
+            </Setting>
+          )}
+          {styleRulesOpen && StyleRules && (
+            <StyleRules
+              rules={s.styleRules}
+              onChange={(r: unknown) => {
+                saveStyleRules(style, r);
+                setup({ styleRules: r as TableSettings["styleRules"] });
+              }}
+              onClose={() => setStyleRulesOpen(false)}
+            />
+          )}
           <Setting
             label="Losing hands at a hand's end"
             note={s.reveal === false ? "only the winner's is shown - each other player chooses whether to show theirs" : "everyone's hand is shown"}
@@ -847,6 +884,8 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
+          {hktw && (
+          <>
           {/* 換牌, as the Play table has it: off, or a preset - and which round winds swap. */}
           <Setting
             label="換牌 Swap tiles"
@@ -896,6 +935,8 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               ))}
             </Setting>
           )}
+          </>
+          )}
           <Setting label="Bot speed">
             {(Object.keys(BOT_SPEEDS) as BotSpeed[]).map((sp) => (
               <Seg key={sp} on={(s.botSpeed ?? "normal") === sp} disabled={!me.host} onClick={() => setup({ botSpeed: sp })}>
@@ -910,6 +951,8 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
+          {hktw && (
+          <>
           <Setting label="Peeking (after declaring 叮)" note={s.peeking === false ? "off" : "after 叮, drag along a rack to look at that player's tiles - they're told"}>
             {[true, false].map((on) => (
               <Seg key={String(on)} on={(s.peeking !== false) === on} disabled={!me.host} onClick={() => setup({ peeking: on })}>
@@ -917,6 +960,8 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
+          </>
+          )}
           <Setting label="First dealer (莊)">
             {[0, 1, 2, 3].map((d) => (
               <Seg key={d} on={s.firstDealer === d} disabled={!me.host} onClick={() => setup({ firstDealer: d })}>
@@ -926,7 +971,9 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
           </Setting>
           {/* The rules hardly anyone changes, out of the way. */}
           <details className="ot-more">
-            <summary>More · 一炮多響 · 反雪 · 包自摸 · 獎池</summary>
+            <summary>More · {hktw ? "一炮多響 · 反雪 · 包自摸 · 獎池" : "包自摸"}</summary>
+          {hktw && (
+          <>
           <Setting label="One discard, several winners" note={s.multiWin ? "一炮多響: everyone who can win, wins" : "截糊: the first in turn takes it"}>
             {[false, true].map((on) => (
               <Seg key={String(on)} on={s.multiWin === on} disabled={!me.host} onClick={() => setup({ multiWin: on })}>
@@ -941,6 +988,8 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
+          </>
+          )}
           <Setting label="包自摸" note={s.baoZimo === false ? "off" : "konged someone's discard, then self-drew off its replacement: only that discarder pays (their own share)"}>
             {[true, false].map((on) => (
               <Seg key={String(on)} on={(s.baoZimo !== false) === on} disabled={!me.host} onClick={() => setup({ baoZimo: on })}>
@@ -948,6 +997,8 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
+          {hktw && (
+          <>
           <Setting label="獎池 Jackpot" note={s.jackpot ? `each puts ${s.jackpot} in on a draw; a 自摸 takes it all` : "off"}>
             {JACKPOTS.map((j) => (
               <Seg key={j} on={(s.jackpot ?? 0) === j} disabled={!me.host} onClick={() => setup({ jackpot: j })}>
@@ -955,6 +1006,8 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
+          </>
+          )}
           </details>
         </section>
 

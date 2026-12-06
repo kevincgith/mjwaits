@@ -10,6 +10,7 @@
 // - 自摸: each of the other three pays 2×.
 // - Off a discard, 半銃: the discarder pays 2×, the other two pay 1× each.
 // - Off a discard, 全銃: the discarder pays it all, 4×.
+// - 包自摸: a 自摸 the 包 seat answers for - it pays all three shares.
 // Either way a discard win is worth 4× to the winner and a self-draw 6×.
 
 import type { HkRules } from "./hkScoring";
@@ -27,6 +28,8 @@ export interface HkWin {
   fan: number;
   /** The seat that threw the winning tile; null for 自摸. */
   discarder: number | null;
+  /** 包自摸: on a 自摸, this seat pays all three shares. */
+  bao?: number | null;
 }
 
 /**
@@ -42,7 +45,9 @@ export function hkPayments(win: HkWin, rules: Pick<HkRules, "payScale" | "discar
     if (win.discarder === null) pays = 2 * p;
     else if (rules.discardPays === "full") pays = s === win.discarder ? 4 * p : 0;
     else pays = s === win.discarder ? 2 * p : p;
-    out[s] -= pays;
+    // 包自摸: one seat takes everyone's share.
+    const payer = win.discarder === null && win.bao != null && win.bao !== win.winner ? win.bao : s;
+    out[payer] -= pays;
     out[win.winner] += pays;
   }
   return out;
