@@ -37,6 +37,10 @@ export interface SeatView {
 export interface ScoreView {
   total: number;
   patterns: { id: string; name: string; tai: number }[];
+  // 嚦咕雙食: the same tiles read two ways, both scored (total is their sum).
+  // `patterns` holds both readings, the second from this index on - so each
+  // is shown as its own list, not one list with everything in it twice.
+  second?: number;
 }
 export type ResultView = Omit<HandResult, "score" | "alsoWon"> & {
   score: ScoreView | null;
@@ -46,7 +50,9 @@ export type ResultView = Omit<HandResult, "score" | "alsoWon"> & {
 export function scoreView(score: ScoreResult): ScoreView {
   const named = (matched: ScoreResult["matched"], hand: ScoreResult["hand"]) =>
     matched.map(({ pattern, tai }) => ({ id: pattern.id, name: patternDisplayName(pattern, hand), tai }));
-  return { total: score.total, patterns: [...named(score.matched, score.hand), ...(score.second ? named(score.second.matched, score.second.hand) : [])] };
+  const first = named(score.matched, score.hand);
+  if (!score.second) return { total: score.total, patterns: first };
+  return { total: score.total, patterns: [...first, ...named(score.second.matched, score.second.hand)], second: first.length };
 }
 
 export type PhaseView =

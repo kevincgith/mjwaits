@@ -8255,6 +8255,27 @@ html.playing body {
   font-weight: 700;
 }
 
+/* 嚦咕雙食: each reading's own subtotal, the "and" between them, the sum. */
+.play-result-subtotal {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.play-result-and {
+  margin: 0.2rem 0;
+  width: 100%;
+  padding-top: 0.3rem;
+  border-top: 1px dashed rgba(255, 255, 255, 0.2);
+  color: var(--play-gold, #ffd166);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.play-result-patterns.is-total {
+  columns: 1;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
 .play-result-error {
   margin: 0;
   color: var(--danger-text-1);
