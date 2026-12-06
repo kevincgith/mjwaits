@@ -7,6 +7,7 @@
 // checks every move.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { seatWind } from "@mjwaits/shared/engine/game";
 import { MYSTERY_NAME, profileById } from "@mjwaits/shared/engine/bots";
 import { cleanNickname, normalizeRoomCode, ROOM_CODE_LENGTH } from "@mjwaits/shared/protocol/limits";
@@ -210,7 +211,10 @@ export function OnlineTable({ initialCode, onExit }: { initialCode: string | nul
         setMe({ id: w.id, host: w.host });
         setMemory((m) => withTable(m, code, w.token));
       },
-      onTable: setTable,
+      // Each update drawn on its own, not two that come in the same frame as
+      // one: the table's every call and discard is seen - and the bots'
+      // talk on them decided (PlayPanel's say) - as on every other phone.
+      onTable: (t) => flushSync(() => setTable(t)),
       onReaction: (seat, r) => setReaction({ seat, r, id: Date.now() }),
       onTalking: (talker) => v.onTalking(talker),
       onVoice: (id, a, seat) => v.onVoice(id, a, seat),

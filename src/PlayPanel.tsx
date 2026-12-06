@@ -114,6 +114,7 @@ import {
   NAME,
   named,
   pickSituation,
+  RECENT_LINES,
   situations,
   talkDice,
   forkDice,
@@ -1785,13 +1786,24 @@ export function PlayPanel({
   // (`talkAt`: a discard gone by that's having its moment now - see table talk.)
   const talkAt = useRef<number | null>(null);
   const talkNow = () => (online ? online.table.hand * 1000 + (talkAt.current ?? game.discardsMade) : Date.now());
-  const quietFor = (since: number | undefined, ms: number) => talkNow() - (since ?? -Infinity) >= (online ? ms / TALK_TICK_MS : ms);
+  // The last word in `times` by now - not one from a moment after a discard
+  // being caught up on (see table talk), which the other phones hadn't had yet.
+  const lastSpoke = (times: number[] | undefined) => (times ?? []).filter((t) => t <= talkNow()).reduce((a, b) => Math.max(a, b), -Infinity);
+  const quietFor = (times: number[] | undefined, ms: number) => talkNow() - lastSpoke(times) >= (online ? ms / TALK_TICK_MS : ms);
   const lines = useRef<LineCounter | null>(null);
+  // Online: the table's last lines (see say).
+  const saidOnline = useRef<string[]>([]);
   lines.current ??= new LineCounter(loadLineCounts());
   const keepLines = useRef(0);
-  const spoke = useRef<{ any: number; seat: Record<number, number> }>({ any: 0, seat: {} });
+  // (When, lately - see noteSpoke.)
+  const spoke = useRef<{ any: number[]; seat: Record<number, number[]> }>({ any: [], seat: {} });
   // How each seat's hands have gone this game (for 手風順 and the like).
   const history = useRef<Outcome[][]>([[], [], [], []]);
+  // (Online, the table's own record of them, so every phone - one just
+  // come to the table too - reads the same streaks. From a server not yet
+  // sending it, this phone's own, as offline.)
+  const tableOutcomes = online && net ? online.table.outcomes : undefined;
+  if (tableOutcomes && net) history.current = [0, 1, 2, 3].map((s) => tableOutcomes[net.toTable(s)] ?? []);
   const chattiness = (seat: number) => {
     const bot = bots[seat];
     if (!bot) return 0;
@@ -1828,42 +1840,75 @@ export function PlayPanel({
   // so a line can name them (see named). Quiet table talk lets half the
   // small talk go - never a win, 叮 or call. `rand`: its own dice (online,
   // the moment's - see talkRand), for whether it's said and which line.
-  const say = (seat: number, kind: keyof Speech, opts: { call?: CallKind; target?: number; pool?: string[]; tai?: number; own?: boolean } = {}, rand: () => number = Math.random) => {
+  type SayOpts = { call?: CallKind; target?: number; pool?: string[]; tai?: number; own?: boolean };
+  // Which line, decided as soon as it's on its way (online, in the order
+  // things happen at the table - the same on every phone - not as each
+  // phone gets round to showing it). Online: the dice's pick - or, if the
+  // table's said it lately, a pick of those it hasn't (a phone just come to
+  // the table, knowing nothing said, differs only then) - kept even if this
+  // phone's talk is quiet or off, so it's kept alike. Null: nothing to say.
+  const pickLine = (seat: number, kind: keyof Speech, opts: SayOpts, rand: () => number): { raw: string; hush: number } | null => {
     const bot = bots[seat];
-    if (!bot) return;
+    if (!bot) return null;
     const hush = rand();
     const pickAt = rand();
-    const talk = getTalk();
-    if (talk === "off") return;
-    if (talk === "quiet" && !["call", "win", "selfDraw", "bigWin", "riichi", "robKong"].includes(kind) && hush < 0.5) return;
+    const againAt = rand();
     const speech = speechOf(bot);
     const name = opts.target === undefined ? null : nickOf(opts.target);
     const pool = opts.pool ?? (opts.call ? callLines(speech, opts.call, speech[kind]) : speech[kind]);
     const fits = named(opts.tai === undefined ? pool : forWin(pool, opts.tai, opts.own), name);
-    const raw = online ? (fits[Math.floor(pickAt * fits.length)] ?? "") : lines.current!.next(fits);
-    if (!raw) return;
-    const text = name === null ? raw : raw.replaceAll(NAME, name);
     if (!online) {
+      // (Offline, a line let go by quiet talk isn't counted as said.)
+      if (hushed(kind, hush)) return null;
+      const raw = lines.current!.next(fits);
       window.clearTimeout(keepLines.current);
       keepLines.current = window.setTimeout(() => saveLineCounts(lines.current!.said()), 2000);
+      return raw ? { raw, hush } : null;
     }
+    let raw = fits[Math.floor(pickAt * fits.length)] ?? "";
+    const recent = saidOnline.current;
+    if (recent.includes(raw)) {
+      const fresh = fits.filter((l) => !recent.includes(l));
+      const notLast = fits.filter((l) => l !== recent[recent.length - 1]);
+      const from = fresh.length ? fresh : notLast.length ? notLast : fits;
+      raw = from[Math.floor(againAt * from.length)];
+    }
+    if (!raw) return null;
+    saidOnline.current = [...recent, raw].slice(-RECENT_LINES);
+    return { raw, hush };
+  };
+  // This phone's talk off, or quiet and letting this one go (half the small
+  // talk - never a win, 叮 or call).
+  const hushed = (kind: keyof Speech, hush: number) => {
+    const talk = getTalk();
+    return talk === "off" || (talk === "quiet" && !["call", "win", "selfDraw", "bigWin", "riichi", "robKong"].includes(kind) && hush < 0.5);
+  };
+  // A line picked (pickLine) - in a bubble that stays as long as it takes
+  // to read, and aloud if that's on.
+  const showLine = (seat: number, kind: keyof Speech, opts: SayOpts, line: { raw: string; hush: number } | null) => {
+    if (!line || !bots[seat] || hushed(kind, line.hush)) return;
+    const { raw } = line;
+    const name = opts.target === undefined ? null : nickOf(opts.target);
+    const text = name === null ? raw : raw.replaceAll(NAME, name);
     const id = Date.now() + seat;
     setBubbles((b) => ({ ...b, [seat]: { text, id } }));
     window.setTimeout(() => setBubbles((b) => (b[seat]?.id === id ? Object.fromEntries(Object.entries(b).filter(([k]) => Number(k) !== seat)) : b)), bubbleMs(text));
     if (voices[seat]) sayLineAloud(voices[seat]!, kind, raw);
   };
+  const say = (seat: number, kind: keyof Speech, opts: SayOpts = {}, rand: () => number = Math.random) => showLine(seat, kind, opts, pickLine(seat, kind, opts, rand));
   // Who's spoken, and when - as soon as a line's on its way, and even if
   // this phone's talk is quiet or off, so the gaps keep as on the others.
   const noteSpoke = (seat: number) => {
     if (!bots[seat]) return;
-    spoke.current.any = talkNow();
-    spoke.current.seat[seat] = talkNow();
+    const now = talkNow();
+    spoke.current.any = [...spoke.current.any, now].slice(-12);
+    spoke.current.seat[seat] = [...(spoke.current.seat[seat] ?? []), now].slice(-12);
   };
   // (Its dice drawn now, so what's drawn meanwhile doesn't change them.)
-  const sayLater = (ms: number, seat: number, kind: keyof Speech, opts: { call?: CallKind; target?: number; pool?: string[]; tai?: number; own?: boolean } = {}, rand: () => number = Math.random) => {
-    const own = forkDice(rand);
+  const sayLater = (ms: number, seat: number, kind: keyof Speech, opts: SayOpts = {}, rand: () => number = Math.random) => {
+    const line = pickLine(seat, kind, opts, forkDice(rand));
     noteSpoke(seat);
-    later(() => say(seat, kind, opts, own), ms);
+    later(() => showLine(seat, kind, opts, line), ms);
   };
   // A bot's lines for another (see RIVALS), if it has any for that one.
   const rivalLines = (seat: number, at: number): string[] | undefined => {
@@ -2224,8 +2269,10 @@ export function PlayPanel({
     // (Online the scores come with the table's result - the game's own copy has none.)
     const scored = net?.result ?? r;
     const winners = scored.winner === null ? [] : [{ winner: scored.winner, score: scored.score }, ...(scored.alsoWon ?? [])];
-    for (let seat = 0; seat < SEATS; seat++)
-      history.current[seat] = [...history.current[seat], winners.some((w) => w.winner === seat) ? "win" : r.from === seat ? "dealIn" : "none"];
+    // (The table's record has this hand already.)
+    if (!tableOutcomes)
+      for (let seat = 0; seat < SEATS; seat++)
+        history.current[seat] = [...history.current[seat], winners.some((w) => w.winner === seat) ? "win" : r.from === seat ? "dealIn" : "none"];
     // Who's sore at whom going into this hand (see Feel): dealt in to them
     // lately. And who sat under someone's 叮 without declaring.
     const sore = (a: number, b: number) => (game.feel?.sore[a]?.[b] ?? 0) >= 0.4;
@@ -2364,7 +2411,9 @@ export function PlayPanel({
   useEffect(() => {
     const before = ponds.current;
     ponds.current = game.players.map((p) => p.discards.length);
-    const thrower = game.players.findIndex((p, i) => p.discards.length === before[i] + 1);
+    // (Online, the table says who: a pond can change by more than the one discard.)
+    const thrower =
+      online && net ? (lastAction?.kind === "discard" ? net.toLocal(lastAction.seat) : -1) : game.players.findIndex((p, i) => p.discards.length === before[i] + 1);
     if (thrower < 0) return;
     const pond = game.players[thrower].discards;
     let run = 0;
@@ -2390,7 +2439,8 @@ export function PlayPanel({
     for (const b of fresh) {
       const mine: keyof Speech | null = b.name === "追" ? "chased" : b.name === "嗌錯" || b.name === "暗槓" ? null : "flowers";
       const seen: keyof Speech | null = b.name === "追" ? "chaseSeen" : b.name === "嗌錯" ? "wrongCallSeen" : b.name === "暗槓" ? null : "flowersSeen";
-      const rand = talkRand(`bonus|${game.discardsMade}|${tableSeat(b.seat)}|${b.name}|${all.indexOf(b)}`);
+      // (Not by the discards made: a phone may see the bonus and the next discard at once.)
+      const rand = talkRand(`bonus|${tableSeat(b.seat)}|${b.name}|${all.indexOf(b)}`);
       if (mine && bots[b.seat] && rand() < 0.3 + chattiness(b.seat) * 0.5) {
         sayLater(900, b.seat, mine, {}, rand);
         continue;
@@ -2442,12 +2492,15 @@ export function PlayPanel({
   // Someone not a bot (you, or a person online) a long while over a move:
   // now and then a bot says so - once a turn at most.
   const slowSeat = game.phase.kind === "turn" && !bots[game.phase.seat] && !setupOpen ? game.phase.seat : null;
+  // (Online timed from the turn's start - not from whatever else the table
+  // sent since, which comes to each phone apart - so it's said alike.)
+  const slowTurn: unknown = online ? `${online.table.hand}|${online.table.step}` : game;
   useEffect(() => {
     if (slowSeat === null) return;
     const rand = talkRand(`slow|${online?.table.step ?? 0}|${game.discardsMade}|${tableSeat(slowSeat)}`);
     const wait = window.setTimeout(() => {
       // (Online, any word since this turn began.)
-      if (online ? spoke.current.any === talkNow() : !quietFor(spoke.current.any, 4000)) return;
+      if (online ? lastSpoke(spoke.current.any) === talkNow() : !quietFor(spoke.current.any, 4000)) return;
       const ready = talkSeats.filter((s) => s !== slowSeat && quietFor(spoke.current.seat[s], 8000));
       const s = ready[Math.floor(rand() * ready.length)];
       if (s !== undefined && rand() < 0.3 + chattiness(s) * 0.6) {
@@ -2457,7 +2510,7 @@ export function PlayPanel({
     }, 10000 + rand() * 5000);
     return () => window.clearTimeout(wait);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slowSeat, game]);
+  }, [slowSeat, slowTurn]);
 
   // The bots' claims on the current discard are decided as soon as it lands
   // (they can't see what the human will do).
