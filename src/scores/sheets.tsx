@@ -3,6 +3,8 @@
 // sharing, settling up and 設定.
 
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { DEFAULT_STYLE, STYLE_LABEL, engineFor, type MjStyle } from "@mjwaits/shared/engine/styles/index";
+import { ENGINE_PAYS_UNUSED, enginePays } from "@mjwaits/shared/engine/ledger";
 import { DEFAULT_SETTINGS, SEATS, nameProblem, previewFanXue, previewWin, multiWinTai, half, roundLabel, settle, type PatternNote, type ReplayState, type ScoreEvent, type ScoreGame, type ScoreSettings, type ScoreStore, type WinnerEntry, bonusPresets, type BonusPreset, evenShares, zhaHuKicks } from "@mjwaits/shared/engine/ledger";
 import { fullSnapshotOf, fullSnapshotUrl, snapshotOf, snapshotUrl } from "../lib/scoreShare";
 import { drawSettleCard } from "../lib/settleImage";
@@ -12,7 +14,23 @@ import { WIND_CHARS, SEAT_AREAS, fmt, cash, signed, colorOf, Icons, SectionHead,
 
 // ---- Setup -------------------------------------------------------------------
 
-export function Setup({ store, suggestion, onStart, waitingHand }: { store: ScoreStore; suggestion: readonly string[]; onStart: (seats: string[], dealer: number) => void; waitingHand: boolean }) {
+export function Setup({
+  store,
+  suggestion,
+  onStart,
+  waitingHand,
+  styles = [DEFAULT_STYLE],
+  initialStyle = DEFAULT_STYLE,
+}: {
+  store: ScoreStore;
+  suggestion: readonly string[];
+  onStart: (seats: string[], dealer: number, style: MjStyle) => void;
+  waitingHand: boolean;
+  // The styles a game can be played in (more than one: a picker), and the one picked to start with.
+  styles?: readonly MjStyle[];
+  initialStyle?: MjStyle;
+}) {
+  const [style, setStyle] = useState<MjStyle>(styles.includes(initialStyle) ? initialStyle : DEFAULT_STYLE);
   const last = store.history[0]?.seats;
   // Each row keeps an id, so a drag moves the player (their typing and 莊
   // with them) while the 東南西北 labels stay with the seats. The last
@@ -89,6 +107,15 @@ export function Setup({ store, suggestion, onStart, waitingHand }: { store: Scor
       <SectionHead zh="新局" en="New game" />
       <div className="card sc-setup">
         {waitingHand && <p className="sc-note">Start a game and the hand from Scoring opens to record.</p>}
+        {styles.length > 1 && (
+          <div className="segmented sc-style-pick" role="group" aria-label="Style">
+            {styles.map((st) => (
+              <button key={st} type="button" className={style === st ? "toggle-on" : undefined} aria-pressed={style === st} onClick={() => setStyle(st)}>
+                {STYLE_LABEL[st].zh} {STYLE_LABEL[st].en}
+              </button>
+            ))}
+          </div>
+        )}
         <p className="sc-help">Players in turn order, counter-clockwise round the table - drag ⠿ to reorder. Pick who deals first.</p>
         <div ref={listRef} className="sc-setup-list">
           {rows.map((r, i) => {
@@ -126,7 +153,7 @@ export function Setup({ store, suggestion, onStart, waitingHand }: { store: Scor
           ))}
         </datalist>
         {!valid && <p className="sc-warn" role="alert">{badName ?? "Four different names, please."}</p>}
-        <button type="button" className="sc-primary sc-wide" disabled={!valid} onClick={() => onStart(trimmed, dealer)}>
+        <button type="button" className="sc-primary sc-wide" disabled={!valid} onClick={() => onStart(trimmed, dealer, style)}>
           開始 Start game
         </button>
       </div>
@@ -381,8 +408,12 @@ export function WinSheet({
         : {};
   const winners: WinnerEntry[] = entries.map((e) => ({ seat: e.seat, tai: Number(e.tai || 0), ...notesOf(e) }));
   const fromValid = from === null ? multi === 1 : from >= 0;
-  // Every winner needs a tai above 0.
-  const complete = fromValid && entries.every((e) => Number(e.tai) > 0);
+  // Every winner needs at least the least a win is worth in this game's
+  // style - above 0, or HK's 起糊.
+  const engine = engineFor(state.style);
+  const minWin = engine.minWin(engine.rulesOf(state.styleRules));
+  const underMin = entries.some((e) => Number(e.tai) > 0 && Number(e.tai) < minWin);
+  const complete = fromValid && entries.every((e) => Number(e.tai) >= minWin);
   // 雙響/三響's tai, added on each pair like 莊 (設定 · 雙響 / 三響).
   const multiTai = from !== null && from >= 0 ? multiWinTai(state.settings, multi) : 0;
   const pairs = fromValid ? previewWin(state, winners, from, multiTai) : [];
@@ -458,6 +489,11 @@ export function WinSheet({
       }
     >
       {initial?.note && <p className="sc-note">{initial.note}</p>}
+      {underMin && (
+        <p className="sc-warn" role="alert">
+          {minWin}番起糊 - a win needs at least {minWin}.
+        </p>
+      )}
 
       <div className="sc-field">
         <div className="sc-field-head">
@@ -2504,13 +2540,15 @@ export const SETTING_GROUPS: { title: string; rows: { key: keyof ScoreSettings; 
   },
 ];
 
-export function SettingsSheet({ settings, onSave, onClose }: { settings: ScoreSettings; onSave: (s: ScoreSettings) => void; onClose: () => void }) {
+export function SettingsSheet({ settings, onSave, onClose, style }: { settings: ScoreSettings; onSave: (s: ScoreSettings) => void; onClose: () => void; style?: MjStyle }) {
   const [s, setS] = useState<ScoreSettings>(settings);
+  // A style whose engine pays (HK…) has no 底, 莊, 拉/踢, 反雪 or Jackpot.
+  const hidden = new Set<keyof ScoreSettings>(enginePays(style) ? ENGINE_PAYS_UNUSED : []);
   const set = <K extends keyof ScoreSettings>(key: K, value: ScoreSettings[K]) => setS((prev) => ({ ...prev, [key]: value }));
   return (
     <Sheet
       title="設定"
-      subtitle="港式台牌 house rules · applies from the next entry"
+      subtitle={`${style && style !== DEFAULT_STYLE ? STYLE_LABEL[style].zh : "港式台牌"} house rules · applies from the next entry`}
       onClose={onClose}
       actions={
         <>
@@ -2523,7 +2561,7 @@ export function SettingsSheet({ settings, onSave, onClose }: { settings: ScoreSe
         </>
       }
     >
-      {SETTING_GROUPS.map((g) => (
+      {SETTING_GROUPS.map((g) => ({ ...g, rows: g.rows.filter((r) => !hidden.has(r.key)) })).filter((g) => g.rows.length > 0).map((g) => (
         <div key={g.title} className="sc-settings-group">
           <div className="sc-settings-title">{g.title}</div>
           <div className="sc-list">

@@ -16901,3 +16901,19 @@ button.sc-stat:active {
   font-weight: 600;
   color: var(--text-muted);
 }
+
+/* A Ledger game's style, when it isn't HKTW (the board's round box, the
+   new-game picker). */
+.sc-status-style {
+  align-self: flex-start;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.sc-style-pick {
+  margin-bottom: 0.75rem;
+}

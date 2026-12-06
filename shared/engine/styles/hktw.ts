@@ -41,6 +41,8 @@ export const HKTW_ENGINE: StyleEngine<TaiRules, HktwSituationExtra> = {
   waits: (tiles, meldsNeeded) => getWaits(tiles, meldsNeeded),
   shanten: (tiles, meldsNeeded) => shanten(tiles, meldsNeeded),
 
+  minWin: () => 1,
+
   score(hand, situation, rules) {
     let r;
     try {

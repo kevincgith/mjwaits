@@ -12,6 +12,7 @@
 // phones as it's scored (live.tsx), or someone else's game followed here in
 // 戰況 (online.tsx).
 
+import { DEFAULT_STYLE, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_SETTINGS, newGame, replay, type ScoreGame, type ScoreStore } from "@mjwaits/shared/engine/ledger";
 import { unreadableScores, UNREADABLE_SCORES_KEY } from "./lib/scoreStore";
@@ -215,7 +216,15 @@ export function ScoresPanel({
   onSeatingResultDone,
   saveFailed,
   joinCode = null,
+  styles,
+  appStyle,
+  rulesFor,
 }: {
+  // The styles a new game can be played in, the tools' style (picked to
+  // start with), and each style's table rules - kept on a new game.
+  styles?: readonly MjStyle[];
+  appStyle?: MjStyle;
+  rulesFor?: (style: MjStyle) => unknown;
   store: ScoreStore;
   setStore: (s: ScoreStore) => void;
   saveFailed?: boolean; // the last change couldn't be kept on this phone
@@ -282,7 +291,8 @@ export function ScoresPanel({
     const finished = { ...game, endedAt: Date.now(), updatedAt: Date.now() };
     setStore({ ...store, active: null, history: game.events.length > 0 ? [finished, ...store.history] : store.history });
   };
-  const start = (seats: string[], dealer: number) => setStore({ ...store, roster: withRoster(store, seats), active: newGame(seats, dealer, store.settings) });
+  const start = (seats: string[], dealer: number, style: MjStyle = DEFAULT_STYLE) =>
+    setStore({ ...store, roster: withRoster(store, seats), active: newGame(seats, dealer, store.settings, style, rulesFor?.(style)) });
 
   return (
     <section className="panel scores-panel">
@@ -327,7 +337,7 @@ export function ScoresPanel({
                 <strong>線上</strong> · Follow a game on this phone, or reopen one you shared
               </span>
             </button>
-            <Setup store={store} suggestion={seatNames} onStart={start} waitingHand={request !== null} />
+            <Setup store={store} suggestion={seatNames} onStart={start} waitingHand={request !== null} styles={styles} initialStyle={appStyle} />
             <BackupCard store={store} setStore={setStore} />
           </>
         ))}

@@ -24,6 +24,8 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
   waits: (tiles, meldsNeeded, rules) => hkWaits(tiles, meldsNeeded, shapeRules(rules)),
   shanten: (tiles, meldsNeeded, rules) => hkShanten(tiles, meldsNeeded, shapeRules(rules)),
 
+  minWin: (rules) => Math.max(1, rules.minFan),
+
   score(hand, situation, rules) {
     const r = scoreHkHand(hand, situation, rules);
     if (!r) return null;

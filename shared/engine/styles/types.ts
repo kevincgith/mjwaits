@@ -87,6 +87,9 @@ export interface StyleEngine<R = unknown, X extends object = object> {
   waits(tiles: Tile[], meldsNeeded: number, rules: R): Tile[];
   shanten(tiles: Tile[], meldsNeeded: number, rules: R): number;
 
+  /** The least a win can be worth at this table (HK's 起糊); 1 when any win counts. */
+  minWin(rules: R): number;
+
   /** Score a complete hand; null when it isn't one. */
   score(hand: ParsedScoringHand, situation: BaseSituation & X, rules: R): StyleScore | null;
 

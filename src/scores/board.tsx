@@ -1,7 +1,9 @@
 // Scores tab: the board (戰況) - the seats and totals, the 籌碼 card, the
 // recent entries, and the sheets it opens.
 
+import { DEFAULT_STYLE, STYLE_LABEL } from "@mjwaits/shared/engine/styles/index";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ENGINE_PAYS_UNUSED, enginePays } from "@mjwaits/shared/engine/ledger";
 import { DEFAULT_SETTINGS, SEATS, previewWin, canRedo, redoEvent, replay, deleteEvent, replaceEvent, undoEvent, stepAt, handAt, withEvent, withEvents, type HandResult, type ReplayState, type ScoreEvent, type ScoreGame, type ScoreStore, chipMoves, playTimes } from "@mjwaits/shared/engine/ledger";
 import { changeKind, provisionalEast, sameEvent } from "../lib/scoreViews";
 import { WIND_CHARS, SEAT_AREAS, facing, FIT_MIN, FIT_GAP, type RecordRequest, type ScoreHandRequest, type SeatingResult, fmt, signed, tone, colorOf, Icons, Monogram, Sheet, withRoster } from "./shared";
@@ -797,6 +799,8 @@ export function Board({
           onKeyDown={(e) => e.key === "Enter" && setSheet({ kind: "name" })}
         >
           {game.name && <span className="sc-status-name">{game.name}</span>}
+          {/* A game in a style other than HKTW says so - its 番 aren't 台. */}
+          {game.style && game.style !== DEFAULT_STYLE && <span className="sc-status-style">{STYLE_LABEL[game.style].zh}</span>}
           <span className="sc-status-round">{state.label}</span>
           <span className="sc-status-meta sc-status-wrap">
             <span>局{state.hands.length + 1}</span>
@@ -1144,9 +1148,12 @@ export function Board({
       {sheet?.kind === "settings" && (
         <SettingsSheet
           settings={state.settings}
+          style={game.style}
           onClose={close}
           onSave={(settings) => {
-            update(withEvent(game, { t: "settings", at: Date.now(), settings }), { settings });
+            // The next game's defaults: what this one's style hides stays as it was.
+            const kept = enginePays(game.style) ? Object.fromEntries(ENGINE_PAYS_UNUSED.map((k) => [k, store.settings[k]])) : {};
+            update(withEvent(game, { t: "settings", at: Date.now(), settings }), { settings: { ...settings, ...kept } });
             close();
             flash("設定 saved");
           }}

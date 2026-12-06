@@ -35,6 +35,8 @@
 // a win can take it (jackpotTo), or it can be handed out by hand - and
 // players can pay into it by hand too (jackpotIn).
 
+import { DEFAULT_STYLE, engineFor, styleOf, type MjStyle } from "./styles/index";
+
 export const SEATS = 4;
 const WIND_CHARS = ["東", "南", "西", "北"];
 
@@ -117,6 +119,38 @@ export const DEFAULT_SETTINGS: ScoreSettings = {
   presetWrongCall: 5,
   zhaHu: 40,
 };
+
+// What a style whose engine pays (HK…) turns off: its money is the engine's
+// (番 → points, who pays), with none of HKTW's 底, 莊/連莊, 拉/踢, 反雪 or
+// Jackpot on top. Everything else (流局留莊, 特別獎罰, 詐胡, the prompts)
+// works the same.
+const ENGINE_PAYS_OFF: Partial<ScoreSettings> = {
+  base: 0,
+  dealerTai: 0,
+  streakTai: 0,
+  fanXue: false,
+  jackpot: false,
+  showLah: false,
+  surrenderPrompt: null,
+};
+
+/** The settings such a style has no use for - 設定 hides them for its games. */
+export const ENGINE_PAYS_UNUSED: readonly (keyof ScoreSettings)[] = [
+  ...(Object.keys(ENGINE_PAYS_OFF) as (keyof ScoreSettings)[]),
+  "fanXueDouble",
+  "fanXueTriple",
+  "jackpotPerDraw",
+  "lahRound",
+  "tiRound",
+];
+
+/** Does this style's engine work out a win's money (rather than ledger.ts's 台 rules)? */
+export const enginePays = (style: MjStyle | undefined): boolean => !!engineFor(styleOf(style)).payments;
+
+/** A game's settings as its style plays them. */
+export function settingsForStyle(style: MjStyle | undefined, settings: ScoreSettings): ScoreSettings {
+  return enginePays(style) ? { ...settings, ...ENGINE_PAYS_OFF } : settings;
+}
 
 // The 預設獎罰 quick picks, from the settings: what each is called, which way
 // it goes, how much - and whether it's with everyone else or one player (who
@@ -219,6 +253,11 @@ export interface ScoreGame {
   seats: string[]; // the player at each seat at the start, in turn order
   firstDealer: number;
   settings: ScoreSettings; // as at the start - later changes are events
+  // The game's style (absent: HKTW, every game before styles) and, for a
+  // style whose engine pays (HK…), its table rules as the game started -
+  // so a later change in 設定 leaves this game's hands as they were.
+  style?: MjStyle;
+  styleRules?: unknown;
   events: ScoreEvent[];
   // Entries taken back by 還原, newest last, for 重做 (redo). Any new entry clears it.
   undone?: ScoreEvent[];
@@ -289,6 +328,9 @@ export interface ReplayState {
   lahs: Lah[];
   pot: number;
   settings: ScoreSettings;
+  // The game's style, and its rules as the engine reads them.
+  style: MjStyle;
+  styleRules: unknown;
   hands: HandResult[];
   // Every event's own deltas (hands, bonuses, jackpot hand-outs alike), for
   // the running-totals chart and the hand list.
@@ -356,7 +398,7 @@ export function dealerAmount(settings: ScoreSettings, streak: number): number {
 // multiTai: a 雙響/三響's tai on each pair (see multiWinTai). dealerExtra:
 // 莊 the dealer pays on top on another player's 自摸 (a Play hand's).
 export function previewWin(
-  state: Pick<ReplayState, "seats" | "dealer" | "streak" | "lahs" | "settings">,
+  state: Pick<ReplayState, "seats" | "dealer" | "streak" | "lahs" | "settings"> & Partial<Pick<ReplayState, "style" | "styleRules">>,
   winners: WinnerEntry[],
   from: number | null,
   multiTai = 0,
@@ -364,6 +406,7 @@ export function previewWin(
   // 包自摸 (a Play table's): on a 自摸, only this seat pays - its own share.
   bao: number | null = null
 ): PairPayment[] {
+  if (enginePays(state.style)) return engineWin(state as Pick<ReplayState, "seats" | "style" | "styleRules">, winners, from, bao);
   const { settings, seats } = state;
   const lahs = new Map(state.lahs.map((l) => [lahKey(l.holder, l.pulled), l]));
   const pairs: PairPayment[] = [];
@@ -390,6 +433,29 @@ export function previewWin(
         lahBefore = kick.value;
       }
       pairs.push({ winner, payer, base: settings.base, tai: w.tai, dealer, ...(multiTai ? { multi: multiTai } : {}), lah, lahKind, lahBefore, worth: plain + lah });
+    }
+  }
+  return pairs;
+}
+
+// A win under a style whose engine pays: each payer's share from the engine
+// (HK: points for the 番, 半銃 / 全銃, 自摸), one PairPayment each, with
+// no 拉 / 莊 / 底. 包自摸: on a 自摸 the 包 seat pays everyone's share.
+function engineWin(
+  state: Pick<ReplayState, "seats" | "style" | "styleRules">,
+  winners: WinnerEntry[],
+  from: number | null,
+  bao: number | null,
+): PairPayment[] {
+  const engine = engineFor(state.style);
+  const rules = engine.rulesOf(state.styleRules);
+  const pairs: PairPayment[] = [];
+  for (const w of winners) {
+    const delta = engine.payments!({ winner: w.seat, value: w.tai, discarder: from }, rules, SEATS);
+    const owed = [0, 1, 2, 3].filter((s) => s !== w.seat && delta[s] < 0);
+    const shares = from === null && bao !== null && bao !== w.seat ? [{ seat: bao, amount: owed.reduce((n, s) => n - delta[s], 0) }] : owed.map((s) => ({ seat: s, amount: -delta[s] }));
+    for (const { seat, amount } of shares) {
+      pairs.push({ winner: state.seats[w.seat], payer: state.seats[seat], base: 0, tai: w.tai, dealer: 0, lah: 0, lahKind: null, lahBefore: 0, worth: amount });
     }
   }
   return pairs;
@@ -461,7 +527,9 @@ export function replay(game: ScoreGame): ReplayState {
     east: 1,
     lahs: [],
     pot: 0,
-    settings: { ...DEFAULT_SETTINGS, ...game.settings },
+    settings: settingsForStyle(game.style, { ...DEFAULT_SETTINGS, ...game.settings }),
+    style: styleOf(game.style),
+    styleRules: game.styleRules,
     hands: [],
     steps: [],
     paid: {},
@@ -509,7 +577,7 @@ export function replay(game: ScoreGame): ReplayState {
         const pairs = previewWin(state, ev.winners, ev.from, ev.multiTai ?? 0, ev.dealerExtra ?? 0, ev.bao ?? null);
         const winnerNames = new Set(ev.winners.map((w) => state.seats[w.seat]));
         for (const pair of pairs) pay(pair.payer, pair.winner, pair.worth);
-        state.lahs = nextLahs(state.lahs, pairs, winnerNames);
+        if (!enginePays(state.style)) state.lahs = nextLahs(state.lahs, pairs, winnerNames);
 
         // 反雪: paid, and riding in the 拉 this 自摸 just started on each winner.
         const fanXue: HandResult["fanXue"] = ev.fanXuePaid ?? previewFanXue(state, ev.winners, ev.from);
@@ -673,7 +741,7 @@ export function replay(game: ScoreGame): ReplayState {
         }
         break;
       case "settings":
-        state.settings = { ...DEFAULT_SETTINGS, ...ev.settings };
+        state.settings = settingsForStyle(state.style, { ...DEFAULT_SETTINGS, ...ev.settings });
         break;
     }
     state.steps.push({ eventIndex, deltas, totalsAfter: { ...state.totals } });
@@ -884,9 +952,11 @@ export function mergeScores(here: ScoreStore, backup: ScoreStore): ScoreStore {
   return { active, history, roster, settings: here.settings };
 }
 
-export function newGame(seats: string[], firstDealer: number, settings: ScoreSettings): ScoreGame {
+export function newGame(seats: string[], firstDealer: number, settings: ScoreSettings, style: MjStyle = DEFAULT_STYLE, styleRules?: unknown): ScoreGame {
   const now = Date.now();
-  return { id: `g${now.toString(36)}`, startedAt: now, seats: seats.slice(), firstDealer, settings, events: [] };
+  const game: ScoreGame = { id: `g${now.toString(36)}`, startedAt: now, seats: seats.slice(), firstDealer, settings, events: [] };
+  if (style === DEFAULT_STYLE) return game;
+  return { ...game, style, ...(enginePays(style) ? { styleRules: engineFor(style).rulesOf(styleRules) } : {}) };
 }
 
 // A new entry - which also drops anything waiting to be redone.

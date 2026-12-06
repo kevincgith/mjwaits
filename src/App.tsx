@@ -51,7 +51,7 @@ import { OfflineSheet } from "./OfflineSheet";
 import { STYLE_UI } from "./styles";
 import { StyleResult } from "./styles/StyleResult";
 import { enabledStyles, loadAppStyle, loadStyleRules, saveAppStyle, saveStyleRules } from "./lib/appStyle";
-import { engineFor, STYLE_LABEL, type MjStyle } from "@mjwaits/shared/engine/styles/index";
+import { engineFor, STYLE_LABEL, styleOf, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 import { savedSummary } from "./lib/playSaved";
 import { loadTestHands } from "./lib/lazyParts";
 import { inviteLaunch, startInstallAtInvite } from "./lib/onlineTable";
@@ -8993,6 +8993,26 @@ function ScoringPanel({
           onJump={jumpToResult}
         />
       )}
+      {styleScoring?.ok && styleScoring.result.isWin && canRecord && (
+        <button
+          type="button"
+          className={`record-to-scores${forScores ? "" : " is-quiet"}`}
+          onClick={() => {
+            const result = styleScoring.result;
+            recorded.current = true;
+            onRecord({
+              seatWind,
+              selfDraw: styleSituation.selfDraw,
+              tai: result.total,
+              removedDealerTai: 0,
+              patterns: result.lines.map((l) => ({ id: l.id, name: l.zh.slice(0, PATTERN_NAME_MAX), tai: l.value === "limit" ? result.total : l.value })),
+              scoring: snapshot(),
+            });
+          }}
+        >
+          {forScores ? "Back to Ledger" : "Record to Ledger ›"}
+        </button>
+      )}
 
       {scoring?.ok && (
         <>
@@ -11271,6 +11291,11 @@ function App() {
   // A Scores 食胡 sheet asked Scoring to work a hand out (see ScoreHandRequest).
   // Dropped if you leave Scoring any other way than Back to Scores / Cancel.
   const [scoreFor, setScoreFor] = useState<ScoreHandRequest | null>(null);
+  // Scoring a Ledger game's hand: in that game's style and its rules as it
+  // started; otherwise the tools' own.
+  const scoringGame = scoreFor ? scoreStore.active : null;
+  const scoringStyle: MjStyle = scoringGame ? styleOf(scoringGame.style) : appStyle;
+  const scoringRules = scoringGame && scoringGame.styleRules !== undefined ? scoringGame.styleRules : rulesFor(scoringStyle);
   useEffect(() => {
     if (mode !== "scoring" && scoreFor) setScoreFor(null);
   }, [mode, scoreFor]);
@@ -11549,13 +11574,14 @@ function App() {
       {!sharedScores && mode === "scoring" && (
         <ScoringPanel
           // A new style is a new hand: the tile entry starts fresh.
-          key={appStyle}
-          style={appStyle}
-          styleRules={rulesFor(appStyle)}
-          onStyleRules={(r) => setRulesFor(appStyle, r)}
+          key={scoringStyle}
+          style={scoringStyle}
+          styleRules={scoringRules}
+          onStyleRules={(r) => setRulesFor(scoringStyle, r)}
           testHandRequest={testHandRequest}
           onTestHandLoaded={() => setTestHandRequest(null)}
-          canRecord={scoreStore.active !== null}
+          // Only into a game of the same style: 番 mean nothing to a 台 ledger.
+          canRecord={scoreStore.active !== null && styleOf(scoreStore.active.style) === scoringStyle}
           ledgerSettings={scoreStore.active ? replayCached(scoreStore.active).settings : null}
           onRecord={(request) => {
             // Back to the sheet it came from: same winner, 銃 and Jackpot.
@@ -11610,6 +11636,9 @@ function App() {
       )}
       {!sharedScores && mode === "scores" && (
         <ScoresPanel
+          styles={shownStyles}
+          appStyle={appStyle}
+          rulesFor={rulesFor}
           store={scoreStore}
           setStore={setScoreStore}
           saveFailed={!scoresSaved}
