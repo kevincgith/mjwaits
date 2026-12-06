@@ -16847,3 +16847,57 @@ button.sc-stat:active {
   font-size: 0.78rem;
   cursor: pointer;
 }
+
+/* ---- Styles (港台 / 港式 / …) ---------------------------------------------
+   The header's style chip (shown once a style past HKTW is flagged on),
+   and the parts every registry style shares: its result's unit and its
+   設定 sheet's rows. */
+.style-chip {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.style-unit {
+  margin-left: 0.15em;
+  font-size: 0.55em;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.style-points {
+  padding: 0.5rem 0.75rem 0.25rem;
+}
+
+.hk-rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hk-rule-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+}
+
+.hk-fan-edit {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.hk-stepper .stepper-value {
+  min-width: 2rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.hk-rules-list .sheet-subhead {
+  margin-top: 0.75rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}

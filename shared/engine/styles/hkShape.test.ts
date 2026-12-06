@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatHand, getWaits, isCompleteHand, parseHand, shanten, type Tile } from "./mahjong";
+import { formatHand, getWaits, isCompleteHand, parseHand, shanten, type Tile } from "../mahjong";
 import { HK_COMPLETE_SIZE, HK_HAND_SIZE, HK_MELDS, hkShanten, hkSpecialHand, hkWaits, isHkComplete, isHkSevenPairs, isHkThirteenOrphans } from "./hkShape";
 import { STYLE_SHAPE, styleOf } from "./style";
 

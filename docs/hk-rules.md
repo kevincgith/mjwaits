@@ -21,7 +21,7 @@ Each rule below is marked:
 - **HK** HK only.
 - **?** open: a choice for Kevin. The value shown is the draft default; the code reads it from
   settings, so changing it later is a settings edit, not a rewrite.
-- **opt** a table option (`HkRules` in `shared/engine/hkScoring.ts`). The value shown is the
+- **opt** a table option (`HkRules` in `shared/engine/styles/hkScoring.ts`). The value shown is the
   default, as Kevin's table plays (decided 2026-12-07).
 
 ---
@@ -107,15 +107,15 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 
 ## 5. Impact on the app
 
-### Engine - hand shape (`shared/engine/mahjong.ts` + new `hk/shape.ts`)
+### Engine - hand shape (`shared/engine/mahjong.ts` + new `styles/hkShape.ts`)
 - The existing win, waits and shanten functions already take a meld count, and they allow the
   HKTW special hands only when that count is 5. HK reuses the plain meld + pair search as is and
-  adds its own special hands (十三么 at 14 tiles, optional 七對) in **`hk/shape.ts`**. HKTW code
+  adds its own special hands (十三么 at 14 tiles, optional 七對) in **`styles/hkShape.ts`**. HKTW code
   stays as it is.
 - `style.ts` holds the style type and the per-style sizes (melds needed, hand size), so callers
   don't hard-code 16/17.
 
-### Scoring (`shared/engine/scoring.ts` → new `hk/scoring.ts`)
+### Scoring (`shared/engine/scoring.ts` → new `styles/hkScoring.ts`)
 - A **separate scorer**. HKTW's 4,400-line scorer is built around 台, 明/暗 pairs and 16-tile
   ladders; HK's list (§3) is short and has a different shape (limit hands, 起糊). Shared: the
   hand-splitting into melds, `GameContext` fields that mean the same thing (seat and round wind,

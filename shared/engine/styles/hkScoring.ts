@@ -15,8 +15,8 @@
 // (belowMinimum) rather than refusing to score it, so the Scoring tab can
 // show what it's worth and why it isn't a win.
 
-import type { Tile } from "./mahjong";
-import { decomposeHandAll, type BonusTile, type ParsedScoringHand, type ResolvedMeld, type Wind } from "./scoring";
+import type { Tile } from "../mahjong";
+import { decomposeHandAll, type BonusTile, type ParsedScoringHand, type ResolvedMeld, type Wind } from "../scoring";
 import { HK_MELDS, hkSpecialHand } from "./hkShape";
 
 export type HkPatternId =

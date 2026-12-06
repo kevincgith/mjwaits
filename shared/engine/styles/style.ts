@@ -40,10 +40,12 @@ export interface StyleLabel {
   zh: string;
   en: string;
   /** The scoring unit. */
-  unit: "台" | "番";
+  unit: string;
+  /** What a hand at the style's ceiling is called. */
+  limit: string;
 }
 
 export const STYLE_LABEL: Record<MjStyle, StyleLabel> = {
-  hktw: { zh: "港台", en: "HKTW", unit: "台" },
-  hk: { zh: "港式", en: "HK", unit: "番" },
+  hktw: { zh: "港台", en: "HKTW", unit: "台", limit: "Limit" },
+  hk: { zh: "港式", en: "HK", unit: "番", limit: "爆棚" },
 };

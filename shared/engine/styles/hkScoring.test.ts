@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseHand, type Tile } from "./mahjong";
-import { parseScoringHand, type BonusTile } from "./scoring";
+import { parseHand, type Tile } from "../mahjong";
+import { parseScoringHand, type BonusTile } from "../scoring";
 import { DEFAULT_HK_CONTEXT, DEFAULT_HK_RULES, hkRulesOf, scoreHkHand, type HkContext, type HkRules } from "./hkScoring";
 import { hkPayments, hkPoints } from "./hkMoney";
 

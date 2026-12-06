@@ -1,0 +1,45 @@
+// HK style (港式) as a StyleEngine: 13 tiles, 番, 起糊 / 爆棚, 半辣 / 半銃.
+// The pieces live in hkShape.ts (hand shape), hkScoring.ts (番) and
+// hkMoney.ts (points and who pays); this joins them up for the registry.
+
+import type { StyleEngine } from "./types";
+import { STYLE_LABEL, STYLE_SHAPE } from "./style";
+import { hkShanten, hkWaits, isHkComplete } from "./hkShape";
+import { DEFAULT_HK_RULES, HK_PATTERN_BY_ID, hkRulesOf, scoreHkHand, type HkContext, type HkRules } from "./hkScoring";
+import { hkPayments } from "./hkMoney";
+
+export type HkSituationExtra = Pick<HkContext, "kongDraw" | "lastTile" | "robKong" | "heavenly">;
+
+const shapeRules = (r: HkRules) => ({ sevenPairs: r.sevenPairs });
+
+export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
+  id: "hk",
+  label: STYLE_LABEL.hk,
+  shape: STYLE_SHAPE.hk,
+  defaultRules: DEFAULT_HK_RULES,
+  rulesOf: hkRulesOf,
+  defaultSituation: { kongDraw: false, lastTile: false, robKong: false, heavenly: "none" },
+
+  isComplete: (tiles, meldsNeeded, rules) => isHkComplete(tiles, meldsNeeded, shapeRules(rules)),
+  waits: (tiles, meldsNeeded, rules) => hkWaits(tiles, meldsNeeded, shapeRules(rules)),
+  shanten: (tiles, meldsNeeded, rules) => hkShanten(tiles, meldsNeeded, shapeRules(rules)),
+
+  score(hand, situation, rules) {
+    const r = scoreHkHand(hand, situation, rules);
+    if (!r) return null;
+    return {
+      total: r.fan,
+      limit: r.limit,
+      isWin: !r.belowMinimum,
+      ...(r.belowMinimum ? { notWinReason: `未夠番 · ${rules.minFan}番起糊` } : {}),
+      lines: r.matched.map((m) => {
+        const p = HK_PATTERN_BY_ID.get(m.id)!;
+        return { id: m.id, zh: p.zh, en: p.en, count: m.count, value: m.fan };
+      }),
+    };
+  },
+
+  payments: (win, rules, seats) => hkPayments({ winner: win.winner, fan: win.value, discarder: win.discarder }, rules, seats),
+
+  play: () => ({ bonusTiles: true, riichi: false, swap: false, passedWinBar: false, deadWall: 0 }),
+};

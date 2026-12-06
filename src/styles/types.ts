@@ -1,0 +1,39 @@
+// What each style gives the app's UI, beside its engine
+// (shared/engine/styles). The registry (index.ts) holds one per style.
+
+import type { ComponentType } from "react";
+import type { StyleScore } from "@mjwaits/shared/engine/styles/index";
+
+export interface StyleSituationProps<S> {
+  /** The style's extra situation, plus 自摸. */
+  value: S;
+  onChange: (s: S) => void;
+  /** Nothing called yet (天糊-type wins need it). */
+  concealed: boolean;
+}
+
+export interface StyleRulesSheetProps<R> {
+  rules: R;
+  onChange: (r: R) => void;
+  onClose: () => void;
+}
+
+export interface StyleUi<R = unknown, S = unknown> {
+  /**
+   * The app's own HKTW screens (its 台 Scoring tab, 設定 sheet, Ledger),
+   * built before styles - richer than this interface. Every other style
+   * fills in the parts below and gets the shared screens.
+   */
+  builtIn: boolean;
+  /** The situation chips under the wind pickers. */
+  Situation?: ComponentType<StyleSituationProps<S>>;
+  /** What's switched on, for the collapsed summary. */
+  situationLabels?: (s: S) => string[];
+  /** The 設定 sheet for the style's table rules. */
+  RulesSheet?: ComponentType<StyleRulesSheetProps<R>>;
+  /** A line under the result: what the score is worth. */
+  pointsNote?: (score: StyleScore, rules: R) => string | null;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyStyleUi = StyleUi<any, any>;

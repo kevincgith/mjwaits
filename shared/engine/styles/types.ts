@@ -1,0 +1,105 @@
+// What every mahjong style gives the rest of the app. A style (HKTW, HK,
+// later JP and others) is one StyleEngine in the registry (index.ts):
+// callers - the Scoring tab, the ledger, Play, bots, the Worker - ask it,
+// never branch on which style it is. Adding a style is adding a module
+// that implements this, plus its UI in src/styles; the registry's
+// Record<MjStyle, …> types make a missing piece a compile error.
+//
+// Everything here is plain data and pure functions: no React, no storage,
+// no browser APIs (the Worker runs it too).
+
+import type { Tile } from "../mahjong";
+import type { ParsedScoringHand, Wind } from "../scoring";
+import type { MjStyle, StyleLabel, StyleShape } from "./style";
+
+/** What a hand was won on - the part of the situation every style shares. */
+export interface BaseSituation {
+  seatWind: Wind;
+  roundWind: Wind;
+  selfDraw: boolean;
+  /** The tile that completed the hand (null: not given). */
+  winningTile: Tile | null;
+}
+
+/** One line of a score's breakdown. */
+export interface StyleScoreLine {
+  id: string;
+  zh: string;
+  en: string;
+  /** Instances (正花 ×2…). */
+  count: number;
+  /** What it adds, in the style's unit; "limit" when it makes the hand a limit hand. */
+  value: number | "limit";
+}
+
+/** A scored hand, in whatever unit the style counts in (台, 番, 翻…). */
+export interface StyleScore {
+  total: number;
+  /** Reached the style's ceiling (爆棚, 役滿…). */
+  limit: boolean;
+  /** Counts as a win at this table (e.g. HK's 起糊). */
+  isWin: boolean;
+  /** Why it isn't a win, when it isn't. */
+  notWinReason?: string;
+  lines: StyleScoreLine[];
+}
+
+/** One win, for the money. `value` is the score's total. */
+export interface StyleWin {
+  winner: number;
+  value: number;
+  /** The seat that threw the winning tile; null for a self-draw. */
+  discarder: number | null;
+}
+
+/** Which table features Play turns on for a style. */
+export interface PlayFeatures {
+  /** Flowers / seasons in the wall. */
+  bonusTiles: boolean;
+  /** 叮 (riichi-style declarations). */
+  riichi: boolean;
+  /** 換牌 swap round before the first draw. */
+  swap: boolean;
+  /** 過水: a passed-up win bars wins till the player's next discard. */
+  passedWinBar: boolean;
+  /** Tiles left unplayed at the wall's end. */
+  deadWall: number;
+}
+
+/**
+ * A style's engine. `R` is its table rules (what its 設定 edits), `X` the
+ * extra situation its scorer reads beyond BaseSituation.
+ */
+export interface StyleEngine<R = unknown, X extends object = object> {
+  id: MjStyle;
+  label: StyleLabel;
+  shape: StyleShape;
+
+  /** The rules a fresh table plays; and saved rules (anything) read over them. */
+  defaultRules: R;
+  rulesOf(saved: unknown): R;
+
+  /** The extra situation, all off. */
+  defaultSituation: X;
+
+  // Hand shape. `meldsNeeded`: melds the concealed tiles still have to make.
+  isComplete(tiles: Tile[], meldsNeeded: number, rules: R): boolean;
+  waits(tiles: Tile[], meldsNeeded: number, rules: R): Tile[];
+  shanten(tiles: Tile[], meldsNeeded: number, rules: R): number;
+
+  /** Score a complete hand; null when it isn't one. */
+  score(hand: ParsedScoringHand, situation: BaseSituation & X, rules: R): StyleScore | null;
+
+  /**
+   * Each seat's change for one win (sums to 0). Absent for a style whose
+   * money lives elsewhere (HKTW's 拉/踢 ledger in ledger.ts).
+   */
+  payments?(win: StyleWin, rules: R, seats: number): number[];
+
+  /** Play's table features, under these rules. */
+  play(rules: R): PlayFeatures;
+}
+
+/** Any style's engine, rules and situation unknown to the caller. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyStyleEngine = StyleEngine<any, any>;

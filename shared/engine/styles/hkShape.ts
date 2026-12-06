@@ -15,7 +15,7 @@
 // Special hands are fully concealed: they're only checked when the hand
 // still needs all 4 melds (nothing called).
 
-import { allTileKinds, getWaits, isCompleteHand, standardShanten, tileKey, type Tile } from "./mahjong";
+import { allTileKinds, getWaits, isCompleteHand, standardShanten, tileKey, type Tile } from "../mahjong";
 import { STYLE_SHAPE } from "./style";
 
 export const HK_MELDS = STYLE_SHAPE.hk.melds; // 4
