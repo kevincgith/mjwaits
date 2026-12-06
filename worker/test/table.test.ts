@@ -369,6 +369,14 @@ describe("playing", () => {
     const r = replay(record);
     expect(record.seats.map((p) => r.totals[p])).toEqual(latest.totals);
     expect(r.hands.length).toBe(latest.hand - 1);
+    // How each seat's hands went (for the bots' talk): one per hand ended,
+    // at most one dealing in, and nobody dealing in to a hand nobody won.
+    const outcomes = latest.outcomes!;
+    expect(outcomes.map((o) => o.length)).toEqual([0, 1, 2, 3].map(() => Math.min(latest.hand - 1, 5)));
+    for (let h = 0; h < outcomes[0].length; h++) {
+      const went = outcomes.map((o) => o[h]);
+      expect(went.filter((o) => o === "dealIn").length).toBeLessThanOrEqual(went.includes("win") ? 1 : 0);
+    }
     expect(host.errors).toEqual([]);
     expectNoLeaks(host.states);
   });

@@ -69,8 +69,10 @@ import {
   BOT_SPEEDS,
   DEFAULT_TABLE_SETTINGS,
   MYSTERY_BOT,
+  OUTCOMES_KEPT,
   parseTableMessage,
   type ChatMessage,
+  type HandOutcome,
   type SeatInfo,
   type TableAction,
   type TableBot,
@@ -143,6 +145,9 @@ interface Runtime {
   auto: number[]; // seats being played for
   last: TableAction | null;
   settled: number; // the last hand whose payments are in `totals`
+  // How each seat's last few hands went (won, dealt in, neither) - for the
+  // bots' talk, so every phone reads the same streaks (see TableState).
+  outcomes?: HandOutcome[][];
   scores: number; // entries in the record
   shown?: number[]; // this hand's end, losing hands hidden: who has shown theirs
   peeks?: Record<number, number>; // after 叮: who's looking at whose tiles, by seat
@@ -592,6 +597,7 @@ export class Table extends Hub<TableMessage> {
         rt.step = 1;
         rt.chips = {};
         rt.totals = [0, 0, 0, 0];
+        rt.outcomes = [[], [], [], []];
         // Anyone seated but not here is away from the first deal.
         const online = this.online();
         rt.seats.forEach((s, i) => s?.kind === "human" && !online.has(s.id) && (rt.away[i] = Date.now()));
@@ -1103,6 +1109,10 @@ export class Table extends Hub<TableMessage> {
           rt.totals[r.winner] += rt.pot!;
           rt.pot = 0;
         }
+        // (A hand with more than one winner counts as a win for each.)
+        const winners = r.winner === null ? [] : [r.winner, ...(r.alsoWon ?? []).map((w) => w.winner)];
+        const was = rt.outcomes ?? [[], [], [], []];
+        rt.outcomes = was.map((o, i) => [...o, winners.includes(i) ? "win" : r.from === i ? "dealIn" : "none"].slice(-OUTCOMES_KEPT) as HandOutcome[]);
         rt.settled = rt.hand;
       }
     }
@@ -1512,6 +1522,7 @@ export class Table extends Hub<TableMessage> {
       ...(shown.length ? { seeAllIds: shown } : {}),
       settings: rt.settings,
       totals: rt.totals,
+      ...(rt.outcomes ? { outcomes: rt.outcomes } : {}),
       hand: rt.hand,
       step: rt.step,
       // (In a claims window, its clock too: only for the ones it waits on.)

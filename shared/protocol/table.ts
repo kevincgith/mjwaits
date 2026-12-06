@@ -238,6 +238,10 @@ export type TableAction =
   | { kind: "win"; seats: number[]; from: number | null; robKong?: boolean }
   | { kind: "draw" }; // 流局
 
+// How a hand went for one seat (as speech.ts's Outcome).
+export type HandOutcome = "win" | "dealIn" | "none";
+export const OUTCOMES_KEPT = 5;
+
 export interface TableState {
   code: string;
   version: number; // one higher each send
@@ -264,6 +268,10 @@ export interface TableState {
   asking?: boolean;
   settings: TableSettings;
   totals: number[]; // per seat, over the hands played
+  // How each seat's last few hands went (OUTCOMES_KEPT of them), so the
+  // bots' talk reads the same streaks on every phone - one that's only
+  // just come to the table too. Absent from a server not yet sending it.
+  outcomes?: HandOutcome[][];
   hand: number; // hands dealt so far
   // Playing: the decision being waited on, and until when (ms since epoch;
   // null with no timer); `ready` - between hands, who's ready for the next.

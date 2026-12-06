@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { seededRng } from "./bots";
 import { RIVALS } from "./lines/rivals";
-import { callLines, isComeback, lineId, LineCounter, MYSTERY_SPEECH, named, pickSituation, situations, SPEECH, spokenText, type CallKind, type Outcome } from "./speech";
+import { callLines, forkDice, isComeback, lineId, LineCounter, MYSTERY_SPEECH, named, pickSituation, situations, SPEECH, spokenText, talkDice, type CallKind, type Outcome } from "./speech";
 
 describe("call bubbles", () => {
   const all = [...Object.values(SPEECH), MYSTERY_SPEECH];
@@ -137,5 +137,22 @@ describe("lines said aloud", () => {
     expect(lineId("老嘢眼利。")).toBe(lineId("老嘢眼利。"));
     expect(lineId("老嘢眼利。")).not.toBe(lineId("老嘢眼利！"));
     expect(lineId("老嘢眼利。")).toMatch(/^[0-9a-z]+$/);
+  });
+});
+
+describe("talkDice", () => {
+  it("rolls the same on every phone for the same moment, and differently for another", () => {
+    const a = talkDice("ABCD|3|talk|17");
+    const b = talkDice("ABCD|3|talk|17");
+    const c = talkDice("ABCD|3|talk|18");
+    const as = [a(), a(), a()];
+    expect([b(), b(), b()]).toEqual(as);
+    expect([c(), c(), c()]).not.toEqual(as);
+    for (const x of as) expect(x >= 0 && x < 1).toBe(true);
+  });
+  it("forks a stream of its own, the same from the same dice", () => {
+    const one = forkDice(talkDice("k"));
+    const two = forkDice(talkDice("k"));
+    expect([one(), one()]).toEqual([two(), two()]);
   });
 });

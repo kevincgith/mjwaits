@@ -244,3 +244,33 @@ export class LineCounter {
     return { ...this.counts };
   }
 }
+
+// ---- The same words on every phone ---------------------------------------------------
+
+// Online, each phone at the table decides what the bots say for itself -
+// so they all roll the same dice: a stream of numbers from a key naming the
+// moment (the table, the hand, what just happened), the same on every phone
+// that sees it. (mulberry32, seeded by an FNV-1a hash of the key.)
+export function talkDice(key: string): () => number {
+  let h = 0x811c9dc5;
+  for (const ch of key) {
+    h ^= ch.codePointAt(0)!;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return seeded(h);
+}
+function seeded(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// A stream of its own, from one number of `rand`'s: for a line said later,
+// so whatever else is drawn meanwhile leaves it as it is.
+export function forkDice(rand: () => number): () => number {
+  return seeded(Math.floor(rand() * 4294967296));
+}
