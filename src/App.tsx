@@ -51,7 +51,7 @@ import { OfflineSheet } from "./OfflineSheet";
 import { STYLE_UI } from "./styles";
 import { StyleResult } from "./styles/StyleResult";
 import { enabledStyles, loadAppStyle, loadStyleRules, saveAppStyle, saveStyleRules } from "./lib/appStyle";
-import { engineFor, STYLE_LABEL, styleOf, type MjStyle } from "@mjwaits/shared/engine/styles/index";
+import { DEFAULT_STYLE, engineFor, STYLE_LABEL, styleOf, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 import { savedSummary, styleTagline } from "./lib/playSaved";
 import { loadTestHands } from "./lib/lazyParts";
 import { inviteLaunch, startInstallAtInvite } from "./lib/onlineTable";
@@ -78,7 +78,6 @@ import { loadScores, saveScores, SCORES_KEY } from "./lib/scoreStore";
 import { ledgerHandOff } from "./lib/handOff";
 import { DEFAULT_SETTINGS as LEDGER_DEFAULTS, replayCached, type ScoreSettings } from "@mjwaits/shared/engine/ledger";
 import {
-  COMPLETE_SIZE,
   compareTiles,
   EFFICIENCY_HORIZON,
   MELDS_REQUIRED,
@@ -2921,10 +2920,21 @@ const HandScanner = forwardRef<
 function Calculator({
   initialHand,
   onInitialHandLoaded,
+  style = DEFAULT_STYLE,
+  styleRules,
 }: {
   initialHand?: string | null;
   onInitialHandLoaded?: () => void;
+  // The tools' style: its full hand caps the tiles (HK: 14), and at its
+  // own sizes its engine finds the waits (HK's 13-tile 十三么).
+  style?: MjStyle;
+  styleRules?: unknown;
 }) {
+  const engine = engineFor(style);
+  const COMPLETE_SIZE = engine.shape.completeSize;
+  const rules = styleRules ?? engine.defaultRules;
+  // The style's own waits / shanten at its hand's size; the shared ones below it.
+  const styleSized = (size: number) => style !== DEFAULT_STYLE && size === engine.shape.melds * 3 + 1;
   // `hand` always holds tiles in true input order - Sort never mutates it,
   // it only changes how `displayHand` (below) is derived for rendering/text.
   const [hand, setHand] = useState<HandTile[]>([]);
@@ -3034,11 +3044,22 @@ function Calculator({
   const hasJokers = useMemo(() => hand.some((t) => t.suit === "j"), [hand]);
   const outcome = useMemo(
     () =>
-      canCalculate && hand.length > 0 ? timed("Calculator · waits", () => getWaitsWithJokers(hand, meldsForSize(hand.length))) : null,
+      canCalculate && hand.length > 0
+        ? timed("Calculator · waits", () =>
+            styleSized(hand.length) && !hasJokers
+              ? ({ overflowed: false, results: engine.waits(hand, meldsForSize(hand.length), rules).map((wait: Tile) => ({ wait, jokers: [] })) } as ReturnType<typeof getWaitsWithJokers>)
+              : getWaitsWithJokers(hand, meldsForSize(hand.length))
+          )
+        : null,
     [hand, canCalculate]
   );
   const shantenValue = useMemo(
-    () => (canCalculate && hand.length > 0 && !hasJokers ? shanten(hand, meldsForSize(hand.length)) : null),
+    () =>
+      canCalculate && hand.length > 0 && !hasJokers
+        ? styleSized(hand.length)
+          ? engine.shanten(hand, meldsForSize(hand.length), rules)
+          : shanten(hand, meldsForSize(hand.length))
+        : null,
     [hand, canCalculate, hasJokers]
   );
   const notTenpaiCheckpoint =
@@ -3599,7 +3620,10 @@ function formatRegret(fraction: number): string {
 function WaitsTrainer({
   stats,
   setStats,
+  maxLevel = MAX_TRAINER_LEVEL,
 }: {
+  // The biggest level the style's hand allows (HK: 4 - 13 tiles).
+  maxLevel?: number;
   stats: Map<string, TrainerStatsEntry>;
   setStats: (updater: (prev: Map<string, TrainerStatsEntry>) => Map<string, TrainerStatsEntry>) => void;
 }) {
@@ -3732,7 +3756,7 @@ function WaitsTrainer({
     <>
       <div className="panel-header">
         <div className="segmented trainer-levels">
-          {Array.from({ length: MAX_TRAINER_LEVEL - MIN_TRAINER_LEVEL + 1 }, (_, i) => MIN_TRAINER_LEVEL + i).map(
+          {Array.from({ length: maxLevel - MIN_TRAINER_LEVEL + 1 }, (_, i) => MIN_TRAINER_LEVEL + i).map(
             (lvl) => (
               <button
                 key={lvl}
@@ -3758,7 +3782,7 @@ function WaitsTrainer({
         </button>
       </div>
       <p className="trainer-hint">
-        Level = hand size ({trainerHandSize(MIN_TRAINER_LEVEL)}–{trainerHandSize(MAX_TRAINER_LEVEL)} tiles) · Flush = one suit
+        Level = hand size ({trainerHandSize(MIN_TRAINER_LEVEL)}–{trainerHandSize(maxLevel)} tiles) · Flush = one suit
       </p>
 
       <div className="panel-header trainer-actions">
@@ -3909,7 +3933,9 @@ function WaitsTrainer({
 function DiscardTrainer({
   stats,
   setStats,
+  maxLevel = MAX_TRAINER_LEVEL,
 }: {
+  maxLevel?: number;
   stats: Map<string, DiscardTrainerStatsEntry>;
   setStats: (updater: (prev: Map<string, DiscardTrainerStatsEntry>) => Map<string, DiscardTrainerStatsEntry>) => void;
 }) {
@@ -4027,7 +4053,7 @@ function DiscardTrainer({
     <>
       <div className="panel-header">
         <div className="segmented trainer-levels">
-          {Array.from({ length: MAX_TRAINER_LEVEL - MIN_TRAINER_LEVEL + 1 }, (_, i) => MIN_TRAINER_LEVEL + i).map((lvl) => (
+          {Array.from({ length: maxLevel - MIN_TRAINER_LEVEL + 1 }, (_, i) => MIN_TRAINER_LEVEL + i).map((lvl) => (
             <button
               key={lvl}
               type="button"
@@ -4051,7 +4077,7 @@ function DiscardTrainer({
         </button>
       </div>
       <p className="trainer-hint">
-        Level = hand size ({trainerHandSize(MIN_TRAINER_LEVEL) + 1}–{trainerHandSize(MAX_TRAINER_LEVEL) + 1} tiles) · Flush =
+        Level = hand size ({trainerHandSize(MIN_TRAINER_LEVEL) + 1}–{trainerHandSize(maxLevel) + 1} tiles) · Flush =
         one suit
       </p>
 
@@ -4196,7 +4222,10 @@ function EndlessTrainer({
   stats,
   setStats,
   active,
+  melds = MELDS_REQUIRED,
 }: {
+  // The style's melds (HK: 4 - a 13-tile hand).
+  melds?: number;
   stats: EndlessStats;
   setStats: (updater: (prev: EndlessStats) => EndlessStats) => void;
   // The component stays mounted while other sub-tabs are shown (so a hand in
@@ -4220,7 +4249,7 @@ function EndlessTrainer({
   const [confirmNewHand, setConfirmNewHand] = useState(false);
   const busyRef = useRef(false);
 
-  const HAND_SIZE = MELDS_REQUIRED * 3 + 2; // 17
+  const HAND_SIZE = melds * 3 + 2; // 17 (HK: 14)
 
   const clearHistory = () => {
     undoStackRef.current = [];
@@ -4230,10 +4259,10 @@ function EndlessTrainer({
   };
 
   const deal = () => {
-    const dealt = dealEndlessHand();
+    const dealt = dealEndlessHand(melds);
     const drawn = drawFromWall(dealt.wall);
     const start = drawn.tile ? [...dealt.hand, drawn.tile] : dealt.hand;
-    const won = isCompleteHand(start, MELDS_REQUIRED);
+    const won = isCompleteHand(start, melds);
     busyRef.current = false;
     clearHistory();
     setGame({
@@ -4260,7 +4289,7 @@ function EndlessTrainer({
   const outcome = useMemo(
     () =>
       game && game.phase === "playing" && game.hand.length === HAND_SIZE
-        ? analyzeDiscardChoices(game.hand, MELDS_REQUIRED, seenPile, horizon)
+        ? analyzeDiscardChoices(game.hand, melds, seenPile, horizon)
         : null,
     [game, seenPile, horizon, HAND_SIZE]
   );
@@ -4268,7 +4297,7 @@ function EndlessTrainer({
   const handShanten = useMemo(
     () =>
       game && game.phase === "playing" && game.hand.length === HAND_SIZE
-        ? shanten(game.hand, MELDS_REQUIRED)
+        ? shanten(game.hand, melds)
         : null,
     [game, HAND_SIZE]
   );
@@ -4290,7 +4319,7 @@ function EndlessTrainer({
 
     const removeIdx = game.hand.findIndex((t) => tileKey(t) === kind);
     const afterHand = [...game.hand.slice(0, removeIdx), ...game.hand.slice(removeIdx + 1)];
-    const reachedTenpaiNow = !game.reachedTenpai && shanten(afterHand, MELDS_REQUIRED) === 0;
+    const reachedTenpaiNow = !game.reachedTenpai && shanten(afterHand, melds) === 0;
 
     const minShanten = Math.min(...outcome.choices.map((c) => c.resultingShanten));
     const pickedShanten =
@@ -4299,7 +4328,7 @@ function EndlessTrainer({
 
     const drawn = drawFromWall(game.wall);
     const nextHand = drawn.tile ? [...afterHand, drawn.tile] : afterHand;
-    const won = drawn.tile != null && isCompleteHand(nextHand, MELDS_REQUIRED);
+    const won = drawn.tile != null && isCompleteHand(nextHand, melds);
     const handOptimal = game.handOptimal + (optimal ? 1 : 0);
 
     const statsDelta: EndlessStats = {
@@ -4648,6 +4677,7 @@ function TrainerPanel({
   setDiscardStats,
   endlessStats,
   setEndlessStats,
+  style,
 }: {
   waitsStats: Map<string, TrainerStatsEntry>;
   setWaitsStats: (updater: (prev: Map<string, TrainerStatsEntry>) => Map<string, TrainerStatsEntry>) => void;
@@ -4655,8 +4685,12 @@ function TrainerPanel({
   setDiscardStats: (updater: (prev: Map<string, DiscardTrainerStatsEntry>) => Map<string, DiscardTrainerStatsEntry>) => void;
   endlessStats: EndlessStats;
   setEndlessStats: (updater: (prev: EndlessStats) => EndlessStats) => void;
+  // The tools' style: its hand size caps the levels and deals Endless.
+  style?: MjStyle;
 }) {
   const [sub, setSub] = useState<"waits" | "discards" | "endless">("waits");
+  const melds = engineFor(style ?? DEFAULT_STYLE).shape.melds;
+  const maxLevel = Math.min(MAX_TRAINER_LEVEL, melds);
   return (
     <section className="panel trainer-panel">
       <div className="segmented sub-tabs">
@@ -4686,12 +4720,12 @@ function TrainerPanel({
         </button>
       </div>
       <div className="card">
-        {sub === "waits" && <WaitsTrainer stats={waitsStats} setStats={setWaitsStats} />}
-        {sub === "discards" && <DiscardTrainer stats={discardStats} setStats={setDiscardStats} />}
+        {sub === "waits" && <WaitsTrainer stats={waitsStats} setStats={setWaitsStats} maxLevel={maxLevel} />}
+        {sub === "discards" && <DiscardTrainer stats={discardStats} setStats={setDiscardStats} maxLevel={maxLevel} />}
         {/* Endless stays mounted so a hand in progress survives a sub-tab switch;
             `display: contents` keeps its children laid out as if direct siblings. */}
         <div style={{ display: sub === "endless" ? "contents" : "none" }}>
-          <EndlessTrainer stats={endlessStats} setStats={setEndlessStats} active={sub === "endless"} />
+          <EndlessTrainer stats={endlessStats} setStats={setEndlessStats} active={sub === "endless"} melds={melds} />
         </div>
       </div>
     </section>
@@ -11331,14 +11365,17 @@ function App() {
     statsMap(savedStats.discards)
   );
   const [endlessTrainerStats, setEndlessTrainerStats] = useState<EndlessStats>(savedStats.endless);
+  // Endless in another style (another hand size) keeps its own tally.
+  const [endlessBy, setEndlessBy] = useState<Record<string, EndlessStats>>(savedStats.endlessBy ?? {});
   useEffect(
     () =>
       saveTrainerStats({
         waits: [...waitsTrainerStats.values()],
         discards: [...discardTrainerStats.values()],
         endless: endlessTrainerStats,
+        ...(Object.keys(endlessBy).length ? { endlessBy } : {}),
       }),
-    [waitsTrainerStats, discardTrainerStats, endlessTrainerStats]
+    [waitsTrainerStats, discardTrainerStats, endlessTrainerStats, endlessBy]
   );
   // Seating tab player names, lifted here for the same reason: custom initials
   // should survive switching sub-tabs / tabs and the seating Reset - it's the same
@@ -11623,15 +11660,23 @@ function App() {
           }}
         />
       )}
-      {!sharedScores && mode === "calculator" && <Calculator initialHand={calcLinkHand} onInitialHandLoaded={() => setCalcLinkHand(null)} />}
+      {!sharedScores && mode === "calculator" && (
+        <Calculator key={appStyle} style={appStyle} styleRules={rulesFor(appStyle)} initialHand={calcLinkHand} onInitialHandLoaded={() => setCalcLinkHand(null)} />
+      )}
       {!sharedScores && mode === "trainer" && (
         <TrainerPanel
           waitsStats={waitsTrainerStats}
           setWaitsStats={setWaitsTrainerStats}
           discardStats={discardTrainerStats}
           setDiscardStats={setDiscardTrainerStats}
-          endlessStats={endlessTrainerStats}
-          setEndlessStats={setEndlessTrainerStats}
+          key={appStyle}
+          style={appStyle}
+          endlessStats={appStyle === DEFAULT_STYLE ? endlessTrainerStats : (endlessBy[appStyle] ?? EMPTY_ENDLESS_STATS)}
+          setEndlessStats={
+            appStyle === DEFAULT_STYLE
+              ? setEndlessTrainerStats
+              : (up) => setEndlessBy((by) => ({ ...by, [appStyle]: up(by[appStyle] ?? EMPTY_ENDLESS_STATS) }))
+          }
         />
       )}
       {!sharedScores && mode === "scores" && (

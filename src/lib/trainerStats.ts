@@ -54,6 +54,8 @@ export interface SavedTrainerStats {
   waits: TrainerStatsEntry[];
   discards: DiscardTrainerStatsEntry[];
   endless: EndlessStats;
+  // Endless in a style other than HKTW (its hands are another size), by style.
+  endlessBy?: Record<string, EndlessStats>;
 }
 
 const isCount = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
@@ -83,16 +85,22 @@ export function parseTrainerStats(raw: string | null): SavedTrainerStats {
   }
   if (typeof saved !== "object" || saved === null) return empty;
   const s = saved as Record<string, unknown>;
-  const endlessIn = (typeof s.endless === "object" && s.endless !== null ? s.endless : {}) as Record<string, unknown>;
-  const endless = { ...EMPTY_ENDLESS_STATS };
-  for (const k of Object.keys(endless) as (keyof EndlessStats)[]) {
-    const v = endlessIn[k];
-    if (isCount(v)) endless[k] = v;
-  }
+  const readEndless = (raw: unknown): EndlessStats => {
+    const endlessIn = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+    const endless = { ...EMPTY_ENDLESS_STATS };
+    for (const k of Object.keys(endless) as (keyof EndlessStats)[]) {
+      const v = endlessIn[k];
+      if (isCount(v)) endless[k] = v;
+    }
+    return endless;
+  };
+  const byIn = typeof s.endlessBy === "object" && s.endlessBy !== null ? (s.endlessBy as Record<string, unknown>) : {};
+  const endlessBy = Object.fromEntries(Object.entries(byIn).map(([style, st]) => [style, readEndless(st)]));
   return {
     waits: Array.isArray(s.waits) ? s.waits.filter(isWaitsEntry) : [],
     discards: Array.isArray(s.discards) ? s.discards.filter(isDiscardsEntry) : [],
-    endless,
+    endless: readEndless(s.endless),
+    ...(Object.keys(endlessBy).length ? { endlessBy } : {}),
   };
 }
 

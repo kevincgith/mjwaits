@@ -293,9 +293,10 @@ function shuffle<T>(arr: T[]): T[] {
 // shuffled wall; `wall` is the rest of the live tiles, to draw from one at a
 // time. The Endless mode draws once immediately to reach the 17-tile
 // "just drew" state.
-export function dealEndlessHand(): { hand: Tile[]; wall: Tile[] } {
+// `melds`: the style's (HK: 4, 13 tiles).
+export function dealEndlessHand(melds: number = MELDS_REQUIRED): { hand: Tile[]; wall: Tile[] } {
   const wall = shuffle(fullWall());
-  const hand = wall.splice(0, MELDS_REQUIRED * 3 + 1);
+  const hand = wall.splice(0, melds * 3 + 1);
   return { hand, wall };
 }
 
