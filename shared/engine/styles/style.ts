@@ -3,7 +3,7 @@
 // (Scoring, Waits, Drills) follow the app's current one. House rules (the
 // 設定 sheet) only tweak values within a style; they never switch it.
 //
-// - hktw: 港式台牌, 16 tiles (5 melds + a pair), scored in 台. Everything the
+// - hktw: 港式台牌, 16 tiles (5 melds + a pair), scored in 番. Everything the
 //   app did before HK style - a game saved without a style is this one.
 // - hk:   港式, 13 tiles (4 melds + a pair), scored in 番.
 
@@ -43,13 +43,14 @@ export interface StyleLabel {
   name: string;
   /** Its name written out, as the Play home's tagline has it (港式台灣牌). */
   fullName: string;
-  /** The scoring unit. */
+  /** The scoring unit, as every screen writes it after a number (HKTW's
+   *  台 has always been called 番 in the app). */
   unit: string;
   /** What a hand at the style's ceiling is called. */
   limit: string;
 }
 
 export const STYLE_LABEL: Record<MjStyle, StyleLabel> = {
-  hktw: { zh: "港台", en: "HKTW", name: "港式台牌", fullName: "港式台灣牌", unit: "台", limit: "Limit" },
+  hktw: { zh: "港台", en: "HKTW", name: "港式台牌", fullName: "港式台灣牌", unit: "番", limit: "Limit" },
   hk: { zh: "港式", en: "HK", name: "港式", fullName: "港式", unit: "番", limit: "爆棚" },
 };

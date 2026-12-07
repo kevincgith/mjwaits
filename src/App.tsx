@@ -49,6 +49,7 @@ import { Crashed } from "./Crashed";
 import { rewriteAddress, useBackClose } from "./lib/backButton";
 import { OfflineSheet } from "./OfflineSheet";
 import { STYLE_UI } from "./styles";
+import { PlainSituation, plainSituationLabels } from "./styles/plain";
 import { StyleLines, StyleResult } from "./styles/StyleResult";
 import { enabledStyles, loadAppStyle, loadPlayStyle, loadStyleRules, saveAppStyle, saveStyleRules } from "./lib/appStyle";
 import { DEFAULT_STYLE, engineFor, STYLE_LABEL, styleOf, type AnyStyleEngine, type MjStyle, type StyleLabel, type StyleScore } from "@mjwaits/shared/engine/styles/index";
@@ -6696,6 +6697,8 @@ function ScoringPanel({
   const shape = engine.shape;
   const rulesForStyle = styleRules ?? engine.defaultRules;
   const scanShape = useMemo(() => scanShapeOf(engine, rulesForStyle), [engine, rulesForStyle]);
+  // Flowers and seasons in play (HKTW always; HK unless its rules take them out).
+  const usesBonus = !otherStyle || engine.play(rulesForStyle).bonusTiles;
   // Its situation: 自摸 and its own extras (winds are the shared pickers).
   const [styleSituation, setStyleSituation] = useState<Record<string, unknown> & { selfDraw: boolean }>(() => ({ selfDraw: false, ...engine.defaultSituation }));
   const [styleRulesOpen, setStyleRulesOpen] = useState(false);
@@ -7231,6 +7234,11 @@ function ScoringPanel({
   useEffect(() => {
     setFlowerDraw((c) => Math.min(c, bonusTiles.length));
   }, [bonusTiles.length]);
+  // A style or table with no flowers drops any already entered (a scan, a
+  // link, or the rules just switched them off).
+  useEffect(() => {
+    if (!usesBonus && bonusTiles.length > 0) setBonusTiles([]);
+  }, [usesBonus, bonusTiles.length]);
   useEffect(() => {
     setKongDraw((c) => Math.min(c, kongCount));
   }, [kongCount]);
@@ -8023,6 +8031,7 @@ function ScoringPanel({
     );
   // Bonus tiles (flowers/seasons) always go to 門前 - they're set aside the
   // moment they're drawn - whatever `addTo` says.
+  // (None for a style or table that plays without flowers.)
   const renderPickerBonus = (tile: BonusTile): ReactNode => (
     <BonusTileButton key={`${tile.kind}${tile.rank}`} tile={tile} onClick={() => addBonusTile(tile)} disabled={hasBonusTile(tile)} />
   );
@@ -8418,8 +8427,9 @@ function ScoringPanel({
     robKong > 0 && countLabel("搶槓", robKong),
     visibleExhaustEffective !== "none" && VISIBLE_EXHAUST_LABELS[visibleExhaustEffective],
   ].filter((l): l is string => typeof l === "string");
-  const summaryLabels = otherStyle ? (styleUi.situationLabels?.(styleSituation) ?? []) : activeConditionLabels;
-  const StyleSituation = otherStyle ? styleUi.Situation : undefined;
+  // A style with no chips of its own still gets 自摸.
+  const summaryLabels = otherStyle ? (styleUi.Situation ? (styleUi.situationLabels?.(styleSituation) ?? []) : plainSituationLabels(styleSituation)) : activeConditionLabels;
+  const StyleSituation = otherStyle ? (styleUi.Situation ?? PlainSituation) : undefined;
   const StyleRulesSheet = otherStyle ? styleUi.RulesSheet : undefined;
 
   return (
@@ -8496,6 +8506,7 @@ function ScoringPanel({
           <ToolbarIcon kind="photos" />
           <span className="toolbar-label">Photos</span>
         </button>
+        {(!otherStyle || StyleRulesSheet) && (
         <button
           type="button"
           className={`toolbar-button toolbar-rules${(otherStyle ? styleRulesCustom : rulesAffectScoring(taiRules.rules)) ? " is-custom" : ""}`}
@@ -8505,6 +8516,7 @@ function ScoringPanel({
           <ToolbarIcon kind="settings" />
           <span className="toolbar-label">設定</span>
         </button>
+        )}
         <span className="toolbar-status">
           {/* The tile count while entering, then the total in its place once
               the hand scores (a scored hand is always complete, so the count
@@ -8851,7 +8863,7 @@ function ScoringPanel({
             </div>
 
             {pickerLayout === "numpad" ? (
-              <NumpadPicker renderTile={renderPickerTile} renderBonus={renderPickerBonus} backspace={backspaceKey} />
+              <NumpadPicker renderTile={renderPickerTile} renderBonus={usesBonus ? renderPickerBonus : undefined} backspace={backspaceKey} />
             ) : (
             <div className="tile-picker">
               {SUIT_ORDER.map((suit) => (
@@ -8863,7 +8875,7 @@ function ScoringPanel({
               ))}
               {/* ⌫ last of all, in the corner after 竹. */}
               <div className="suit-row bonus-row">
-                {BONUS_TILES.map(renderPickerBonus)}
+                {usesBonus && BONUS_TILES.map(renderPickerBonus)}
                 {backspaceKey}
               </div>
             </div>
@@ -9148,7 +9160,7 @@ function ScoringPanel({
           label={engine.label}
           custom={styleRulesCustom}
           pointsNote={styleUi.pointsNote?.(styleScoring.result, rulesForStyle) ?? null}
-          onRules={() => setStyleRulesOpen(true)}
+          onRules={StyleRulesSheet ? () => setStyleRulesOpen(true) : undefined}
           resultRef={resultRef}
           onJump={jumpToResult}
         />

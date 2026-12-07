@@ -9,7 +9,7 @@
 // everything the seat can't see is shuffled.
 
 import { sortTiles, type Tile } from "./mahjong";
-import { DEAD_WALL_SIZE, liveTilesLeft, type Chain, type GameMeld, type GameState, type HandResult, type Player, type TableBonus } from "./game";
+import { deadWallSize, liveTilesLeft, type Chain, type GameMeld, type GameState, type HandResult, type Player, type TableBonus } from "./game";
 import { patternDisplayName, type ScoreResult } from "./scoring";
 import type { StyleScore } from "./styles/index";
 
@@ -232,7 +232,7 @@ export function viewFor(s: GameState, you: number, shown: (seat: number) => bool
     you,
     players,
     wallLeft: liveTilesLeft(s),
-    deadWall: Math.min(DEAD_WALL_SIZE, s.wall.length),
+    deadWall: Math.min(deadWallSize(s), s.wall.length),
     dealer: s.dealer,
     roundWind: s.roundWind,
     dealerStreak: s.dealerStreak,

@@ -8,6 +8,7 @@ import { parseHand, type Tile } from "@mjwaits/shared/engine/mahjong";
 import { applyTurnMove, claimOptions, dealHand, resolveClaims, type GameState } from "@mjwaits/shared/engine/game";
 import { DEFAULT_HK_RULES } from "@mjwaits/shared/engine/styles/hkScoring";
 import { DEFAULT_STYLE, STYLE_SHAPE, STYLES, styleOf } from "@mjwaits/shared/engine/styles/index";
+import { registerTestStyle } from "@mjwaits/shared/engine/styles/testStyle";
 import { replay, type ScoreGame } from "@mjwaits/shared/engine/ledger";
 import { PROTOCOL_VERSION } from "@mjwaits/shared/protocol/limits";
 import { blindPicks, botSplit, SWAP_PACE_MS, SWAP_TIMER_S, takeOrder, type Pile } from "@mjwaits/shared/engine/swap";
@@ -1881,6 +1882,9 @@ describe("HK's own moves at an online table: 花糊 and 十三么 robbing a conc
 // over real sockets for three hands - dealt to the style's shape, money
 // summing to nothing, the table's record replaying to its totals, and each
 // phone sent only what it may see. A new style is held to this at once.
+// 測試, the test-only third style, online too.
+registerTestStyle();
+
 describe.each(STYLES)("every style online: %s", (style) => {
   it("plays three hands, pays them, and keeps a record that agrees", { timeout: 180_000 }, async () => {
     const { code, host } = await withBots(0, style === DEFAULT_STYLE ? {} : { style });

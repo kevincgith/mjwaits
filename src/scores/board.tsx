@@ -278,7 +278,7 @@ export function RecentRows({
       let row: ReactNode = null;
       if (ev.t === "win" || ev.t === "draw") {
         const h = handAt(state, i);
-        if (h) row = <HandRow h={h} store={store} />;
+        if (h) row = <HandRow h={h} store={store} unit={STYLE_LABEL[state.style].unit} />;
       } else row = <EventRow ev={ev} deltas={stepAt(state, i)?.deltas ?? {}} />;
       const by = entryBy?.(i);
       if (!row) return null;
@@ -1163,7 +1163,7 @@ export function Board({
   );
 }
 
-export function HandRow({ h, store }: { h: HandResult; store: ScoreStore }) {
+export function HandRow({ h, store, unit }: { h: HandResult; store: ScoreStore; unit: string }) {
   const tags = [
     h.multi > 1 ? (h.multi === 2 ? "雙響" : "三響") : null,
     h.pairs.some((p) => p.lahKind === "拉") ? "拉" : null,
@@ -1191,7 +1191,7 @@ export function HandRow({ h, store }: { h: HandResult; store: ScoreStore }) {
                 </span>
               ))}
               <span className="sc-hand-how">{h.selfDraw ? "自摸" : `食 ${h.from}`}</span>
-              <span className="sc-hand-tai">{h.winners.map((w) => `${fmt(w.tai)}番`).join(" / ")}</span>
+              <span className="sc-hand-tai">{h.winners.map((w) => `${fmt(w.tai)}${unit}`).join(" / ")}</span>
             </>
           )}
         </span>

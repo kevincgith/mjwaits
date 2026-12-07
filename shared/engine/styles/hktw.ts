@@ -64,7 +64,7 @@ export const HKTW_ENGINE: StyleEngine<TaiRules, HktwSituationExtra> = {
     return { total: r.total, limit: false, isWin: true, lines };
   },
 
-  // HKTW plays every tile (no 留底) - game.ts's DEAD_WALL_SIZE.
+  // HKTW plays every tile (no 留底).
   // (一炮多響 is the table's own setting here.)
   play: () => ({ bonusTiles: true, riichi: true, swap: true, passedWinBar: "until-discard", deadWall: 0, tableBonuses: true, luck: true, kongBao: true, bonusWin: false }),
 };

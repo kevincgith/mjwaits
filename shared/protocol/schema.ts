@@ -23,8 +23,13 @@ export function literal<const L extends string | number | boolean>(lit: L): Sche
 }
 
 export function oneOf<const L extends string>(...options: L[]): Schema<L> {
+  return inList(options);
+}
+
+/** One of a list read when each message is checked (a registry, say), not when the schema is made. */
+export function inList<L extends string>(options: readonly L[]): Schema<L> {
   return {
-    check: (v, path) => (typeof v === "string" && (options as string[]).includes(v) ? ok(v as L) : fail(path, `expected one of ${options.join(", ")}`)),
+    check: (v, path) => (typeof v === "string" && (options as readonly string[]).includes(v) ? ok(v as L) : fail(path, `expected one of ${options.join(", ")}`)),
   };
 }
 

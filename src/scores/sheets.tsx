@@ -413,6 +413,7 @@ export function WinSheet({
   const engine = engineFor(state.style);
   const styleRules = engine.rulesOf(state.styleRules);
   const minWin = engine.minWin(styleRules);
+  const unit = STYLE_LABEL[styleOf(state.style)].unit;
   // The keypad stops at the style's limit (HK 爆棚) as well as 封頂.
   const maxWin = engine.maxWin(styleRules);
   const keyMax = maxWin === null ? state.settings.scoreCap : state.settings.scoreCap == null ? maxWin : Math.min(maxWin, state.settings.scoreCap);
@@ -496,7 +497,7 @@ export function WinSheet({
       {initial?.note && <p className="sc-note">{initial.note}</p>}
       {underMin && (
         <p className="sc-warn" role="alert">
-          {minWin}番起糊 - a win needs at least {minWin}.
+          {minWin}{unit}起糊 - a win needs at least {minWin}.
         </p>
       )}
 
@@ -536,7 +537,7 @@ export function WinSheet({
 
       <div className="sc-tai-row">
         {/* Fixed width, as on 特別獎罰 and 詐胡, so the field sits in the same place on every tab. */}
-        <span className="sc-label sc-label-fixed">番 Farn</span>
+        <span className="sc-label sc-label-fixed">{unit === "番" ? "番 Farn" : unit}</span>
         <div className="sc-tai-fields">
           {entries.map((e, i) => (
             <button key={e.seat} type="button" className={`sc-tai${focus === i ? " is-focus" : ""}`} onClick={() => setFocus(i)} aria-label={`${seats[e.seat]}'s farn`}>
@@ -613,7 +614,7 @@ export function WinSheet({
       <PayTable
         cols={[
           { key: "base", label: "底" },
-          { key: "tai", label: "番" },
+          { key: "tai", label: unit },
           { key: "dealer", label: "莊" },
           { key: "multi", label: multi === 3 ? "三響" : "雙響" },
           { key: "lah", label: "拉踢" },

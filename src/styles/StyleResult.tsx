@@ -17,7 +17,8 @@ export function StyleResult({
   /** The table's rules differ from the house's. */
   custom: boolean;
   pointsNote: string | null;
-  onRules: () => void;
+  /** Opens the style's 設定 sheet (none if it has no table rules). */
+  onRules?: () => void;
   resultRef?: React.Ref<HTMLDivElement>;
   onJump?: () => void;
 }) {
@@ -28,12 +29,15 @@ export function StyleResult({
         <span className="result-total-label">
           Total
           {score.limit && <span className="rules-badge">{label.limit}</span>}
-          {!score.isWin && (
-            <button type="button" className="rules-badge is-warning" onClick={(e) => (e.stopPropagation(), onRules())}>
-              {score.notWinReason ?? "Not a win"}
-            </button>
-          )}
-          {custom && score.isWin && (
+          {!score.isWin &&
+            (onRules ? (
+              <button type="button" className="rules-badge is-warning" onClick={(e) => (e.stopPropagation(), onRules())}>
+                {score.notWinReason ?? "Not a win"}
+              </button>
+            ) : (
+              <span className="rules-badge is-warning">{score.notWinReason ?? "Not a win"}</span>
+            ))}
+          {custom && score.isWin && onRules && (
             <button type="button" className="rules-badge" onClick={(e) => (e.stopPropagation(), onRules())}>
               Table rules
             </button>

@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { seededRng } from "./bots";
 import { exportScores, parseBackup, replay, DEFAULT_SETTINGS, type ScoreStore } from "./ledger";
-import { sameTile } from "./game";
+import { liveTilesLeft, newGame, playFeatures, sameTile } from "./game";
 import { allTileKinds, tileKey, type Tile } from "./mahjong";
 import { STYLE_LABEL, STYLE_SHAPE, STYLES, engineFor, rulesFor, type AnyStyleEngine } from "./styles/index";
 import { ledgerGame, playTable } from "./testkit";
 import type { Wind } from "./scoring";
+import { registerTestStyle } from "./styles/testStyle";
+
+// 測試, a test-only third style, runs every check below beside the real ones.
+registerTestStyle();
 
 // What every registered style must do, checked the same way for each - no
 // style named here. A new style (JP…) is held to all of it the moment it's
@@ -131,6 +135,15 @@ describe.each(STYLES)("style %s", (style) => {
       expect(f[offender]).toBeLessThan(0);
       f.forEach((d, s) => s !== offender && expect(d).toBeGreaterThanOrEqual(0));
     }
+  });
+
+  it("keeps its dead wall back (留底), never drawn", () => {
+    const g = newGame({ style, styleRules: rules });
+    const dead = playFeatures(g).deadWall;
+    expect(liveTilesLeft(g)).toBe(Math.max(0, g.wall.length - dead));
+    // Wall less the dead wall runs out: the live count reaches 0 with the dead tiles still there.
+    const left = { ...g, wall: g.wall.slice(0, dead) };
+    expect(liveTilesLeft(left)).toBe(0);
   });
 
   it("plays whole games with the kit's player: legal, tiles all there, money and ledger agreeing", () => {

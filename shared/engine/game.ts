@@ -56,10 +56,9 @@ export const SEATS = 4;
 export const HUMAN = 0;
 // Tiles left unplayed at the back of the wall: once only these remain, the
 // hand is an exhaustive draw (流局). Taiwanese tables commonly keep 16.
-// Tiles kept back at the wall's end, never drawn (留底). HKTW plays every
-// tile: none. (A table that kept 16 back hid them - 剩:0張 with 16 still
-// unseen.)
-export const DEAD_WALL_SIZE = 0;
+// Tiles kept back at the wall's end, never drawn (留底): the style's own
+// count (PlayFeatures.deadWall). HKTW and HK play every tile: none.
+export const deadWallSize = (s: TableStyle) => playFeatures(s).deadWall;
 
 export type WallTile = { tile: Tile } | { bonus: BonusTile };
 
@@ -450,7 +449,7 @@ function cloneState(s: GameState): GameState {
   };
 }
 
-export const liveTilesLeft = (s: GameState) => Math.max(0, s.wall.length - DEAD_WALL_SIZE);
+export const liveTilesLeft = (s: GameState) => Math.max(0, s.wall.length - deadWallSize(s));
 
 // Draws one tile for `seat` (front of the wall, or the back for a
 // replacement), setting aside any bonus tiles and replacing them from the
@@ -475,7 +474,8 @@ function drawInto(s: GameState, seat: number, fromBack: boolean, pause = false):
   if (!fromBack && s.fun?.seat === seat && p.hand.length === meldsNeeded(p, s) * 3 + 1) {
     luckyDraw(p.hand, meldsNeeded(p, s), s.wall, s.fun, !p.riichi?.passed && !p.overWater, Math.random, p.melds);
   }
-  while (s.wall.length > DEAD_WALL_SIZE) {
+  const dead = deadWallSize(s);
+  while (s.wall.length > dead) {
     delete s.players[seat].passedPung; // a draw lifts a passed pung
     delete s.players[seat].passedWin; // and a passed win's tile (蘇州過後無艇搭)
     delete s.players[seat].passedPungs;

@@ -1079,7 +1079,7 @@ export function HandsTable({ store, game, state }: { store: ScoreStore; game: Sc
       <div className="sc-sheet-table" role="table" aria-label="Every hand, and what each player won or paid">
         <div className="sc-sheet-row is-head" style={cols} role="row">
           <span>#</span>
-          <span>番</span>
+          <span>{STYLE_LABEL[state.style].unit}</span>
           {players.map((p) => (
             <span key={p} className={`sc-sheet-name sc-c${colorOf(store, p)}`}>
               {p}
@@ -1101,7 +1101,7 @@ export function HandsTable({ store, game, state }: { store: ScoreStore; game: Sc
                 {what(row)}
                 {players.map((p) => cell(row, p))}
               </div>
-              {isOpen && row.kind === "hand" && <HandDetail h={row.h} bonuses={row.bonuses} payIns={row.payIns} />}
+              {isOpen && row.kind === "hand" && <HandDetail h={row.h} bonuses={row.bonuses} payIns={row.payIns} unit={STYLE_LABEL[state.style].unit} />}
             </Fragment>
           );
         })}
@@ -1122,9 +1122,9 @@ export function HandsTable({ store, game, state }: { store: ScoreStore; game: Sc
 
 // One hand opened in the 局 sheet: the round, each payment and its parts,
 // and anything else that moved (反雪, the Jackpot).
-export function HandDetail({ h, bonuses, payIns }: { h: HandResult; bonuses: number; payIns: number }) {
+export function HandDetail({ h, bonuses, payIns, unit }: { h: HandResult; bonuses: number; payIns: number; unit: string }) {
   const lines: string[] = h.pairs.map((p) => {
-    const parts = [p.base ? `底${fmt(p.base)}` : null, `番${fmt(p.tai)}`, p.dealer ? `莊${fmt(p.dealer)}` : null, p.multi ? `${h.multi === 3 ? "三響" : "雙響"}${fmt(p.multi)}` : null, p.lahKind ? `${p.lahKind}${fmt(p.lah)}` : null].filter(Boolean);
+    const parts = [p.base ? `底${fmt(p.base)}` : null, `${unit}${fmt(p.tai)}`, p.dealer ? `莊${fmt(p.dealer)}` : null, p.multi ? `${h.multi === 3 ? "三響" : "雙響"}${fmt(p.multi)}` : null, p.lahKind ? `${p.lahKind}${fmt(p.lah)}` : null].filter(Boolean);
     return `${p.payer} → ${p.winner} ${fmt(p.worth)} · ${parts.join(" ")}`;
   });
   for (const f of h.fanXue) lines.push(`${f.from} → ${f.to} ${fmt(f.amount)} · 反雪`);
@@ -1137,7 +1137,7 @@ export function HandDetail({ h, bonuses, payIns }: { h: HandResult; bonuses: num
       <span className="sc-help">
         {h.label} · 莊 {h.dealer}
         {h.streak > 0 ? ` 連${h.streak}` : ""}
-        {h.multi > 1 ? ` · ${h.winners.map((w) => `${w.player} ${fmt(w.tai)}番`).join(", ")}` : ""}
+        {h.multi > 1 ? ` · ${h.winners.map((w) => `${w.player} ${fmt(w.tai)}${unit}`).join(", ")}` : ""}
       </span>
       {/* The patterns behind each winner's tai, for a hand scored on Scoring. */}
       {h.winners
@@ -1163,6 +1163,7 @@ const PATTERNS_VIEW_KEY = "mjwaits.patternsView";
 // 牌型: the game's biggest hand up top, then either each pattern's count or
 // each player's hands, biggest first (picked, and remembered on this phone).
 export function PatternsCard({ state, store }: { state: ReplayState; store: ScoreStore }) {
+  const unit = STYLE_LABEL[state.style].unit;
   const rows = patternCounts(state);
   const players = useMemo(() => handsByPlayer(state), [state]);
   const max = Math.max(1, ...rows.map((r) => r.count));
@@ -1205,7 +1206,7 @@ export function PatternsCard({ state, store }: { state: ReplayState; store: Scor
           <span className="sc-help">最大一舖 · Biggest hand</span>
           <span className="sc-top-hand-main">
             <span className={`sc-dot sc-c${colorOf(store, top.player)}`} />
-            <strong>{top.player}</strong> {fmt(top.h.tai)}番 <span className="sc-help">· {top.h.label}{howWon(top.h) && ` · ${howWon(top.h)}`}</span>
+            <strong>{top.player}</strong> {fmt(top.h.tai)}{unit} <span className="sc-help">· {top.h.label}{howWon(top.h) && ` · ${howWon(top.h)}`}</span>
           </span>
           {top.h.patterns.length > 0 && <span className="sc-sheet-patterns">{patternLine(top.h)}</span>}
         </div>
@@ -1228,7 +1229,7 @@ export function PatternsCard({ state, store }: { state: ReplayState; store: Scor
                   </span>
                   {(all ? hands : hands.slice(0, HANDS_SHOWN)).map((h) => (
                     <span key={h.hand} className="sc-hands-by-hand">
-                      <strong className="sc-num">{fmt(h.tai)}番</strong>
+                      <strong className="sc-num">{fmt(h.tai)}{unit}</strong>
                       <span>
                         <span className="sc-help">
                           {h.label}

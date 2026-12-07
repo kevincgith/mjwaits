@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { parseHand } from "../mahjong";
 import { parseScoringHand } from "../scoring";
 import { STYLE_ENGINES, STYLES, engineFor, isStyle } from "./index";
+import { registerTestStyle } from "./testStyle";
+
+registerTestStyle();
 
 const base = { seatWind: 1 as const, roundWind: 1 as const, selfDraw: false, winningTile: null };
 
@@ -15,7 +18,8 @@ describe("style registry", () => {
     for (const style of STYLES) {
       const e = engineFor(style);
       const rules = e.defaultRules;
-      const hand = style === "hk" ? "123m456m789t111z5b" : "123m456m789t111z222z5b";
+      // The style's sets, then a lone 5b to wait on.
+      const hand = ["123m", "456m", "789t", "111z", "222z", "333z"].slice(0, e.shape.melds).join("") + "5b";
       const tiles = parseHand(hand);
       expect(tiles.length).toBe(e.shape.handSize);
       expect(e.shanten(tiles, e.shape.melds, rules)).toBe(0);

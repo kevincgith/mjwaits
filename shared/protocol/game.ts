@@ -9,7 +9,7 @@
 // itself: a record the ledger can't read is refused too.
 
 import { replay, type ScoreGame } from "../engine/ledger";
-import { array, bool, int, literal, nullable, num, object, oneOf, optional, str, tagged, type Infer, type Result, type Schema } from "./schema";
+import { array, bool, inList, int, literal, nullable, num, object, oneOf, optional, str, tagged, type Infer, type Result, type Schema } from "./schema";
 import { STYLES, engineFor, styleOf, type MjStyle } from "../engine/styles/index";
 import { PATTERN_NAME_MAX } from "./limits";
 
@@ -111,7 +111,8 @@ export const EventSchema = tagged({
 // A game's style, and its table rules (each style's own shape): read
 // through the style's engine, which keeps only what it knows - so what a
 // phone sends can only ever be rules the engine would have made itself.
-export const styleSchema = oneOf<MjStyle>(...STYLES);
+// The registry's styles (read per message, so every registered one is let in).
+export const styleSchema = inList<MjStyle>(STYLES);
 const MAX_STYLE_RULES = 4000;
 export const styleRulesSchema: Schema<unknown> = {
   check: (v, path) => {

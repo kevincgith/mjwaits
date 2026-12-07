@@ -394,7 +394,7 @@ const SAVE_DELAY_MS = 500;
 // 聽 Waits, for a tile held or lifted to throw: throwing it would leave you ready -
 // on these, each with how many you can't see and the hand's 番 on it. Over
 // the tile (`anchorX`: where it's seen, from your row's left).
-function WaitsCard({ tile, waits, anchorX }: { tile: Tile; waits: WaitValue[]; anchorX: () => number | null }) {
+function WaitsCard({ tile, waits, anchorX, unit }: { tile: Tile; waits: WaitValue[]; anchorX: () => number | null; unit: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const card = ref.current;
@@ -415,7 +415,7 @@ function WaitsCard({ tile, waits, anchorX }: { tile: Tile; waits: WaitValue[]; a
       ref={ref}
       className={`play-waits-card${waits.length > 4 ? " is-wide" : ""}`}
       role="status"
-      aria-label={`Throw ${tileLabel(tile)}, and you're ready: waiting on ${waits.map((w) => `${tileLabel(w.tile)} (${w.left} left, ${w.fan ?? "?"} 番)`).join("; ")}`}
+      aria-label={`Throw ${tileLabel(tile)}, and you're ready: waiting on ${waits.map((w) => `${tileLabel(w.tile)} (${w.left} left, ${w.fan ?? "?"} ${unit})`).join("; ")}`}
     >
       <span className="play-waits-head">
         打<TileGlyphSpan tile={tile} /> → 聽
@@ -424,7 +424,7 @@ function WaitsCard({ tile, waits, anchorX }: { tile: Tile; waits: WaitValue[]; a
         <span key={tileKey(w.tile)} className={`play-waits-row${w.left === 0 ? " is-dead" : ""}`}>
           <TileGlyphSpan tile={w.tile} />
           <span className="play-waits-left">{w.left} left</span>
-          <span className="play-waits-fan">{w.fan ?? "–"}番</span>
+          <span className="play-waits-fan">{w.fan ?? "–"}{unit}</span>
         </span>
       ))}
     </div>
@@ -1152,7 +1152,7 @@ function pastDeal(g: GameState, swaps: boolean): boolean {
 // A win's patterns and total. A 嚦咕雙食 hand reads two ways and scores
 // both: each reading its own list with its own subtotal, under an "and",
 // so what's in both (底, 叮, 自摸...) is seen to belong to each reading.
-function ResultPatterns({ score }: { score: ScoreView }) {
+function ResultPatterns({ score, unit }: { score: ScoreView; unit: string }) {
   const split = score.second;
   const readings = split ? [score.patterns.slice(0, split), score.patterns.slice(split)] : [score.patterns];
   const sum = (ps: ScoreView["patterns"]) => ps.reduce((n, p) => n + p.tai, 0);
@@ -1176,7 +1176,7 @@ function ResultPatterns({ score }: { score: ScoreView }) {
             ) : (
               <li className="play-result-total">
                 <span>Total</span>
-                <span>{score.total} 番</span>
+                <span>{score.total} {unit}</span>
               </li>
             )}
           </ul>
@@ -1186,7 +1186,7 @@ function ResultPatterns({ score }: { score: ScoreView }) {
         <ul className="play-result-patterns is-total">
           <li className="play-result-total">
             <span>Total (both readings)</span>
-            <span>{score.total} 番</span>
+            <span>{score.total} {unit}</span>
           </li>
         </ul>
       ) : null}
@@ -1242,6 +1242,8 @@ export function PlayPanel({
   // Online: this seat's view, turned so you're at seat 0.
   const net = useMemo(() => (online?.table.view ? seatState(online.table.view) : null), [online?.table]);
   const game = net?.game ?? localGame;
+  // The style's unit after a number (番, or another style's own).
+  const unit = STYLE_LABEL[gameStyle(game)].unit;
   const totals = online && net ? [0, 1, 2, 3].map((i) => online.table.totals[net.toTable(i)]) : localTotals;
   // Online, someone watching sits in seat 0's place but has no hand to play.
   const seated = !online || online.table.you !== null;
@@ -4691,7 +4693,7 @@ export function PlayPanel({
                       </Fragment>
                     ))}{" "}
                     {claimLabel({ kind: offeredChance.call } as Claim)} · 你{offeredChance.call === "win" ? "都胡" : offeredChance.claims.map(claimLabel).join("/")}?
-                    {chanceFan !== null && <span className="play-chance-fan">{chanceFan} 番</span>}
+                    {chanceFan !== null && <span className="play-chance-fan">{chanceFan} {unit}</span>}
                     <i key={String(setupOpen)} className="play-chance-time" style={{ animationDuration: `${SECOND_CHANCE_S}s`, animationDelay: `-${chanceGoneMs}ms` }} />
                   </span>
                   {offeredChance.claims.map((c, i) => (
@@ -4825,7 +4827,7 @@ export function PlayPanel({
                 </>
               )}
             </div>
-            {waitsTile && waitsAt !== null && tileWaits.length > 0 && <WaitsCard tile={waitsTile} waits={tileWaits} anchorX={() => tileXRef.current?.(waitsAt) ?? null} />}
+            {waitsTile && waitsAt !== null && tileWaits.length > 0 && <WaitsCard tile={waitsTile} waits={tileWaits} anchorX={() => tileXRef.current?.(waitsAt) ?? null} unit={unit} />}
             {/* Your row's box, sized to the tiles the WebGL table draws in it. */}
             <div ref={myRowRef} className="play-hand is-gl" />
           </div>
@@ -4891,12 +4893,12 @@ export function PlayPanel({
               autoTakeMs={autoTakeMs}
             />
           ) : waits ? (
-            <span ref={barWaitsRef} className="play-bar-waits" aria-label={`Ready, waiting on ${waits.map((w) => `${tileLabel(w.tile)} (${w.left} left, ${w.fan ?? "?"} 番)`).join(", ")}`}>
+            <span ref={barWaitsRef} className="play-bar-waits" aria-label={`Ready, waiting on ${waits.map((w) => `${tileLabel(w.tile)} (${w.left} left, ${w.fan ?? "?"} ${unit})`).join(", ")}`}>
               聽
               {waits.map((w) => (
                 <span key={tileKey(w.tile)} className={`play-wait${w.left === 0 ? " is-dead" : ""}`}>
                   <TileGlyphSpan tile={w.tile} />×{w.left}
-                  {!waitsTight && <span className="play-wait-fan">{w.fan ?? "–"}番</span>}
+                  {!waitsTight && <span className="play-wait-fan">{w.fan ?? "–"}{unit}</span>}
                 </span>
               ))}
             </span>
@@ -5088,7 +5090,7 @@ export function PlayPanel({
                       <Melds melds={game.players[w.winner].melds} inRow />
                       <RevealedHand tiles={game.players[w.winner].hand} winningTile={result.tile} order={sortOrder} />
                     </div>
-                    {w.score && <ResultPatterns score={w.score} />}
+                    {w.score && <ResultPatterns score={w.score} unit={unit} />}
                     {w.scoreError && <p className="play-result-error">Couldn't score this hand: {w.scoreError}</p>}
                   </div>
                 ))}
