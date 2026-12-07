@@ -1674,8 +1674,11 @@ function finishStyleWins(s: GameState, seats: number[], from: number | null, til
     }
   });
   // 包: on a 自摸, the seat the style's rule names (read off the winner's melds).
-  // (花糊 is won on the flowers, not the hand: no 包.)
-  const found = from === null && !bonusWin ? engine.bao(s.players[seats[0]].melds) : null;
+  // (花糊 is won on the flowers, not the hand: no 包. Nor, where the style
+  // says so, a 槓上自摸 - HK's 槓後自摸不用包.)
+  const kongDraw = from === null && (chain?.kongRun ?? chain?.kongs ?? 0) > 0;
+  const baoBarred = kongDraw && playFeatures(s).baoOnKongDraw === false;
+  const found = from === null && !bonusWin && !baoBarred ? engine.bao(s.players[seats[0]].melds) : null;
   const bao = found && found.seat !== seats[0] ? found.seat : null;
   const deltas = [0, 0, 0, 0];
   for (const w of scored) {

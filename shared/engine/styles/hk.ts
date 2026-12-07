@@ -83,6 +83,8 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
     // HKMA: 上/碰了牌後不能開槓.
     kongAfterClaim: false,
     kongBao: false,
+    // HKMA rule 14: 槓後自摸不用包 - no 十二章包 / 大三元包 on a 槓上自摸.
+    baoOnKongDraw: false,
     bonusWin: rules.flowers,
   }),
   bao: hkBao,

@@ -137,6 +137,12 @@ export interface PlayFeatures {
    */
   kongBao: boolean;
   /**
+   * The style's 包 (StyleEngine.bao) on a 槓上自摸 - a win on a kong's
+   * replacement with no bonus tile drawn since. HK false (HKMA rule 14:
+   * 槓後自摸不用包); undefined means true.
+   */
+  baoOnKongDraw?: boolean;
+  /**
    * 花糊: drawing your 7th or 8th bonus tile, you may win on them alone
    * (scored by the engine with PlayWinFacts.bonusWin).
    */

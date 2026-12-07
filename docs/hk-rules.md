@@ -104,7 +104,7 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 | Dealer extra | ≠ | none (no 莊 台) |
 | 拉/踢, 反雪 | ≠ | none in HK |
 | Jackpot | ? | off |
-| 包 (responsibility) | HK | HKMA rules, 自摸 only (off a discard the discarder pays): 十二章包 - whoever gave the 4th shown set; 大三元包 - whoever gave the 3rd dragon set. A concealed kong as that set: no 包. 包後不包先: with both, the later. No kong 包自摸 (槓後自摸不用包): feeding a kong makes no one pay a 槓上自摸 alone, but a kong that is the 4th shown set is still 十二章包, its 槓上自摸 included. `hkBao` |
+| 包 (responsibility) | HK | HKMA rules, 自摸 only (off a discard the discarder pays): 十二章包 - whoever gave the 4th shown set; 大三元包 - whoever gave the 3rd dragon set. A concealed kong as that set: no 包. 包後不包先: with both, the later. 槓後自摸不用包 (HKMA rule 14): no 包 of any kind on a 槓上自摸 (a win on a kong's replacement, no bonus tile drawn since) - not HKTW's kong 包自摸, nor 十二章包 / 大三元包. `hkBao`, `baoOnKongDraw` |
 | 詐糊 (false win) | ≠ | House rule (Kevin): the false winner pays each of the other three a limit 自摸's share (10番 at 半辣: 128 each, 384 in all), and the hand is replayed, same dealer. HKMA has them lose a limit off their own discard to no one - points a cash table can't take (`hkFalseWin`, the Scores 詐胡 sheet's default amounts) |
 | Minimum check | HK | a hand under 起糊 can't be entered as a win (it's a 詐糊) |
 
