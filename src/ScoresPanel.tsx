@@ -133,6 +133,7 @@ export function SharedScoresView({ snap, onClose }: { snap: ScoreSnapshot; onClo
             <PlayerCard
               store={shared.store}
               stats={shared.stats}
+              style={shared.state.style}
               seriesOf={(p) => shared.series.find((x) => x.player === p)?.values}
               index={Math.min(playerIndex, shared.stats.length - 1)}
               onIndex={setPlayerIndex}

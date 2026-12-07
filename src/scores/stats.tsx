@@ -161,8 +161,11 @@ export const chain = (c: { count: number; times: number } | null) => (c ? `${c.c
 export const oneDp = (n: number | null) => (n === null ? "–" : fmt(Math.round(n * 10) / 10));
 export const signedDp = (n: number | null) => (n === null ? "–" : signed(Math.round(n * 10) / 10));
 
-// Cantonese for each stat, a few words of English under it.
-export const STAT_GROUPS: { zh: string; en: string; rows: StatRow[] }[] = [
+// Cantonese for each stat, a few words of English under it, in the style's
+// unit (番, or another style's own).
+export const statGroups = (unit: string): { zh: string; en: string; rows: StatRow[] }[] => {
+  const en = unit === "番" ? "farn" : unit;
+  return [
   {
     zh: "戰績",
     en: "Record",
@@ -218,12 +221,12 @@ export const STAT_GROUPS: { zh: string; en: string; rows: StatRow[] }[] = [
     ],
   },
   {
-    zh: "番數",
-    en: "Farn",
+    zh: `${unit}數`,
+    en: unit === "番" ? "Farn" : unit,
     rows: [
-      { key: "maxTai", zh: "最高番", en: "Biggest hand", show: (s) => (s.maxTai ? fmt(s.maxTai.value) : "–"), sub: (s) => handOf(s.maxTai) },
-      { key: "avgWinTai", zh: "平均食糊番", en: "Avg farn per win", show: (s) => oneDp(s.avgWinTai) },
-      { key: "avgDealInTai", zh: "平均出銃番", en: "Avg farn dealt in", show: (s) => oneDp(s.avgDealInTai) },
+      { key: "maxTai", zh: `最高${unit}`, en: "Biggest hand", show: (s) => (s.maxTai ? fmt(s.maxTai.value) : "–"), sub: (s) => handOf(s.maxTai) },
+      { key: "avgWinTai", zh: `平均食糊${unit}`, en: `Avg ${en} per win`, show: (s) => oneDp(s.avgWinTai) },
+      { key: "avgDealInTai", zh: `平均出銃${unit}`, en: `Avg ${en} dealt in`, show: (s) => oneDp(s.avgDealInTai) },
     ],
   },
   {
@@ -248,7 +251,8 @@ export const STAT_GROUPS: { zh: string; en: string; rows: StatRow[] }[] = [
       { key: "fanXue", zh: "反雪", en: "Paid back after a 雙響", show: (s) => String(s.fanXue) },
     ],
   },
-];
+  ];
+};
 
 // Where a player's points came from and went: gains to the right of the
 // middle, losses to the left, each split by how.
@@ -415,9 +419,12 @@ export function PlayerCard({
   onIndex,
   games,
   picture,
+  style,
 }: {
   store: ScoreStore;
   stats: PlayerStats[];
+  /** The games' style, for its unit in the 番數 headings. */
+  style: MjStyle;
   seriesOf: (player: string) => (number | null)[] | undefined;
   index: number;
   onIndex: (i: number) => void;
@@ -426,7 +433,8 @@ export function PlayerCard({
   picture?: { title: string; file: (player: string) => string };
 }) {
   const s = stats[index];
-  const markFor = useMemo(() => Object.fromEntries(STAT_GROUPS.flatMap((g) => g.rows).map((r) => [r.key, marks(stats, r.key)])), [stats]);
+  const STAT_GROUPS = useMemo(() => statGroups(STYLE_LABEL[style].unit), [style]);
+  const markFor = useMemo(() => Object.fromEntries(STAT_GROUPS.flatMap((g) => g.rows).map((r) => [r.key, marks(stats, r.key)])), [STAT_GROUPS, stats]);
   const values = seriesOf(s.player);
   const rank = stats.slice().sort((a, b) => b.net - a.net).findIndex((x) => x.player === s.player) + 1;
   const notes = insights(s);
@@ -725,7 +733,7 @@ function DropPatterns({ count, what, onDrop }: { count: number; what: string; on
   return (
     <div className="sc-drop-patterns">
       <p className="sc-help">
-        {count} win{count === 1 ? "" : "s"} in {what} keep{count === 1 ? "s" : ""} the 牌型 worked out on Scoring. Removing them makes the saved scores and backup files smaller: the 台, who won and every payment stay, but those hands leave the 牌型 stats. It can't be undone.
+        {count} win{count === 1 ? "" : "s"} in {what} keep{count === 1 ? "s" : ""} the 牌型 worked out on Scoring. Removing them makes the saved scores and backup files smaller: the 番, who won and every payment stay, but those hands leave the 牌型 stats. It can't be undone.
       </p>
       <button type="button" className={armed ? "sc-danger" : "sc-secondary"} onClick={() => (armed ? (setArmed(false), onDrop()) : setArmed(true))} onBlur={() => setArmed(false)}>
         {armed ? "Tap again to remove" : "Remove 牌型 details"}
@@ -971,6 +979,7 @@ export function StatsPanel({ store, setStore, view, setView }: { store: ScoreSto
         <PlayerCard
           store={store}
           stats={stats}
+          style={state.style}
           seriesOf={(p) => series.find((x) => x.player === p)?.values}
           index={Math.min(playerIndex, stats.length - 1)}
           onIndex={setPlayerIndex}
@@ -1645,6 +1654,7 @@ export function HistoryCard({
         <PlayerCard
           store={store}
           stats={careerCard.stats}
+          style={statsStyle}
           seriesOf={(p) => careerCard.series.get(p)}
           index={careerCard.stats.findIndex((x) => x.player === careerOpen)}
           onIndex={(i) => setCareerOpen(careerCard.stats[i].player)}
