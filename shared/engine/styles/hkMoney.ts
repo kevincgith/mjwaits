@@ -73,3 +73,25 @@ export function hkBao(melds: readonly BaoMeld[]): Bao | null {
   const last = made.reduce((a, b) => (b.at >= a.at ? b : a));
   return { seat: last.seat, rule: last.rule };
 }
+
+/**
+ * 詐糊 (HKMA): the false winner loses what a limit hand off their discard
+ * would cost them; the hand is then played again with the same dealer.
+ * The rulebook gives that to no one (a tournament's points); a table's
+ * money has to balance, so here it's shared out among the other three.
+ */
+export function hkFalseWin(offender: number, rules: Pick<HkRules, "payScale" | "discardPays" | "limitFan">, seats = 4): number[] {
+  const other = (offender + 1) % seats;
+  const cost = -hkPayments({ winner: other, fan: rules.limitFan, discarder: offender }, rules, seats)[offender];
+  const out = Array<number>(seats).fill(0);
+  const others = Array.from({ length: seats - 1 }, (_, i) => (offender + 1 + i) % seats);
+  const each = Math.floor(cost / others.length);
+  let left = cost - each * others.length;
+  for (const s of others) {
+    const share = each + (left > 0 ? 1 : 0);
+    if (left > 0) left--;
+    out[s] += share;
+    out[offender] -= share;
+  }
+  return out;
+}

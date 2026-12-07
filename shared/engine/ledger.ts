@@ -149,6 +149,16 @@ export const ENGINE_PAYS_UNUSED: readonly (keyof ScoreSettings)[] = [
 /** Does this style's engine work out a win's money (rather than ledger.ts's 台 rules)? */
 export const enginePays = (style: MjStyle | undefined): boolean => !engineFor(styleOf(style)).builtIn;
 
+/**
+ * 詐胡: what each other seat gets by default when `seat` calls a false win -
+ * the style's (HK: a limit discard shared out), else null (the 設定 amount).
+ */
+export function zhaHuDefaults(state: Partial<Pick<ReplayState, "style" | "styleRules">>, seat: number): number[] | null {
+  const engine = engineFor(styleOf(state.style));
+  if (engine.builtIn) return null;
+  return engine.falseWin(seat, engine.rulesOf(state.styleRules), SEATS);
+}
+
 // Whether a 流局 keeps the dealer: the style's say (HK: no), else the 設定.
 export function drawKeepsDealer(state: Pick<ReplayState, "settings"> & Partial<Pick<ReplayState, "style" | "styleRules">>): boolean {
   const engine = engineFor(styleOf(state.style));

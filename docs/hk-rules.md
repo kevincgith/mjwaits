@@ -105,7 +105,7 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 | 拉/踢, 反雪 | ≠ | none in HK |
 | Jackpot | ? | off |
 | 包 (responsibility) | HK | HKMA rules, 自摸 only (off a discard the discarder pays): 十二章包 - whoever gave the 4th shown set; 大三元包 - whoever gave the 3rd dragon set. A concealed kong as that set: no 包. 包後不包先: with both, the later. No kong 包自摸 (槓後自摸不用包). `hkBao` |
-| 詐糊 (false win) | ? | pays every other player the limit, as if they had won by 自摸 |
+| 詐糊 (false win) | HK | HKMA: the false winner loses a limit hand off their own discard (全銃: 4× the limit points) and the hand is replayed, same dealer. The rulebook gives it to no one; the app shares it out among the other three so the money balances (`hkFalseWin`, the Scores 詐胡 sheet's default amounts) |
 | Minimum check | HK | a hand under 起糊 can't be entered as a win (it's a 詐糊) |
 
 ## 5. Impact on the app

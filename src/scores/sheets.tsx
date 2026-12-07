@@ -5,7 +5,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DEFAULT_STYLE, STYLE_LABEL, engineFor, styleOf, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 import { ENGINE_PAYS_UNUSED, enginePays } from "@mjwaits/shared/engine/ledger";
-import { DEFAULT_SETTINGS, SEATS, nameProblem, previewFanXue, previewWin, multiWinTai, half, roundLabel, settle, type PatternNote, type ReplayState, type ScoreEvent, type ScoreGame, type ScoreSettings, type ScoreStore, type WinnerEntry, bonusPresets, type BonusPreset, evenShares, zhaHuKicks } from "@mjwaits/shared/engine/ledger";
+import { DEFAULT_SETTINGS, SEATS, nameProblem, previewFanXue, previewWin, multiWinTai, half, roundLabel, settle, type PatternNote, type ReplayState, type ScoreEvent, type ScoreGame, type ScoreSettings, type ScoreStore, type WinnerEntry, bonusPresets, type BonusPreset, evenShares, zhaHuDefaults, zhaHuKicks } from "@mjwaits/shared/engine/ledger";
 import { fullSnapshotOf, fullSnapshotUrl, snapshotOf, snapshotUrl } from "../lib/scoreShare";
 import { drawSettleCard } from "../lib/settleImage";
 import qrcode from "qrcode-generator";
@@ -670,8 +670,10 @@ export function ZhaHuSheet({
 }) {
   const others = state.seats.map((_, s2) => s2).filter((s2) => s2 !== seat);
   const each = state.settings.zhaHu ?? DEFAULT_SETTINGS.zhaHu ?? 40;
+  // (A style may say what a 詐胡 costs: HK a limit discard, shared out.)
+  const styled = zhaHuDefaults(state, seat);
   const [amounts, setAmounts] = useState<string[]>(() =>
-    others.map((s2) => String(initial?.find((x) => x.player === state.seats[s2])?.amount ?? each)),
+    others.map((s2) => String(initial?.find((x) => x.player === state.seats[s2])?.amount ?? styled?.[s2] ?? each)),
   );
   const [focus, setFocus] = useState(0);
   // A field still showing its starting amount is replaced by the first digit

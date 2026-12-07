@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, newGame, replay, withEvent, type ScoreGame } from "./ledger";
+import { DEFAULT_SETTINGS, newGame, replay, withEvent, zhaHuDefaults, type ScoreGame } from "./ledger";
 import { checkGame } from "../protocol/game";
 
 const seats = ["A", "B", "C", "D"];
@@ -12,6 +12,11 @@ describe("ledger - HK games", () => {
     expect(hk.dealer).toBe(1);
     const hktw = replay(withEvent(newGame(seats, 0, { ...DEFAULT_SETTINGS, drawKeepsDealer: true }), { t: "draw", at: 1 }));
     expect(hktw.dealer).toBe(0);
+  });
+
+  it("詐胡's default amounts: HK's from its engine, HKTW's from the 設定", () => {
+    expect(zhaHuDefaults(replay(newGame(seats, 0, DEFAULT_SETTINGS, "hk")), 1)).toEqual([85, -256, 86, 85]);
+    expect(zhaHuDefaults(replay(newGame(seats, 0, DEFAULT_SETTINGS)), 1)).toBeNull();
   });
 
   it("a game without a style is HKTW, as before", () => {

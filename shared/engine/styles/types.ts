@@ -157,6 +157,8 @@ export type StyleEngine<R = unknown, X extends object = object> = StyleEngineBas
          * melds (in the order they were made); null when no one does.
          */
         bao(melds: readonly BaoMeld[]): Bao | null;
+        /** 詐糊: each seat's change when `offender` calls a win that isn't (sums to 0). */
+        falseWin(offender: number, rules: R, seats: number): number[];
       }
   );
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseHand, type Tile } from "../mahjong";
 import { parseScoringHand, type BonusTile } from "../scoring";
 import { DEFAULT_HK_CONTEXT, DEFAULT_HK_RULES, hkRulesOf, scoreHkHand, type HkContext, type HkRules } from "./hkScoring";
-import { hkBao, hkPayments, hkPoints } from "./hkMoney";
+import { hkBao, hkFalseWin, hkPayments, hkPoints } from "./hkMoney";
 import type { BaoMeld } from "./types";
 
 const tile = (s: string): Tile => parseHand(s)[0];
@@ -215,5 +215,17 @@ describe("HK 包 (HKMA rules)", () => {
     expect(hkBao([set("555z", 1), set("666z", 2), set("777z", 3), set("999b", 0)])).toEqual({ seat: 0, rule: "十二章包" });
     // The later one a concealed kong: the earlier 包 stands.
     expect(hkBao([set("555z", 1), set("666z", 2), set("777z", 3), set("9999b", null, "kong")])).toEqual({ seat: 3, rule: "大三元包" });
+  });
+});
+
+describe("HK 詐糊", () => {
+  it("costs a limit hand off your discard, shared out among the other three", () => {
+    // 10番 at 半辣 = 64 points; 全銃: 256 off the discarder.
+    const d = hkFalseWin(2, DEFAULT_HK_RULES);
+    expect(d[2]).toBe(-256);
+    expect(d.reduce((a, b) => a + b, 0)).toBe(0);
+    expect([d[3], d[0], d[1]]).toEqual([86, 85, 85]);
+    // 半銃: what a limit off your discard costs you there, 2×.
+    expect(hkFalseWin(0, { ...DEFAULT_HK_RULES, discardPays: "half" })[0]).toBe(-128);
   });
 });
