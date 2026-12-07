@@ -54,6 +54,21 @@ export interface StyleWin {
   bao?: number | null;
 }
 
+/** A winner's meld as 包 reads it: who it came from (null: concealed). */
+export interface BaoMeld {
+  kind: "run" | "triplet" | "kong";
+  tiles: Tile[];
+  concealed: boolean;
+  from: number | null;
+}
+
+/** Who answers for a 自摸 (包), and under which rule. */
+export interface Bao {
+  seat: number;
+  /** The rule's name, e.g. 十二章包. */
+  rule: string;
+}
+
 /**
  * How a win came about at Play's table, in table terms every style can read
  * (see StyleEngine.playSituation).
@@ -94,6 +109,11 @@ export interface PlayFeatures {
   luck: boolean;
   /** 一炮多響 set by the style's rules; undefined: the table's own setting. */
   multiWin?: boolean;
+  /**
+   * 包自摸 off a kong: a 自摸 off the replacement of a kong claimed off a
+   * discard is paid by that discarder alone (the table's 包自摸 setting).
+   */
+  kongBao: boolean;
 }
 
 /**
@@ -116,6 +136,11 @@ export type StyleEngine<R = unknown, X extends object = object> = StyleEngineBas
         playSituation(facts: PlayWinFacts): X;
         /** Each seat's change for one win (sums to 0). */
         payments(win: StyleWin, rules: R, seats: number): number[];
+        /**
+         * 包: who pays everyone's share of a 自摸 by a hand with these
+         * melds (in the order they were made); null when no one does.
+         */
+        bao(melds: readonly BaoMeld[]): Bao | null;
       }
   );
 

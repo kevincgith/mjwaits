@@ -165,6 +165,26 @@ describe("HK at Play's table", () => {
     expect(canSelfDraw(t, dealer)).toBe(true);
   });
 
+  it("十二章包: a 自摸 with four shown sets is paid by whoever gave the fourth; no kong 包自摸", () => {
+    const s = hk();
+    const winner = (s.dealer + 1) % 4;
+    const meld = (tiles: string, from: number | null) => ({ kind: "triplet" as const, tiles: parseHand(tiles), concealed: from === null, from });
+    const t: GameState = { ...s, players: s.players.map((p) => ({ ...p, melds: [], flowers: [] })), firstGoAround: false, discardsMade: 8 };
+    const feeder = (winner + 2) % 4;
+    t.players[winner] = { ...t.players[winner], hand: parseHand("11m"), melds: [meld("222m", (winner + 1) % 4), meld("555m", (winner + 3) % 4), meld("777m", (winner + 1) % 4), meld("999m", feeder)] };
+    // Drawn off a kong's replacement, the kong off someone else's discard: still the 十二章 feeder who pays.
+    t.phase = { kind: "turn", seat: winner, drawn: { suit: "m", rank: 1 }, replacement: "kong", chain: { kongs: 1, flowers: 0, bao: (winner + 3) % 4 } };
+    const after = applyTurnMove(t, { kind: "selfDraw" });
+    if (after.phase.kind !== "over") throw new Error("not over");
+    const r = after.phase.result;
+    expect(r.bao).toBe(feeder);
+    expect(r.baoRule).toBe("十二章包");
+    const paid = r.deltas[winner];
+    expect(paid).toBeGreaterThan(0);
+    expect(r.deltas[feeder]).toBe(-paid);
+    expect(r.deltas.filter((d) => d === 0)).toHaveLength(2);
+  });
+
   it("the bots know a ready hand that can't reach 起糊 is no hand", () => {
     const s = hk();
     // (Past the first go-around: no 天糊 / 地糊.)

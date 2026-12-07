@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { parseHand, type Tile } from "../mahjong";
 import { parseScoringHand, type BonusTile } from "../scoring";
 import { DEFAULT_HK_CONTEXT, DEFAULT_HK_RULES, hkRulesOf, scoreHkHand, type HkContext, type HkRules } from "./hkScoring";
-import { hkPayments, hkPoints } from "./hkMoney";
+import { hkBao, hkPayments, hkPoints } from "./hkMoney";
+import type { BaoMeld } from "./types";
 
 const tile = (s: string): Tile => parseHand(s)[0];
 
@@ -150,5 +151,34 @@ describe("HK money", () => {
 
   it("自摸: everyone pays double", () => {
     expect(hkPayments({ winner: 1, fan: 5, discarder: null }, { payScale: "half", discardPays: "half" })).toEqual([-24, 72, -24, -24]);
+  });
+});
+
+describe("HK 包 (HKMA rules)", () => {
+  const set = (tiles: string, from: number | null, kind: BaoMeld["kind"] = "triplet"): BaoMeld => ({ kind, tiles: parseHand(tiles), concealed: from === null, from });
+
+  it("十二章包: whoever gave the fourth shown set", () => {
+    expect(hkBao([set("222m", 2), set("123t", 0, "run"), set("999b", 3)])).toBeNull();
+    expect(hkBao([set("222m", 2), set("123t", 0, "run"), set("999b", 3), set("5555m", 2, "kong")])).toEqual({ seat: 2, rule: "十二章包" });
+  });
+
+  it("no one when the fourth set is a concealed kong", () => {
+    expect(hkBao([set("222m", 2), set("123t", 0, "run"), set("999b", 3), set("5555m", null, "kong")])).toBeNull();
+  });
+
+  it("大三元包: whoever gave the third dragon set", () => {
+    // 中 發 白 are honours 5-7.
+    expect(hkBao([set("555z", 1), set("666z", 2)])).toBeNull();
+    expect(hkBao([set("555z", 1), set("666z", 2), set("777z", 3)])).toEqual({ seat: 3, rule: "大三元包" });
+    expect(hkBao([set("555z", 1), set("666z", 2), set("7777z", null, "kong")])).toBeNull();
+  });
+
+  it("包後不包先: with both, the one made later", () => {
+    // The third dragon set came after the fourth shown set: 大三元包.
+    expect(hkBao([set("555z", 1), set("666z", 2), set("123t", 0, "run"), set("999b", 0), set("777z", 3)])).toEqual({ seat: 3, rule: "大三元包" });
+    // The fourth shown set came after the dragons: 十二章包.
+    expect(hkBao([set("555z", 1), set("666z", 2), set("777z", 3), set("999b", 0)])).toEqual({ seat: 0, rule: "十二章包" });
+    // The later one a concealed kong: the earlier 包 stands.
+    expect(hkBao([set("555z", 1), set("666z", 2), set("777z", 3), set("9999b", null, "kong")])).toEqual({ seat: 3, rule: "大三元包" });
   });
 });

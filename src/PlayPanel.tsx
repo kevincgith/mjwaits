@@ -3745,7 +3745,7 @@ export function PlayPanel({
               <button type="button" className="play-menu-link" aria-expanded={moreRules} onClick={() => setMoreRules((o) => !o)}>
                 <span>More</span>
                 <span className="play-menu-value">
-                  {[feats.multiWin === undefined && "一炮多響", builtInMoney && "反雪", "包自摸", feats.tableBonuses && "獎池"].filter(Boolean).join(" · ")} {moreRules ? "‹" : "›"}
+                  {[feats.multiWin === undefined && "一炮多響", builtInMoney && "反雪", feats.kongBao && "包自摸", feats.tableBonuses && "獎池"].filter(Boolean).join(" · ")} {moreRules ? "‹" : "›"}
                 </span>
               </button>
               {moreRules && (
@@ -3785,6 +3785,7 @@ export function PlayPanel({
                 </span>
               </div>
               )}
+              {feats.kongBao && (
               <div className="play-menu-row">
                 <span title="Konged someone's discard, then self-drew off the kong's replacement (bonus tiles and more kongs on the way included): only that discarder pays - their own share">
                   包自摸
@@ -3798,6 +3799,7 @@ export function PlayPanel({
                   ))}
                 </span>
               </div>
+              )}
               {feats.tableBonuses && (
               <div className="play-menu-row">
                 {/* Each draw everyone puts this much in; a 自摸 takes the lot. */}
@@ -4336,7 +4338,7 @@ export function PlayPanel({
                 {online.table.settings.swapRules?.winds.length ? ` · 換牌 ${online.table.settings.swapRules.winds.map((w) => WIND_CHARS[w as 1 | 2 | 3 | 4]).join("")}` : ""}
                 {online.table.settings.jackpot && !online.table.settings.style ? ` · 獎池 ${online.table.settings.jackpot}` : ""}
                 {online.table.settings.fanXue === false ? " · 反雪 off" : ""}
-                {online.table.settings.baoZimo === false ? " · 包自摸 off" : ""}
+                {online.table.settings.baoZimo === false && !online.table.settings.style ? " · 包自摸 off" : ""}
                 {online.table.settings.secondChance === false ? " · second chance off" : ""}
                 {online.table.settings.reveal === false ? " · losing hands hidden" : ""}
                 {online.table.settings.botSpeed && online.table.settings.botSpeed !== "normal" ? ` · bots ${SPEEDS[online.table.settings.botSpeed].label.toLowerCase()}` : ""}
@@ -5046,10 +5048,12 @@ export function PlayPanel({
                 ))}
               {((result.pairs ?? []).some((p) => p.lah || p.dealer) || !!result.fanXue?.length || result.bao !== undefined) && (
                 <ul className="play-result-lah">
-                  {/* 包自摸: a 自摸 off a kong of someone's discard - they pay alone. */}
+                  {/* 包自摸: a 自摸 off a kong of someone's discard - they pay alone. A style's 包 (十二章包 ...): its rule names who. */}
                   {result.bao !== undefined && result.winner !== null && (
                     <li key="包自摸">
-                      包自摸 · {labelOf(result.bao)} {isMe(result.bao) ? "pay" : "pays"} alone - {labelOf(result.winner)} konged {isMe(result.bao) ? "your" : "their"} discard
+                      {result.baoRule
+                        ? `${result.baoRule} · ${labelOf(result.bao)} ${isMe(result.bao) ? "pay" : "pays"} for everyone - ${isMe(result.bao) ? "you" : "they"} gave ${labelOf(result.winner)} the set that made it`
+                        : `包自摸 · ${labelOf(result.bao)} ${isMe(result.bao) ? "pay" : "pays"} alone - ${labelOf(result.winner)} konged ${isMe(result.bao) ? "your" : "their"} discard`}
                     </li>
                   )}
                   {/* 反雪: the last 雙響 / 三響's winners pay its loser back. */}

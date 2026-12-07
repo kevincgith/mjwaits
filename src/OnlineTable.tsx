@@ -700,7 +700,7 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
   const style: MjStyle = s.style ?? DEFAULT_STYLE;
   const builtIn = engineFor(style).builtIn;
   const feats = playFeatures({ style, styleRules: s.styleRules });
-  const moreRows = [feats.multiWin === undefined && "一炮多響", builtIn && "反雪", "包自摸", feats.tableBonuses && "獎池"].filter(Boolean).join(" · ");
+  const moreRows = [feats.multiWin === undefined && "一炮多響", builtIn && "反雪", feats.kongBao && "包自摸", feats.tableBonuses && "獎池"].filter(Boolean).join(" · ");
   const styleUi = STYLE_UI[style];
   const StyleRules = styleUi.RulesSheet;
   const [styleRulesOpen, setStyleRulesOpen] = useState(false);
@@ -997,6 +997,7 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
           </Setting>
           </>
           )}
+          {feats.kongBao && (
           <Setting label="包自摸" note={s.baoZimo === false ? "off" : "konged someone's discard, then self-drew off its replacement: only that discarder pays (their own share)"}>
             {[true, false].map((on) => (
               <Seg key={String(on)} on={(s.baoZimo !== false) === on} disabled={!me.host} onClick={() => setup({ baoZimo: on })}>
@@ -1004,6 +1005,7 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
+          )}
           {feats.tableBonuses && (
           <>
           <Setting label="獎池 Jackpot" note={s.jackpot ? `each puts ${s.jackpot} in on a draw; a 自摸 takes it all` : "off"}>

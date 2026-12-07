@@ -155,6 +155,9 @@ export type Phase =
 // `bao`: the seat whose discard the chain's first kong was claimed off (包自摸).
 export type Chain = { kongs: number; flowers: number; bao?: number };
 
+// 包自摸 off a kong: the style plays it (HKTW) and the table hasn't turned it off.
+const kongBaoOn = (s: GameState) => playFeatures(s).kongBao && !s.noBaoZimo;
+
 // The chain so far with one more kong and/or `flowers` more bonus tiles;
 // left off the phase while it's empty.
 function extendChain(chain: Chain | undefined, kongs: number, flowers: number): { chain?: Chain } {
@@ -183,8 +186,11 @@ export interface HandResult {
   // player who dealt into it (see GameState.fanXueDue). In `deltas` too.
   fanXue?: { from: number; to: number; amount: number }[];
   // 包自摸: a 自摸 at the end of a chain a kong off this seat's discard
-  // started - this seat alone paid (its own share; see Chain.bao).
+  // started - this seat alone paid (its own share; see Chain.bao). Or, at a
+  // style's table, the seat its 包 rule names, paying everyone's share.
   bao?: number;
+  // The style's 包 rule that made `bao` pay (e.g. 十二章包); absent: 包自摸.
+  baoRule?: string;
 }
 
 export interface GameState {
@@ -1027,7 +1033,7 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
       if (!pung) throw new Error("No pung of that tile to add to");
       // The fourth added to a pung just claimed is that discard konged, the
       // long way round: 包自摸 is on its thrower all the same (see Chain.bao).
-      const chain = justClaimed(phase) && !s.noBaoZimo && pung.from !== null ? { kongs: 0, flowers: 0, bao: pung.from } : phase.chain;
+      const chain = justClaimed(phase) && kongBaoOn(s) && pung.from !== null ? { kongs: 0, flowers: 0, bao: pung.from } : phase.chain;
       if (chain) s.phase = { ...phase, chain: { ...chain } };
       p.hand = removeTiles(p.hand, [move.tile]);
       s.firstGoAround = false;
@@ -1318,7 +1324,7 @@ export function resolveClaims(state: GameState, decisions: (Claim | null)[]): Ga
   const { tile: drawn, flowered, flowers } = drawInto(s, best, true);
   if (!drawn) return endInDraw(s);
   // (包自摸: the chain remembers whose discard it began with.)
-  s.phase = { kind: "turn", seat: best, drawn, replacement: flowered ? "flower" : "kong", ...extendChain(s.noBaoZimo ? undefined : { kongs: 0, flowers: 0, bao: from }, 1, flowers) };
+  s.phase = { kind: "turn", seat: best, drawn, replacement: flowered ? "flower" : "kong", ...extendChain(kongBaoOn(s) ? { kongs: 0, flowers: 0, bao: from } : undefined, 1, flowers) };
   return s;
 }
 
@@ -1533,8 +1539,9 @@ function finishStyleWins(s: GameState, seats: number[], from: number | null, til
       return { winner: seat, score: null, styleScore: null, scoreError: e instanceof Error ? e.message : String(e) };
     }
   });
-  // 包自摸: a 自摸 at the end of a chain a kong off someone's discard began.
-  const bao = from === null && chain?.bao !== undefined && chain.bao !== seats[0] ? chain.bao : null;
+  // 包: on a 自摸, the seat the style's rule names (read off the winner's melds).
+  const found = from === null ? engine.bao(s.players[seats[0]].melds) : null;
+  const bao = found && found.seat !== seats[0] ? found.seat : null;
   const deltas = [0, 0, 0, 0];
   for (const w of scored) {
     // (A winner whose hand couldn't be scored is paid nothing, not the least rate.)
@@ -1556,7 +1563,7 @@ function finishStyleWins(s: GameState, seats: number[], from: number | null, til
       pairs: [],
       ...(rest.length ? { alsoWon: rest } : {}),
       ...(robKong ? { robKong: true as const } : {}),
-      ...(bao !== null ? { bao } : {}),
+      ...(bao !== null && found ? { bao, baoRule: found.rule } : {}),
     },
   };
   return s;

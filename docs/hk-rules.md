@@ -101,7 +101,7 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 | Dealer extra | ≠ | none (no 莊 台) |
 | 拉/踢, 反雪 | ≠ | none in HK |
 | Jackpot | ? | off |
-| 包 (responsibility) | HK | 包自摸: whoever discarded the tile that gave a 大三元 / 大四喜 / 清一色 / 十二張落地 player their last exposed meld pays the whole 自摸 alone |
+| 包 (responsibility) | HK | HKMA rules, 自摸 only (off a discard the discarder pays): 十二章包 - whoever gave the 4th shown set; 大三元包 - whoever gave the 3rd dragon set. A concealed kong as that set: no 包. 包後不包先: with both, the later. No kong 包自摸 (槓後自摸不用包). `hkBao` |
 | 詐糊 (false win) | ? | pays every other player the limit, as if they had won by 自摸 |
 | Minimum check | HK | a hand under 起糊 can't be entered as a win (it's a 詐糊) |
 
@@ -141,7 +141,7 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 - A win under 起糊 isn't offered (claims, 自摸, the bots, the Worker). ✓ The bots steer toward 起糊
   (discards and claims weigh how far a hand falls short): in simulation 78% of hands reach 3番 and
   44% reach 4番 (73% / 28% before). ✓
-- Money: each win paid by `hkPayments` (半辣 / 全辣, 半銃 / 全銃, 包自摸); no 拉 / 踢, 莊, 反雪. Play's
+- Money: each win paid by `hkPayments` (半辣 / 全辣, 半銃 / 全銃, 包 - the engine's `bao` reads it off the winner's melds); no 拉 / 踢, 莊, 反雪. Play's
   own record (戰況) is an HK-style ledger, so it pays the same. ✓
 - The ONNX discard model was trained on 16-tile hands: HK bots use the rule-based bots until a
   13-tile model is trained.
@@ -165,7 +165,8 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
   rules (`defaultRules`, `rulesOf`) and Play's table features (`play()`).
 - **`builtIn`** answers "is this HKTW?" and nothing else does: HKTW's 台 scorer and 拉 / 踢 money
   are the app's own. Every other style must give `playSituation` (Play's facts → its situation)
-  and `payments` (who pays what, 包自摸 included) - the types enforce it.
+  `payments` (who pays what, 包 included) and `bao` (who answers for a 自摸) - the types enforce it.
+  HKTW's kong 包自摸 is PlayFeatures.kongBao.
 - **PlayFeatures** turn Play's HKTW flow on or off per style: bonus tiles, 叮, 換牌, 過水, dead
   wall, the house's table bonuses / 獎池, 神之手, 一炮多響. Each rule row in Play and the online
   lobby shows by its own feature.

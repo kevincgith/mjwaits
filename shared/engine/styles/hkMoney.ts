@@ -10,10 +10,11 @@
 // - 自摸: each of the other three pays 2×.
 // - Off a discard, 半銃: the discarder pays 2×, the other two pay 1× each.
 // - Off a discard, 全銃: the discarder pays it all, 4×.
-// - 包自摸: a 自摸 the 包 seat answers for - it pays all three shares.
+// - 包: a 自摸 the 包 seat answers for - it pays all three shares (see hkBao).
 // Either way a discard win is worth 4× to the winner and a self-draw 6×.
 
 import type { HkRules } from "./hkScoring";
+import type { Bao, BaoMeld } from "./types";
 
 /** Points for a hand of `fan` 番 (0 or less: the 1番 rate). */
 export function hkPoints(fan: number, scale: HkRules["payScale"]): number {
@@ -51,4 +52,24 @@ export function hkPayments(win: HkWin, rules: Pick<HkRules, "payScale" | "discar
     out[win.winner] += pays;
   }
   return out;
+}
+
+/**
+ * 包 (HKMA rules): who pays a 自摸 alone, read off the winner's melds in the
+ * order they were made. Only a 自摸 - off a discard its discarder pays.
+ * - 十二章包: whoever gave the fourth shown set (a 上, 碰 or 槓 off them) pays.
+ * - 大三元包: whoever gave the third dragon set pays.
+ * A concealed kong as that set: no one. 包後不包先: with both, the one made
+ * later. No 包 for a 自摸 off a kong's replacement (槓後自摸不用包).
+ */
+export function hkBao(melds: readonly BaoMeld[]): Bao | null {
+  const found: { at: number; seat: number | null; rule: string }[] = [];
+  if (melds.length >= 4) found.push({ at: 3, seat: melds[3].from, rule: "十二章包" });
+  const dragons = melds.flatMap((m, at) => (m.kind !== "run" && m.tiles[0]?.suit === "z" && m.tiles[0].rank >= 5 ? [at] : []));
+  if (dragons.length >= 3) found.push({ at: dragons[2], seat: melds[dragons[2]].from, rule: "大三元包" });
+  // (A concealed kong as the set makes no 包, so an earlier one stands.)
+  const made = found.filter((f): f is { at: number; seat: number; rule: string } => f.seat !== null);
+  if (!made.length) return null;
+  const last = made.reduce((a, b) => (b.at >= a.at ? b : a));
+  return { seat: last.seat, rule: last.rule };
 }

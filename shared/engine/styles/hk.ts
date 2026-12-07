@@ -6,7 +6,7 @@ import type { StyleEngine } from "./types";
 import { STYLE_LABEL, STYLE_SHAPE } from "./style";
 import { hkShanten, hkWaits, isHkComplete } from "./hkShape";
 import { DEFAULT_HK_RULES, HK_PATTERN_BY_ID, hkBonusFan, hkRulesOf, scoreHkHand, type HkContext, type HkRules } from "./hkScoring";
-import { hkPayments } from "./hkMoney";
+import { hkBao, hkPayments } from "./hkMoney";
 
 export type HkSituationExtra = Pick<HkContext, "kongDraw" | "lastTile" | "robKong" | "heavenly">;
 
@@ -65,5 +65,7 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
     tableBonuses: false,
     luck: false,
     multiWin: rules.multiWin === "all",
+    kongBao: false,
   }),
+  bao: hkBao,
 };
