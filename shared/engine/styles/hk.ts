@@ -8,7 +8,7 @@ import { hkShanten, hkWaits, isHkComplete } from "./hkShape";
 import { DEFAULT_HK_RULES, HK_PATTERN_BY_ID, hkBonusFan, hkRulesOf, scoreHkHand, type HkContext, type HkRules } from "./hkScoring";
 import { hkBao, hkPayments } from "./hkMoney";
 
-export type HkSituationExtra = Pick<HkContext, "kongDraw" | "lastTile" | "robKong" | "heavenly">;
+export type HkSituationExtra = Pick<HkContext, "kongDraw" | "kongOnKong" | "lastTile" | "robKong" | "heavenly">;
 
 const shapeRules = (r: HkRules) => ({ sevenPairs: r.sevenPairs });
 
@@ -19,7 +19,7 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
   shape: STYLE_SHAPE.hk,
   defaultRules: DEFAULT_HK_RULES,
   rulesOf: hkRulesOf,
-  defaultSituation: { kongDraw: false, lastTile: false, robKong: false, heavenly: "none" },
+  defaultSituation: { kongDraw: false, kongOnKong: false, lastTile: false, robKong: false, heavenly: "none" },
 
   isComplete: (tiles, meldsNeeded, rules) => isHkComplete(tiles, meldsNeeded, shapeRules(rules)),
   waits: (tiles, meldsNeeded, rules) => hkWaits(tiles, meldsNeeded, shapeRules(rules)),
@@ -49,6 +49,7 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
   // 人糊 off a later discard is no special hand here).
   playSituation: (f) => ({
     kongDraw: f.selfDraw && f.kongDraw > 0,
+    kongOnKong: f.selfDraw && f.kongDraw > 1,
     lastTile: f.lastTile,
     robKong: f.robKong,
     heavenly: f.heavenly === "heaven" ? "heaven" : f.heavenly === "earth" || (f.heavenly === "man" && f.selfDraw) ? "earth" : "none",

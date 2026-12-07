@@ -185,6 +185,17 @@ describe("HK at Play's table", () => {
     expect(r.deltas.filter((d) => d === 0)).toHaveLength(2);
   });
 
+  it("reads two kongs in a row before a 自摸 as 槓上槓自摸", () => {
+    const s = hk();
+    const seat = s.dealer;
+    const t: GameState = { ...s, players: s.players.map((p) => ({ ...p, melds: [], flowers: [] })), firstGoAround: false, discardsMade: 8 };
+    const kong = (tiles: string) => ({ kind: "kong" as const, tiles: parseHand(tiles), concealed: true, from: null });
+    t.players[seat] = { ...t.players[seat], hand: parseHand("456b789b55z"), melds: [kong("1111m"), kong("2222t")] };
+    const tile = { suit: "z" as const, rank: 5 };
+    expect(styleScoreWin(t, seat, null, tile, { kongs: 1, flowers: 0 })?.lines.some((l) => l.id === "kong-draw")).toBe(true);
+    expect(styleScoreWin(t, seat, null, tile, { kongs: 2, flowers: 0 })?.limit).toBe(true);
+  });
+
   it("the bots know a ready hand that can't reach 起糊 is no hand", () => {
     const s = hk();
     // (Past the first go-around: no 天糊 / 地糊.)

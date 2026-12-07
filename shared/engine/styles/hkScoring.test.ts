@@ -79,6 +79,15 @@ describe("HK scoring - big hands", () => {
     expect(big?.fan).toBe(10);
   });
 
+  it("槓上槓自摸: two kongs in a row, then the win - a limit hand in place of 槓上開花", () => {
+    const one = score("[1111m]123t456b789b55z", { selfDraw: true, kongDraw: true });
+    expect(parts(one)).toContain("kong-draw:1");
+    const two = score("[1111m][2222t]456b789b55z", { selfDraw: true, kongDraw: true, kongOnKong: true });
+    expect(two?.limit).toBe(true);
+    expect(two?.matched.map((m) => m.id)).toContain("kong-on-kong");
+    expect(two?.matched.map((m) => m.id)).not.toContain("kong-draw");
+  });
+
   it("stops at 爆棚", () => {
     // 清一色 7 + 對對糊 3 + 門前清 + 自摸 = 12 → 10.
     const r = score("111m333m555m777m99m", { selfDraw: true }, {}, [flower(3)]);

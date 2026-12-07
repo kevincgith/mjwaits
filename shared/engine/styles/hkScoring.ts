@@ -47,6 +47,7 @@ export type HkPatternId =
   | "heavenly-win"
   | "earthly-win"
   | "kong-draw"
+  | "kong-on-kong"
   | "last-tile"
   | "rob-kong";
 
@@ -87,6 +88,7 @@ export const HK_PATTERNS: HkPattern[] = [
   { id: "concealed", zh: "門前清", en: "Concealed hand" },
   { id: "self-draw", zh: "自摸", en: "Self-draw" },
   { id: "kong-draw", zh: "槓上開花", en: "Win on a kong draw" },
+  { id: "kong-on-kong", zh: "槓上槓自摸", en: "Win on a second kong's draw" },
   { id: "last-tile", zh: "海底撈月", en: "Win on the last tile" },
   { id: "rob-kong", zh: "搶槓", en: "Robbing a kong" },
   { id: "flower-set", zh: "一台花", en: "All four flowers or seasons", per: true },
@@ -124,6 +126,7 @@ export const DEFAULT_HK_FAN: Record<HkPatternId, HkFan> = {
   "heavenly-win": "limit",
   "earthly-win": "limit",
   "kong-draw": 1,
+  "kong-on-kong": "limit",
   "last-tile": 1,
   "rob-kong": 1,
 };
@@ -143,6 +146,7 @@ const REPLACES: Partial<Record<HkPatternId, HkPatternId[]>> = {
   "nine-gates": ["full-flush", "concealed"],
   "thirteen-orphans": ["concealed", "mixed-terminals"],
   "seven-pairs": ["concealed"],
+  "kong-on-kong": ["kong-draw"],
 };
 
 /** How the table plays HK. Kevin's table is the default; every field is an option. */
@@ -220,6 +224,8 @@ export interface HkContext {
   winningTile: Tile | null;
   /** 槓上開花: won on a kong's replacement draw. */
   kongDraw: boolean;
+  /** 槓上槓自摸: that kong was itself made off a kong's replacement draw (kongDraw too). */
+  kongOnKong: boolean;
   /** 海底撈月: won on the wall's last tile. */
   lastTile: boolean;
   /** 搶槓: won on the tile another player added to a pung. */
@@ -234,6 +240,7 @@ export const DEFAULT_HK_CONTEXT: HkContext = {
   selfDraw: false,
   winningTile: null,
   kongDraw: false,
+  kongOnKong: false,
   lastTile: false,
   robKong: false,
   heavenly: "none",
@@ -323,6 +330,7 @@ function situationPatterns(ctx: HkContext): Partial<Record<HkPatternId, number>>
   if (ctx.heavenly === "earth") out["earthly-win"] = 1;
   if (ctx.selfDraw) out["self-draw"] = 1;
   if (ctx.kongDraw) out["kong-draw"] = 1;
+  if (ctx.kongDraw && ctx.kongOnKong) out["kong-on-kong"] = 1;
   if (ctx.lastTile) out["last-tile"] = 1;
   if (ctx.robKong) out["rob-kong"] = 1;
   return out;

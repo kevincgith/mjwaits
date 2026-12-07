@@ -16,7 +16,7 @@ function situationLabels(s: HkSituation): string[] {
     s.heavenly === "heaven" && "天糊",
     s.heavenly === "earth" && "地糊",
     s.selfDraw && "自摸",
-    s.kongDraw && "槓上開花",
+    s.kongDraw && (s.kongOnKong ? "槓上槓自摸" : "槓上開花"),
     s.lastTile && "海底撈月",
     s.robKong && "搶槓",
   ].filter((l): l is string => !!l);
@@ -38,16 +38,19 @@ function HkSituationChips({ value, onChange, concealed }: StyleSituationProps<Hk
       {chip(value.selfDraw, "自摸", "自摸 - drew the winning tile yourself", () =>
         set(
           value.selfDraw
-            ? { selfDraw: false, kongDraw: false, heavenly: value.heavenly === "heaven" ? "none" : value.heavenly }
+            ? { selfDraw: false, kongDraw: false, kongOnKong: false, heavenly: value.heavenly === "heaven" ? "none" : value.heavenly }
             : { selfDraw: true, robKong: false, heavenly: value.heavenly === "earth" ? "none" : value.heavenly },
         ),
       )}
       {chip(value.kongDraw, "槓上開花", "槓上開花 - won on a kong's replacement draw (a self-draw)", () =>
-        set(value.kongDraw ? { kongDraw: false } : { kongDraw: true, selfDraw: true, robKong: false }),
+        set(value.kongDraw ? { kongDraw: false, kongOnKong: false } : { kongDraw: true, selfDraw: true, robKong: false }),
+      )}
+      {chip(value.kongOnKong, "槓上槓", "槓上槓自摸 - two kongs in a row, then won on the second's replacement draw", () =>
+        set(value.kongOnKong ? { kongOnKong: false } : { kongOnKong: true, kongDraw: true, selfDraw: true, robKong: false }),
       )}
       {chip(value.lastTile, "海底撈月", "海底撈月 - won on the wall's last tile", () => set({ lastTile: !value.lastTile }))}
       {chip(value.robKong, "搶槓", "搶槓 - won on the tile another player added to a pung", () =>
-        set(value.robKong ? { robKong: false } : { robKong: true, selfDraw: false, kongDraw: false, heavenly: "none" }),
+        set(value.robKong ? { robKong: false } : { robKong: true, selfDraw: false, kongDraw: false, kongOnKong: false, heavenly: "none" }),
       )}
       {chip(
         value.heavenly === "heaven",
@@ -60,7 +63,7 @@ function HkSituationChips({ value, onChange, concealed }: StyleSituationProps<Hk
         value.heavenly === "earth",
         "地糊",
         concealed ? "地糊 - won on the dealer's first discard" : "地糊 - needs a hand with nothing called",
-        () => set(value.heavenly === "earth" ? { heavenly: "none" } : { heavenly: "earth", selfDraw: false, kongDraw: false }),
+        () => set(value.heavenly === "earth" ? { heavenly: "none" } : { heavenly: "earth", selfDraw: false, kongDraw: false, kongOnKong: false }),
         !concealed,
       )}
     </div>
