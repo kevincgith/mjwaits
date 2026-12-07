@@ -214,6 +214,33 @@ describe("HK at Play's table", () => {
     expect(ids({ kongs: 2, flowers: 0 })).toContain("kong-on-kong");
   });
 
+  it("天糊 / 地糊 by the HKMA rulebook: none after the dealer's concealed kong, none for a first-draw 自摸", () => {
+    const s = hk();
+    const dealer = s.dealer;
+    const base: GameState = { ...s, players: s.players.map((p) => ({ ...p, melds: [], flowers: [] })) };
+    const kong = { kind: "kong" as const, tiles: parseHand("1111m"), concealed: true, from: null };
+    const ids = (t: GameState, seat: number, from: number | null, tile: Tile) => styleScoreWin(t, seat, from, tile, null)?.lines.map((l) => l.id) ?? [];
+    // 天糊: the dealer's deal - not after a concealed kong.
+    const heaven: GameState = { ...base, players: base.players.slice() };
+    heaven.players[dealer] = { ...heaven.players[dealer], hand: parseHand("123456m789t234b55b") };
+    expect(ids(heaven, dealer, null, { suit: "b", rank: 5 })).toContain("heavenly-win");
+    heaven.players[dealer] = { ...heaven.players[dealer], hand: parseHand("456m789t234b55b"), melds: [kong] };
+    expect(ids(heaven, dealer, null, { suit: "b", rank: 5 })).not.toContain("heavenly-win");
+    // 地糊: off the dealer's first discard - not after the dealer's concealed kong.
+    const other = (dealer + 1) % 4;
+    const earth: GameState = { ...base, players: base.players.slice(), discardsMade: 1 };
+    earth.players[other] = { ...earth.players[other], hand: parseHand("123456m789t234b55b") };
+    expect(ids(earth, other, dealer, { suit: "b", rank: 5 })).toContain("earthly-win");
+    earth.players[dealer] = { ...earth.players[dealer], melds: [kong] };
+    expect(ids(earth, other, dealer, { suit: "b", rank: 5 })).not.toContain("earthly-win");
+    // A non-dealer's 自摸 on their first draw: a plain 自摸.
+    const first: GameState = { ...base, players: base.players.slice(), discardsMade: 1 };
+    first.players[other] = { ...first.players[other], hand: parseHand("123456m789t234b55b") };
+    const drawn = ids(first, other, null, { suit: "b", rank: 5 });
+    expect(drawn).toContain("self-draw");
+    expect(drawn).not.toContain("earthly-win");
+  });
+
   it("the bots know a ready hand that can't reach 起糊 is no hand", () => {
     const s = hk();
     // (Past the first go-around: no 天糊 / 地糊.)

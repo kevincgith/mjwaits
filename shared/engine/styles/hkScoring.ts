@@ -230,7 +230,7 @@ export interface HkContext {
   lastTile: boolean;
   /** 搶槓: won on the tile another player added to a pung. */
   robKong: boolean;
-  /** 天糊 (the dealer's first draw) / 地糊 (another player's first draw or the dealer's first discard). */
+  /** 天糊 (the dealer's dealt hand) / 地糊 (a non-dealer's dealt hand, off the dealer's first discard). */
   heavenly: "none" | "heaven" | "earth";
 }
 

@@ -53,7 +53,9 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
     kongOnKong: f.selfDraw && f.kongRun > 1,
     lastTile: f.lastTile,
     robKong: f.robKong,
-    heavenly: f.heavenly === "heaven" ? "heaven" : f.heavenly === "earth" || (f.heavenly === "man" && f.selfDraw) ? "earth" : "none",
+    // HKMA: 天糊 the dealer's deal, 地糊 off the dealer's first discard - neither
+    // after the dealer's concealed kong; a non-dealer's first-draw 自摸 is no 地糊.
+    heavenly: f.dealerOpeningKong ? "none" : f.heavenly === "heaven" ? "heaven" : f.heavenly === "earth" ? "earth" : "none",
   }),
 
   payments: (win, rules, seats) => hkPayments({ winner: win.winner, fan: win.value, discarder: win.discarder, bao: win.bao ?? null }, rules, seats),

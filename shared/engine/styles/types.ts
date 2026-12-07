@@ -91,6 +91,8 @@ export interface PlayWinFacts {
    * with no meld.
    */
   heavenly: "none" | "heaven" | "earth" | "man";
+  /** The dealer made a kong before their first discard (HK: no 天糊 / 地糊 then). */
+  dealerOpeningKong: boolean;
 }
 
 /** Which table features Play turns on for a style. */

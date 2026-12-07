@@ -1372,6 +1372,8 @@ function winFacts(s: GameState, winner: number, from: number | null, chain: Chai
           : !isDealer && !robKong && !hasPlayed(p) && p.melds.length === 0
             ? "man"
             : "none",
+    // Before the dealer's first discard every kong of theirs is concealed.
+    dealerOpeningKong: s.discardsMade <= 1 && s.players[s.dealer].melds.some((m) => m.kind === "kong"),
   };
 }
 
