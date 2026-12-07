@@ -130,27 +130,51 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
   (points table, 半銃/全銃, 包, 詐糊). No 拉/踢/反雪/莊 in HK.
 - New settings for HK: 起糊, limit, 半辣/全辣, 半銃/全銃, points per unit. They must also go into
   the protocol schema (`shared/protocol/game.ts`) or the build breaks.
-- Scores tab: style badge on the board and history; stats split by style.
+- Scores tab: style badge on the board and history ✓; stats split by style (a 港台 / 港式 switch
+  when games of both are kept) ✓.
 
 ### Play (`shared/engine/game.ts`, `bots.ts`, `src/play3d`)
 - Deal 13 (dealer 14). Win check, waits and claims use the HK shape and scorer. ✓
 - HKTW-only flow off for HK, through the engine's `play()` features: 叮, 換牌, 過水, 神之手, and
   the house's table bonuses (圍骰 / 蛇骰, 花 / 八仙 / 7搶1, 暗槓, 追) and 獎池. 一炮多響 comes from
   the HK rules (截糊 by default), not Play's own setting. 嗌錯 stays. ✓
-- A win under 起糊 isn't offered (claims, 自摸, the bots, the Worker). ✓ The bots win at 3番起糊
-  in simulation; they don't yet steer toward 番 on purpose - worth tuning at 4番起糊 and up.
+- A win under 起糊 isn't offered (claims, 自摸, the bots, the Worker). ✓ The bots steer toward 起糊
+  (discards and claims weigh how far a hand falls short): in simulation 78% of hands reach 3番 and
+  44% reach 4番 (73% / 28% before). ✓
 - Money: each win paid by `hkPayments` (半辣 / 全辣, 半銃 / 全銃, 包自摸); no 拉 / 踢, 莊, 反雪. Play's
   own record (戰況) is an HK-style ledger, so it pays the same. ✓
 - The ONNX discard model was trained on 16-tile hands: HK bots use the rule-based bots until a
   13-tile model is trained.
-- 3D table: lays out 13 tiles fine. Speech still uses the HKTW phrasing.
+- 3D table: lays out 13 tiles fine. The bots' talk sizes a win against the style's own big win
+  (the engine's `bigWin`: HKTW 10台, HK 7番). ✓
 - Online: `style` / `styleRules` in the table settings (the Worker reads the rules through the
   engine), the lobby's 玩法 row, the view carries the style so each phone checks its own hand. ✓
 
 ### UI
 - App-wide style chip in the header for the tools (Scoring, Waits, Drills); a fixed style per
-  game for Ledger, Play and Online, chosen at 新局 / 開局 / lobby, shown as a badge.
-- Hidden behind a dev flag until HK scoring works end to end.
+  game for Ledger, Play and Online, chosen at 新局 / 開局 / lobby, shown as a badge. ✓
+- Scoring tab in 番, with waits and discard suggestions (waits under 起糊 struck through). ✓
+- Waits tab at 13 / 14 tiles (十三么 included); Drills to 13 tiles; Endless 13 + 1 with its own
+  stats. ✓ Scan reads rows at the style's size (not yet tried on a real HK photo).
+- Hidden behind `?styles=hk` until Kevin has tapped it through.
+
+### Architecture (how a style plugs in - for JP and later)
+- **Engine** (`shared/engine/styles/`): one `StyleEngine` per style in the registry
+  (`STYLE_ENGINES`, `Record<MjStyle, …>` - a missing style won't compile). It gives the hand
+  shape (complete / waits / shanten), the scorer, `minWin` (起糊), `bigWin`, `bonusValue`, its
+  rules (`defaultRules`, `rulesOf`) and Play's table features (`play()`).
+- **`builtIn`** answers "is this HKTW?" and nothing else does: HKTW's 台 scorer and 拉 / 踢 money
+  are the app's own. Every other style must give `playSituation` (Play's facts → its situation)
+  and `payments` (who pays what, 包自摸 included) - the types enforce it.
+- **PlayFeatures** turn Play's HKTW flow on or off per style: bonus tiles, 叮, 換牌, 過水, dead
+  wall, the house's table bonuses / 獎池, 神之手, 一炮多響. Each rule row in Play and the online
+  lobby shows by its own feature.
+- **UI** (`src/styles/`): `STYLE_UI` per style - its situation chips, 設定 sheet, rules summary,
+  points note. Names and units on `STYLE_LABEL`.
+- **Not yet there for JP**: a hook for a hand that ends with no winner (noten payments), riichi
+  with a deposit (not 叮), furiten (not 過水), dora / a 14-tile dead wall, honba, abortive draws,
+  and three-player tables (the app assumes four seats). Expect PlayFeatures to grow into rule
+  settings or callbacks when JP starts.
 
 ## 6. Build order (all on `hk-style`)
 
@@ -159,7 +183,8 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 3. HK ledger payouts + Ledger tab. ✓
 4. Offline Play (deal, claims, 起糊, bots). ✓
 5. Online (protocol, Worker, lobby). ✓
-6. Full tap-through, offline and online, then Kevin decides on merging. ← **next**
+6. Full tap-through, offline and online, then Kevin decides on merging. ← **next** (Claude has
+   tapped Scoring, Waits, Drills, Play and an online table against a local Worker; Kevin's turn)
 
 ## 7. Decided, and still open
 

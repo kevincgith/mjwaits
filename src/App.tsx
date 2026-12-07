@@ -5658,7 +5658,12 @@ interface DiscardOption {
   waits: ProjectedWait[]; // sorted by score
   liveTotal: number;
   topTai: number | null;
+  /** No live wait reaches the table's least win (HK's 起糊): topTai is the best short one. */
+  short?: boolean;
 }
+
+// A wait that counts as a win here (every HKTW wait; another style's only at its 起糊).
+const waitWins = (pw: ProjectedWait) => pw.styleScore?.isWin !== false;
 
 // One row of the full-hand "discard options" list: discard tile → its waits,
 // live tile count and best tai, expanding to a ProjectedWaitRow per wait.
@@ -5685,7 +5690,7 @@ function DiscardOptionRow({
   // breakdowns re-rendering on each context toggle. So the waits only mount
   // on first open, then stay mounted so collapsing still animates.
   const [opened, setOpened] = useState(false);
-  const { discard, waits, liveTotal, topTai } = option;
+  const { discard, waits, liveTotal, topTai, short } = option;
   // A long wait list (e.g. 十三么's 13-way wait) would swamp the summary
   // line - fall back to a count past what fits on one line at phone width.
   const showGlyphs = waits.length <= 6;
@@ -5718,7 +5723,7 @@ function DiscardOptionRow({
           <span className="discard-option-live" title="Live tiles across these waits">
             {liveTotal} left
           </span>
-          <span className="projected-wait-tai" title={topTai === null ? "Every wait is dead" : `Best ${unitWord} among the live waits`}>
+          <span className={`projected-wait-tai${short ? " is-short" : ""}`} title={topTai === null ? "Every wait is dead" : short ? `No live wait reaches the table's least win` : `Best ${unitWord} among the live waits`}>
             {topTai === null ? "dead" : `best ${topTai}`}
           </span>
           <span className={`projected-wait-caret${expanded ? " open" : ""}`} aria-hidden="true">
@@ -8147,13 +8152,15 @@ function ScoringPanel({
         continue;
       }
       if (waits.length === 0) continue;
+      const live = waits.filter((w) => w.live > 0);
+      const winning = live.filter(waitWins);
+      const best = winning.length ? winning : live;
       options.push({
         discard,
         waits: sortByScore(waits),
         liveTotal: waits.reduce((n, w) => n + w.live, 0),
-        topTai: waits.some((w) => w.live > 0)
-          ? Math.max(...waits.filter((w) => w.live > 0).map((w) => waitTotal(w) ?? 0))
-          : null,
+        topTai: best.length ? Math.max(...best.map((w) => waitTotal(w) ?? 0)) : null,
+        ...(live.length && !winning.length ? { short: true } : {}),
       });
     }
     recordTiming("Scoring · discards", performance.now() - start);
@@ -8244,9 +8251,11 @@ function ScoringPanel({
   const displayedDiscardOptions = useMemo(() => {
     if (!discardOptions) return null;
     return [...discardOptions].sort((a, b) =>
-      discardSort === "score"
+      // (Discards whose waits all fall short of 起糊 go last, however they'd score.)
+      Number(!!a.short) - Number(!!b.short) ||
+      (discardSort === "score"
         ? (b.topTai ?? -1) - (a.topTai ?? -1) || b.liveTotal - a.liveTotal
-        : b.liveTotal - a.liveTotal || (b.topTai ?? -1) - (a.topTai ?? -1)
+        : b.liveTotal - a.liveTotal || (b.topTai ?? -1) - (a.topTai ?? -1))
     );
   }, [discardOptions, discardSort]);
 

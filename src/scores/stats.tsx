@@ -7,6 +7,7 @@ import { sheetCsv, sheetRows, type SheetRow } from "../lib/scoreViews";
 import { careerPlayerStats, careerStats, careerTrend, smoothed, periodKey, periodLabel, periodsOf, type Period, headToHead, marks, patternCounts, handsByPlayer, type WonHand, playerStats, rankedBy, RECENT_HANDS, SEAT_WINDS, POSITIONS, trend, trendSummary, type PlayerStats, type Swing, type SeatLine, type PositionLine } from "../lib/scoreStats";
 import { fmt, signed, pct, tone, colorOf, Icons, SectionHead, Monogram, Sheet, Segmented, Sparkline } from "./shared";
 import { NameSheet } from "./sheets";
+import { STYLE_LABEL, STYLES, styleOf, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 import { playerColor, playerPicture, savePicture, trendPicture } from "../lib/picture";
 import { dayStamp, downloadBlob, fileSafe } from "../lib/files";
 
@@ -1288,7 +1289,7 @@ const GAMES_OPEN_KEY = "mjwaits.pastGamesOpen";
 
 export function HistoryCard({
   store,
-  games: allGames,
+  games: everyGame,
   current,
   onPick,
   onEdit,
@@ -1302,6 +1303,18 @@ export function HistoryCard({
   onDelete: (id: string) => void;
 }) {
   const [confirm, setConfirm] = useState<string | null>(null);
+  // Games in more than one style (HKTW's 台, HK's 番…) don't add up: their
+  // hands count in different units and pay on different scales. So with
+  // more than one, the page shows one style's at a time - the game being
+  // played's, or the latest's, until another is picked.
+  const stylesPlayed = useMemo(() => STYLES.filter((st) => everyGame.some((g) => styleOf(g.style) === st)), [everyGame]);
+  const latestStyle = useMemo(() => {
+    const latest = store.active ?? everyGame.slice().sort((a, b) => b.startedAt - a.startedAt)[0];
+    return styleOf(latest?.style);
+  }, [store.active, everyGame]);
+  const [pickedStyle, setPickedStyle] = useState<MjStyle | null>(null);
+  const statsStyle = pickedStyle !== null && stylesPlayed.includes(pickedStyle) ? pickedStyle : latestStyle;
+  const allGames = useMemo(() => (stylesPlayed.length > 1 ? everyGame.filter((g) => styleOf(g.style) === statsStyle) : everyGame), [everyGame, stylesPlayed, statsStyle]);
   // The past game whose name, date, times and place are being changed.
   const [editing, setEditing] = useState<ScoreGame | null>(null);
   // The period shown - all time, one month, quarter or year (the latest
@@ -1328,9 +1341,11 @@ export function HistoryCard({
   const keys = useMemo(() => (period === "all" || period === "last" ? [] : periodsOf(allGames, period)), [allGames, period]);
   const key = period === "all" || period === "last" ? null : periodAt !== null && keys.includes(periodAt) ? periodAt : (keys[keys.length - 1] ?? null);
   // Last: the game being played, once it has a hand - else the latest one.
+  // (Of the style shown: the game being played may be another's.)
   const last = useMemo(() => {
-    if (store.active && replayCached(store.active).hands.length > 0) return store.active;
-    return allGames.filter((g) => g !== store.active).sort((a, b) => b.startedAt - a.startedAt)[0] ?? store.active ?? null;
+    const active = store.active && allGames.includes(store.active) ? store.active : null;
+    if (active && replayCached(active).hands.length > 0) return active;
+    return allGames.filter((g) => g !== active).sort((a, b) => b.startedAt - a.startedAt)[0] ?? active ?? null;
   }, [allGames, store.active]);
   const games = useMemo(
     () => (period === "last" ? (last ? [last] : []) : period === "all" || key === null ? allGames : allGames.filter((g) => periodKey(g.startedAt, period) === key)),
@@ -1338,7 +1353,8 @@ export function HistoryCard({
   );
   const step = (by: number) => key !== null && setPeriodAt(keys[keys.indexOf(key) + by] ?? key);
   // Each game's number, #1 the first ever played - the same in every period.
-  const numberOf = useMemo(() => new Map(allGames.slice().sort((a, b) => a.startedAt - b.startedAt).map((g, i) => [g.id, i + 1])), [allGames]);
+  // (Counted over every style's games, so a game keeps its number whichever style is shown.)
+  const numberOf = useMemo(() => new Map(everyGame.slice().sort((a, b) => a.startedAt - b.startedAt).map((g, i) => [g.id, i + 1])), [everyGame]);
   // The games list folds away under its header (remembered on this phone).
   const [listOpen, setListOpenState] = useState(() => {
     try {
@@ -1417,6 +1433,11 @@ export function HistoryCard({
     );
   return (
     <>
+      {stylesPlayed.length > 1 && (
+        <div className="sc-period">
+          <Segmented value={statsStyle} onChange={setPickedStyle} options={stylesPlayed.map((st) => ({ value: st, label: `${STYLE_LABEL[st].zh} ${STYLE_LABEL[st].unit}` }))} />
+        </div>
+      )}
       <div className="sc-period">
         <Segmented
           value={period}
