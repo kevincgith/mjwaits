@@ -14,7 +14,7 @@ import { cleanNickname, normalizeRoomCode, ROOM_CODE_LENGTH } from "@mjwaits/sha
 import { rewriteAddress } from "./lib/backButton";
 import { BOT_SPEEDS, JACKPOTS, MYSTERY_BOT, TABLE_BOTS, type BotSpeed, type ChatMessage, TURN_TIMERS, type TableBot, type TableClientMessage, type TableSettings, type TableState } from "@mjwaits/shared/protocol/table";
 import { DEFAULT_SWAP_RULES } from "@mjwaits/shared/engine/swap";
-import { DEFAULT_STYLE, STYLE_LABEL, engineFor, type MjStyle } from "@mjwaits/shared/engine/styles/index";
+import { DEFAULT_STYLE, STYLE_LABEL, STYLE_SHAPE, engineFor, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 import { enabledStyles, loadStyleRules, saveStyleRules } from "./lib/appStyle";
 import { STYLE_UI } from "./styles/index";
 import { SWAP_PRESETS } from "./PlaySwap";
@@ -840,7 +840,7 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
             {!me.host && <small> · set by the host</small>}
           </h2>
           {(shownStyles.length > 1 || !builtIn) && (
-            <Setting label="玩法 Style" note={builtIn ? "港式台牌 · 16 tiles · 台" : `${STYLE_LABEL[style].zh} · ${styleUi.rulesSummary?.(s.styleRules) ?? STYLE_LABEL[style].unit}`}>
+            <Setting label="玩法 Style" note={`${STYLE_LABEL[style].name} · ${styleUi.rulesSummary?.(s.styleRules) ?? `${STYLE_SHAPE[style].handSize} tiles · ${STYLE_LABEL[style].unit}`}`}>
               {(me.host ? shownStyles : [style]).map((st) => (
                 <Seg key={st} on={style === st} disabled={!me.host} onClick={() => pickStyle(st)}>
                   {STYLE_LABEL[st].zh}

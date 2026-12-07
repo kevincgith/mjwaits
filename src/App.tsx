@@ -49,9 +49,9 @@ import { Crashed } from "./Crashed";
 import { rewriteAddress, useBackClose } from "./lib/backButton";
 import { OfflineSheet } from "./OfflineSheet";
 import { STYLE_UI } from "./styles";
-import { StyleResult } from "./styles/StyleResult";
+import { StyleLines, StyleResult } from "./styles/StyleResult";
 import { enabledStyles, loadAppStyle, loadStyleRules, saveAppStyle, saveStyleRules } from "./lib/appStyle";
-import { DEFAULT_STYLE, engineFor, STYLE_LABEL, styleOf, type MjStyle } from "@mjwaits/shared/engine/styles/index";
+import { DEFAULT_STYLE, engineFor, STYLE_LABEL, styleOf, type AnyStyleEngine, type MjStyle, type StyleLabel, type StyleScore } from "@mjwaits/shared/engine/styles/index";
 import { savedSummary, styleTagline } from "./lib/playSaved";
 import { loadTestHands } from "./lib/lazyParts";
 import { inviteLaunch, startInstallAtInvite } from "./lib/onlineTable";
@@ -5568,8 +5568,40 @@ function ScoringBreakdown({
 interface ProjectedWait {
   wait: Tile;
   result: ScoreResult | null;
+  /** Scored by another style's engine (HK…) instead of `result`. */
+  styleScore?: StyleScore | null;
   error: string | null;
   live: number; // copies of `wait` not already in this hand or its discard
+}
+
+// A wait's total, in whichever style scored it (null: not scoreable).
+const waitTotal = (pw: ProjectedWait): number | null => pw.result?.total ?? pw.styleScore?.total ?? null;
+
+// The same as projectWaits, for a style scored by its engine (HK…): its
+// own waits at its hand's size, each scored as the winning tile. A wait
+// short of the table's least win (HK's 起糊) still shows, marked by its
+// score's isWin.
+function projectStyleWaits(
+  concealed: Tile[],
+  declaredMelds: ParsedScoringHand["declaredMelds"],
+  bonusTiles: ParsedScoringHand["bonusTiles"],
+  engine: AnyStyleEngine,
+  rules: unknown,
+  situation: Record<string, unknown>,
+  copiesUsed: (tile: Tile) => number
+): ProjectedWait[] {
+  return engine
+    .waits(concealed, engine.shape.melds - declaredMelds.length, rules)
+    .map((wait: Tile): ProjectedWait => {
+      const live = Math.max(0, 4 - copiesUsed(wait));
+      const parsed: ParsedScoringHand = { declaredMelds, freeTiles: [...concealed, wait], bonusTiles };
+      try {
+        return { wait, result: null, styleScore: engine.score(parsed, { ...situation, winningTile: wait }, rules), error: null, live };
+      } catch (e) {
+        return { wait, result: null, styleScore: null, error: e instanceof Error ? e.message : "Could not score hand", live };
+      }
+    })
+    .sort((a: ProjectedWait, b: ProjectedWait) => SUIT_ORDER.indexOf(a.wait.suit) - SUIT_ORDER.indexOf(b.wait.suit) || a.wait.rank - b.wait.rank);
 }
 
 // Every tile that completes `concealed` (alongside the declared melds),
@@ -5611,7 +5643,7 @@ function sortByScore(waits: ProjectedWait[]): ProjectedWait[] {
   return [...waits].sort(
     (a, b) =>
       Number(b.live > 0) - Number(a.live > 0) ||
-      (b.result?.total ?? -1) - (a.result?.total ?? -1) ||
+      (waitTotal(b) ?? -1) - (waitTotal(a) ?? -1) ||
       SUIT_ORDER.indexOf(a.wait.suit) - SUIT_ORDER.indexOf(b.wait.suit) ||
       a.wait.rank - b.wait.rank
   );
@@ -5638,11 +5670,15 @@ function DiscardOptionRow({
   option,
   declaredCount,
   ctx,
+  styleLabel,
 }: {
   option: DiscardOption;
   declaredCount: number;
   ctx: GameContext;
+  /** Another style's (HK…): its unit, and its waits' own breakdowns. */
+  styleLabel?: StyleLabel;
 }) {
+  const unitWord = styleLabel?.unit ?? "farn";
   const [expanded, setExpanded] = useState(false);
   // CollapsiblePanel keeps its content mounted, and each wait row carries a
   // full ScoringBreakdown - across every discard that's dozens of hidden
@@ -5663,7 +5699,7 @@ function DiscardOptionRow({
           setOpened(true);
         }}
         aria-expanded={expanded}
-        aria-label={`Discard ${tileLabel(discard)}: ${waits.length} wait${waits.length === 1 ? "" : "s"}, ${liveTotal} live tile${liveTotal === 1 ? "" : "s"}, ${topTai === null ? "all waits dead" : `up to ${topTai} farn`}, tap for waits`}
+        aria-label={`Discard ${tileLabel(discard)}: ${waits.length} wait${waits.length === 1 ? "" : "s"}, ${liveTotal} live tile${liveTotal === 1 ? "" : "s"}, ${topTai === null ? "all waits dead" : `up to ${topTai} ${unitWord}`}, tap for waits`}
       >
         <TileGlyphSpan tile={discard} />
         <span className="discard-arrow">→</span>
@@ -5682,7 +5718,7 @@ function DiscardOptionRow({
           <span className="discard-option-live" title="Live tiles across these waits">
             {liveTotal} left
           </span>
-          <span className="projected-wait-tai" title={topTai === null ? "Every wait is dead" : "Best farn among the live waits"}>
+          <span className="projected-wait-tai" title={topTai === null ? "Every wait is dead" : `Best ${unitWord} among the live waits`}>
             {topTai === null ? "dead" : `best ${topTai}`}
           </span>
           <span className={`projected-wait-caret${expanded ? " open" : ""}`} aria-hidden="true">
@@ -5694,7 +5730,7 @@ function DiscardOptionRow({
         {opened && (
           <div className="discard-option-detail">
             {waits.map((pw) => (
-              <ProjectedWaitRow key={tileKey(pw.wait)} projected={pw} declaredCount={declaredCount} ctx={ctx} />
+              <ProjectedWaitRow key={tileKey(pw.wait)} projected={pw} declaredCount={declaredCount} ctx={ctx} styleLabel={styleLabel} />
             ))}
           </div>
         )}
@@ -5712,13 +5748,19 @@ function ProjectedWaitRow({
   projected,
   declaredCount,
   ctx,
+  styleLabel,
 }: {
   projected: ProjectedWait;
   declaredCount: number;
   ctx: GameContext;
+  styleLabel?: StyleLabel;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const { wait, result, error, live } = projected;
+  const { wait, result, styleScore, error, live } = projected;
+  const total = waitTotal(projected);
+  const unitWord = styleLabel?.unit ?? "farn";
+  // Short of the table's least win (HK's 起糊): shown, but marked.
+  const short = !!styleScore && !styleScore.isWin;
   // Each wait's own effective context - same override the projectedWaits
   // memo itself applies before scoring (see ScoringPanel), since PatternRow
   // needs a ctx with winningTile pinned to THIS row's wait, not whatever
@@ -5731,7 +5773,7 @@ function ProjectedWaitRow({
         className="projected-wait-head"
         onClick={() => setExpanded((e) => !e)}
         aria-expanded={expanded}
-        aria-label={`${tileLabel(wait)} (${live === 0 ? "dead, no copies left to draw" : `${live} left`}) — ${result ? `${result.total} farn` : "not scoreable"}, tap for breakdown`}
+        aria-label={`${tileLabel(wait)} (${live === 0 ? "dead, no copies left to draw" : `${live} left`}) — ${total !== null ? `${total} ${unitWord}${short ? `, ${styleScore?.notWinReason ?? "not a win"}` : ""}` : "not scoreable"}, tap for breakdown`}
       >
         <TileGlyphSpan tile={wait} />
         <span
@@ -5744,8 +5786,8 @@ function ProjectedWaitRow({
         >
           {live} left
         </span>
-        <span className="projected-wait-tai" title="Farn">
-          {result ? result.total : "—"}
+        <span className={`projected-wait-tai${short ? " is-short" : ""}`} title={short ? (styleScore?.notWinReason ?? "Not a win") : unitWord === "farn" ? "Farn" : unitWord}>
+          {total ?? "—"}
         </span>
         <span className={`projected-wait-caret${expanded ? " open" : ""}`} aria-hidden="true">
           ▸
@@ -5754,6 +5796,11 @@ function ProjectedWaitRow({
       <CollapsiblePanel open={expanded}>
         {error ? (
           <span className="error">{error}</span>
+        ) : styleScore && styleLabel ? (
+          <div className="style-breakdown">
+            {short && <div className="hint">{styleScore.notWinReason ?? "Not a win"}</div>}
+            <StyleLines score={styleScore} label={styleLabel} />
+          </div>
         ) : result ? (
           <>
             <ScoringBreakdown
@@ -8021,15 +8068,22 @@ function ScoringPanel({
   // exact-size gate) - so the plain no-wildcard getWaits on the concealed
   // tiles is all that's needed to enumerate what completes the hand.
   const nearComplete = totalTiles === requiredSize - 1;
+  // Waits as the tab's style finds and scores them: HKTW's 台, or another
+  // style's engine with its situation and table rules. (The memos below
+  // list what it reads, ctx field by field.)
+  const projectFor = (concealed: Tile[], declared: ParsedScoringHand["declaredMelds"]): ProjectedWait[] =>
+    otherStyle
+      ? projectStyleWaits(concealed, declared, bonusTiles, engine, rulesForStyle, { ...styleSituation, seatWind, roundWind }, totalCopiesUsed)
+      : projectWaits(concealed, declared, bonusTiles, ctx, totalCopiesUsed);
   const projectedWaits = useMemo<ProjectedWait[] | null>(() => {
-    if (!nearComplete || otherStyle) return null;
+    if (!nearComplete) return null;
     const concealed = concealedTiles.map(({ id: _id, ...tile }) => tile);
     const declared = declaredMelds.map(({ kind, concealed: c, tiles }) => ({ kind, concealed: c, tiles }));
     // Canonical tile order; the display-order toggle re-sorts a copy of
     // this without recomputing any scores.
     // (A hand this can't work out shows no waits - it doesn't take the tab down.)
     try {
-      return timed("Scoring · waits", () => projectWaits(concealed, declared, bonusTiles, ctx, totalCopiesUsed));
+      return timed("Scoring · waits", () => projectFor(concealed, declared));
     } catch (e) {
       console.error("Scoring: couldn't project the waits", e);
       return null;
@@ -8058,6 +8112,10 @@ function ScoringPanel({
     dealerStreak,
     manualVisibleExhaust,
     taiRules,
+    otherStyle,
+    engine,
+    rulesForStyle,
+    styleSituation,
   ]);
 
   // Full hand: for each distinct concealed tile kind, what discarding one
@@ -8068,7 +8126,7 @@ function ScoringPanel({
   // it's as dead as a copy still in hand.
   const fullHand = totalTiles === requiredSize;
   const discardOptions = useMemo<DiscardOption[] | null>(() => {
-    if (!fullHand || concealedTiles.length === 0 || otherStyle) return null;
+    if (!fullHand || concealedTiles.length === 0) return null;
     const concealed = concealedTiles.map(({ id: _id, ...tile }) => tile);
     const declared = declaredMelds.map(({ kind, concealed: c, tiles }) => ({ kind, concealed: c, tiles }));
     const options: DiscardOption[] = [];
@@ -8083,7 +8141,7 @@ function ScoringPanel({
       // (A discard this can't work out is left off the list - not the tab taken down.)
       let waits: ProjectedWait[];
       try {
-        waits = projectWaits(rest, declared, bonusTiles, ctx, totalCopiesUsed);
+        waits = projectFor(rest, declared);
       } catch (e) {
         console.error("Scoring: couldn't work out a discard", e);
         continue;
@@ -8094,7 +8152,7 @@ function ScoringPanel({
         waits: sortByScore(waits),
         liveTotal: waits.reduce((n, w) => n + w.live, 0),
         topTai: waits.some((w) => w.live > 0)
-          ? Math.max(...waits.filter((w) => w.live > 0).map((w) => w.result?.total ?? 0))
+          ? Math.max(...waits.filter((w) => w.live > 0).map((w) => waitTotal(w) ?? 0))
           : null,
       });
     }
@@ -8123,6 +8181,10 @@ function ScoringPanel({
     dealerStreak,
     manualVisibleExhaust,
     taiRules,
+    otherStyle,
+    engine,
+    rulesForStyle,
+    styleSituation,
   ]);
 
   // Display order for the projected-waits list: highest tai first, or plain
@@ -9184,7 +9246,7 @@ function ScoringPanel({
                   <span className="waits-label universal-wait">Universal wait — any tile completes this hand.</span>
                 )}
                 {displayedProjectedWaits.map((pw) => (
-                  <ProjectedWaitRow key={tileKey(pw.wait)} projected={pw} declaredCount={declaredMelds.length} ctx={ctx} />
+                  <ProjectedWaitRow key={tileKey(pw.wait)} projected={pw} declaredCount={declaredMelds.length} ctx={ctx} styleLabel={otherStyle ? engine.label : undefined} />
                 ))}
               </>
             )}
@@ -9230,11 +9292,11 @@ function ScoringPanel({
                   onClick={() => setDiscardSort((s) => (s === "score" ? "live" : "score"))}
                   title={
                     discardSort === "score"
-                      ? "Sorted by best farn — tap to sort by live tiles"
-                      : "Sorted by live tiles — tap to sort by best farn"
+                      ? `Sorted by best ${otherStyle ? engine.label.unit : "farn"} — tap to sort by live tiles`
+                      : `Sorted by live tiles — tap to sort by best ${otherStyle ? engine.label.unit : "farn"}`
                   }
                 >
-                  {discardSort === "score" ? "Sort: farn" : "Sort: left"}
+                  {discardSort === "score" ? `Sort: ${otherStyle ? engine.label.unit : "farn"}` : "Sort: left"}
                 </button>
               )}
               {discardsFoldable && (
@@ -9254,7 +9316,7 @@ function ScoringPanel({
                 {/* The best few, then the rest on request - a long list would
                     otherwise bury everything below it. */}
                 {(showAllDiscards ? displayedDiscardOptions : displayedDiscardOptions.slice(0, DISCARDS_SHOWN)).map((o) => (
-                  <DiscardOptionRow key={tileKey(o.discard)} option={o} declaredCount={declaredMelds.length} ctx={ctx} />
+                  <DiscardOptionRow key={tileKey(o.discard)} option={o} declaredCount={declaredMelds.length} ctx={ctx} styleLabel={otherStyle ? engine.label : undefined} />
                 ))}
                 {displayedDiscardOptions.length > DISCARDS_SHOWN && (
                   <button type="button" className="show-more-row" onClick={toggleShowAllDiscards}>

@@ -39,6 +39,10 @@ export interface StyleLabel {
   /** Short badge, as the header chip and game badges show it. */
   zh: string;
   en: string;
+  /** Its name in a sentence or a setting's note (港式台牌). */
+  name: string;
+  /** Its name written out, as the Play home's tagline has it (港式台灣牌). */
+  fullName: string;
   /** The scoring unit. */
   unit: string;
   /** What a hand at the style's ceiling is called. */
@@ -46,6 +50,6 @@ export interface StyleLabel {
 }
 
 export const STYLE_LABEL: Record<MjStyle, StyleLabel> = {
-  hktw: { zh: "港台", en: "HKTW", unit: "台", limit: "Limit" },
-  hk: { zh: "港式", en: "HK", unit: "番", limit: "爆棚" },
+  hktw: { zh: "港台", en: "HKTW", name: "港式台牌", fullName: "港式台灣牌", unit: "台", limit: "Limit" },
+  hk: { zh: "港式", en: "HK", name: "港式", fullName: "港式", unit: "番", limit: "爆棚" },
 };

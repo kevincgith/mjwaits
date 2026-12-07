@@ -2233,6 +2233,12 @@ button.scoring-pattern-row {
   white-space: nowrap;
 }
 
+/* A wait short of the table's least win (HK's 起糊): its 番 struck through. */
+.projected-wait-tai.is-short {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
 .projected-wait-live + .projected-wait-tai,
 .discard-option-live + .projected-wait-tai {
   margin-left: 0;

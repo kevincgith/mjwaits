@@ -45,23 +45,32 @@ export function StyleResult({
         </span>
       </div>
       <div className="card style-breakdown">
-        {score.lines.length === 0 && <div className="hint">No {unit}</div>}
-        {score.lines.map((l) => (
-          <div className="pattern-row" key={l.id}>
-            <div className="scoring-pattern-row">
-              <span className="scoring-pattern-name">
-                {l.zh}
-                {l.count > 1 && <span className="scoring-pattern-times"> ×{l.count}</span>}
-                {l.en && <span className="section-title-en"> {l.en}</span>}
-              </span>
-              <span className="scoring-pattern-meta">
-                <span className="scoring-pattern-tai">{l.value === "limit" ? label.limit : l.value}</span>
-              </span>
-            </div>
-          </div>
-        ))}
+        <StyleLines score={score} label={label} />
         {pointsNote && <div className="hint style-points">{pointsNote}</div>}
       </div>
+    </>
+  );
+}
+
+/** A score's lines, one row each (the result card's, and each wait's breakdown). */
+export function StyleLines({ score, label }: { score: StyleScore; label: StyleLabel }) {
+  return (
+    <>
+      {score.lines.length === 0 && <div className="hint">No {label.unit}</div>}
+      {score.lines.map((l) => (
+        <div className="pattern-row" key={l.id}>
+          <div className="scoring-pattern-row">
+            <span className="scoring-pattern-name">
+              {l.zh}
+              {l.count > 1 && <span className="scoring-pattern-times"> ×{l.count}</span>}
+              {l.en && <span className="section-title-en"> {l.en}</span>}
+            </span>
+            <span className="scoring-pattern-meta">
+              <span className="scoring-pattern-tai">{l.value === "limit" ? label.limit : l.value}</span>
+            </span>
+          </div>
+        </div>
+      ))}
     </>
   );
 }

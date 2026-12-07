@@ -3617,7 +3617,7 @@ export function PlayPanel({
                 <div className="play-menu-row">
                   <span>
                     玩法 Style
-                    <span className="play-menu-note"> · {`${playStyle === DEFAULT_STYLE ? "港式台牌" : STYLE_LABEL[playStyle].zh}, ${STYLE_SHAPE[playStyle].melds * 3 + 1} tiles, ${STYLE_LABEL[playStyle].unit}`}</span>
+                    <span className="play-menu-note"> · {`${STYLE_LABEL[playStyle].name}, ${STYLE_SHAPE[playStyle].handSize} tiles, ${STYLE_LABEL[playStyle].unit}`}</span>
                   </span>
                   <span className="play-menu-seg">
                     {shownStyles.map((st) => (

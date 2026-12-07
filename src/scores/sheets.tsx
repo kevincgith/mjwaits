@@ -3,7 +3,7 @@
 // sharing, settling up and 設定.
 
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { DEFAULT_STYLE, STYLE_LABEL, engineFor, type MjStyle } from "@mjwaits/shared/engine/styles/index";
+import { DEFAULT_STYLE, STYLE_LABEL, engineFor, styleOf, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 import { ENGINE_PAYS_UNUSED, enginePays } from "@mjwaits/shared/engine/ledger";
 import { DEFAULT_SETTINGS, SEATS, nameProblem, previewFanXue, previewWin, multiWinTai, half, roundLabel, settle, type PatternNote, type ReplayState, type ScoreEvent, type ScoreGame, type ScoreSettings, type ScoreStore, type WinnerEntry, bonusPresets, type BonusPreset, evenShares, zhaHuKicks } from "@mjwaits/shared/engine/ledger";
 import { fullSnapshotOf, fullSnapshotUrl, snapshotOf, snapshotUrl } from "../lib/scoreShare";
@@ -2548,7 +2548,7 @@ export function SettingsSheet({ settings, onSave, onClose, style }: { settings: 
   return (
     <Sheet
       title="設定"
-      subtitle={`${style && style !== DEFAULT_STYLE ? STYLE_LABEL[style].zh : "港式台牌"} house rules · applies from the next entry`}
+      subtitle={`${STYLE_LABEL[styleOf(style)].name} house rules · applies from the next entry`}
       onClose={onClose}
       actions={
         <>

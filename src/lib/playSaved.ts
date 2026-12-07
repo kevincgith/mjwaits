@@ -15,7 +15,7 @@ export interface SavedSummary {
 const COUNT_ZH: Record<number, string> = { 13: "十三張", 16: "十六張" };
 export function styleTagline(style: MjStyle = DEFAULT_STYLE): string {
   const tiles = STYLE_SHAPE[style].melds * 3 + 1;
-  return `${style === DEFAULT_STYLE ? "港式台灣牌" : STYLE_LABEL[style].zh} · ${COUNT_ZH[tiles] ?? `${tiles}張`}`;
+  return `${STYLE_LABEL[style].fullName} · ${COUNT_ZH[tiles] ?? `${tiles}張`}`;
 }
 
 // A game's style, when it isn't HKTW.
