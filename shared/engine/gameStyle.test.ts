@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  gameStyle,
   applyTurnMove,
   botClaim,
   botTurnMove,
@@ -546,5 +547,11 @@ describe("HK rules from the second review", () => {
     expect(tileKey(best.discard)).toBe("m5");
     expect(best.resultingShanten).toBe(0);
     expect(best.waits).toHaveLength(13);
+  });
+});
+
+describe("HK fixes from the third review", () => {
+  it("a save with a style this build doesn't know plays as HKTW, not a crash", () => {
+    expect(gameStyle({ style: "jp" as never })).toBe("hktw");
   });
 });

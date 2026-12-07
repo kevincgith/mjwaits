@@ -60,7 +60,10 @@ export function hkPayments(win: HkWin, rules: Pick<HkRules, "payScale" | "discar
  * - 十二章包: whoever gave the fourth shown set (a 上, 碰 or 槓 off them) pays.
  * - 大三元包: whoever gave the third dragon set pays.
  * A concealed kong as that set: no one. 包後不包先: with both, the one made
- * later. No 包 for a 自摸 off a kong's replacement (槓後自摸不用包).
+ * later. 槓後自摸不用包 (HKMA rule 14) drops the house rule where whoever fed
+ * a kong pays a 槓上自摸 alone (HKTW's kongBao); it is no exemption from these
+ * two. A 自摸 on the replacement of a kong that is the fourth shown set is still
+ * 十二章包: the payment rules (得分授受法) list no such exception.
  */
 export function hkBao(melds: readonly BaoMeld[]): Bao | null {
   const found: { at: number; seat: number | null; rule: string }[] = [];

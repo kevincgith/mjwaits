@@ -206,6 +206,13 @@ interface StyleEngineBase<R, X extends object> {
   minWin(rules: R): number;
 
   /**
+   * The most a win can be worth (HK's 爆棚 limit), or null for no cap
+   * (HKTW, where only the scorer's own 封頂 setting caps the keypad).
+   * Payments clamp to it, so a hand-entered total over the limit pays the limit.
+   */
+  maxWin(rules: R): number | null;
+
+  /**
    * A total that makes a big win, in the style's unit (HKTW 10台, HK 7番 -
    * a 清一色): what the table talk scales a win's size to.
    */

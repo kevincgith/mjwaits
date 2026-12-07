@@ -50,7 +50,7 @@ import {
 } from "./scoring";
 import { luckyDeal, luckyDraw, pickDestiny, type DestinyKind, type FunLevel, type FunLuck } from "./luck";
 import { checkTake, pileLeft, swapCount, swapRounds, swapsOn, takeOrder, type Split, type SwapPhase, type SwapRules } from "./swap";
-import { DEFAULT_STYLE, engineFor, type AnyStyleEngine, type MjStyle, type PlayFeatures, type PlayWinFacts, type StyleScore } from "./styles/index";
+import { DEFAULT_STYLE, engineFor, styleOf, type AnyStyleEngine, type MjStyle, type PlayFeatures, type PlayWinFacts, type StyleScore } from "./styles/index";
 
 export const SEATS = 4;
 export const HUMAN = 0;
@@ -290,7 +290,8 @@ export interface GameState {
 // What the style helpers read: a GameState, or anything carrying its style.
 export type TableStyle = Pick<GameState, "style" | "styleRules">;
 
-export const gameStyle = (t?: TableStyle): MjStyle => t?.style ?? DEFAULT_STYLE;
+// (A save from a later build with a style this one lacks reads as HKTW, not a crash.)
+export const gameStyle = (t?: TableStyle): MjStyle => styleOf(t?.style);
 const styleEngine = (t?: TableStyle): AnyStyleEngine => engineFor(gameStyle(t));
 
 // The style's rules, read once per saved object (the hot paths - bots,

@@ -43,6 +43,7 @@ export const HKTW_ENGINE: StyleEngine<TaiRules, HktwSituationExtra> = {
   shanten: (tiles, meldsNeeded) => shanten(tiles, meldsNeeded),
 
   minWin: () => 1,
+  maxWin: () => null,
   bigWin: 10,
   bonusValue: (bonus, seat, rules) => hktwBonusTai(bonus, seat, rules),
 

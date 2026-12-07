@@ -87,7 +87,7 @@ Each rule below is marked:
 | 天糊 / 地糊 | limit | HKMA: 天糊 the dealer wins on the deal; 地糊 a non-dealer's dealt hand wins off the dealer's first discard. Neither after the dealer's concealed kong; a non-dealer's first-draw 自摸 is no 地糊 |
 | 槓上開花 | 1 | win on a kong replacement draw; a flower drawn since the kong makes it a plain 自摸 (HKMA: 摸花等於狀態重設) |
 | 槓上槓自摸 | limit | two kongs in a row, then win on the second replacement draw (HKMA; replaces 槓上開花) |
-| 海底撈月 | 1 | win on the last tile |
+| 海底撈月 | 1 | 自摸 on the wall's last tile (off the last discard it scores nothing) |
 | 小花糊 | 3 | 花牌 tables: win on 7 bonus tiles, whatever the hand - declared on the bonus tile that makes 7, before its replacement: the draw stops there and the turn offers 花糊 or 補花 (the `draw` move), nothing else; 補花 passes it up. A non-dealer dealt 7 declares instead of its first draw (nothing called first); the dealer dealt 7, at its first turn. No 自摸 番; 海底 / 槓上 may add (a kong's replacement that's the 7th stays 槓上); paid as a 自摸, no 包. Only where it's worth 起糊 |
 | 大花糊 | limit | the same on all 8 |
 | 搶槓 | 1 | paid as a discard by the kong player (HKMA pays it as a 自摸 by them alone - kept as a discard by choice, 2026-12-07) |
@@ -104,7 +104,7 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 | Dealer extra | ≠ | none (no 莊 台) |
 | 拉/踢, 反雪 | ≠ | none in HK |
 | Jackpot | ? | off |
-| 包 (responsibility) | HK | HKMA rules, 自摸 only (off a discard the discarder pays): 十二章包 - whoever gave the 4th shown set; 大三元包 - whoever gave the 3rd dragon set. A concealed kong as that set: no 包. 包後不包先: with both, the later. No kong 包自摸 (槓後自摸不用包). `hkBao` |
+| 包 (responsibility) | HK | HKMA rules, 自摸 only (off a discard the discarder pays): 十二章包 - whoever gave the 4th shown set; 大三元包 - whoever gave the 3rd dragon set. A concealed kong as that set: no 包. 包後不包先: with both, the later. No kong 包自摸 (槓後自摸不用包): feeding a kong makes no one pay a 槓上自摸 alone, but a kong that is the 4th shown set is still 十二章包, its 槓上自摸 included. `hkBao` |
 | 詐糊 (false win) | ≠ | House rule (Kevin): the false winner pays each of the other three a limit 自摸's share (10番 at 半辣: 128 each, 384 in all), and the hand is replayed, same dealer. HKMA has them lose a limit off their own discard to no one - points a cash table can't take (`hkFalseWin`, the Scores 詐胡 sheet's default amounts) |
 | Minimum check | HK | a hand under 起糊 can't be entered as a win (it's a 詐糊) |
 

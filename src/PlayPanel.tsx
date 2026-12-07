@@ -34,6 +34,7 @@ import {
   canSelfDraw as seatCanSelfDraw,
   canFlowerWin as seatCanFlowerWin,
   scoredByStyle,
+  gameStyle,
   handShanten,
   handWaits,
   playFeatures,
@@ -3983,6 +3984,8 @@ export function PlayPanel({
     if (!ended || !result || !seated) return;
     // A 神之手 Golden Hand hand was dealt lucky: not one for your record.
     if (game.fun) return;
+    // 我的紀錄 is in HKTW's 台: another style's hands (番, its own patterns) stay out.
+    if (scoredByStyle(game)) return;
     const opponents: Opponent[] = [1, 2, 3].map((seat) => {
       const bot = bots[seat];
       if (!bot) return { seat, key: `people:${nameOf(seat)}`, name: nameOf(seat) };
@@ -4355,10 +4358,16 @@ export function PlayPanel({
           {menuOpen && online && (
             <div className="play-menu">
               <p className="play-menu-note">
-                Table {online.table.code} · {online.table.settings.multiWin ? "一炮多響" : "截胡"} · timer {online.table.settings.timer ? `${online.table.settings.timer}s` : "off"}
-                {online.table.settings.swapRules?.winds.length ? ` · 換牌 ${online.table.settings.swapRules.winds.map((w) => WIND_CHARS[w as 1 | 2 | 3 | 4]).join("")}` : ""}
+                Table {online.table.code} ·{" "}
+                {scoredByStyle(game)
+                  ? `${STYLE_LABEL[gameStyle(game)].zh} · ${STYLE_UI[gameStyle(game)].rulesSummary?.(engineFor(gameStyle(game)).rulesOf(game.styleRules) as never) ?? ""}`
+                  : online.table.settings.multiWin
+                    ? "一炮多響"
+                    : "截胡"}{" "}
+                · timer {online.table.settings.timer ? `${online.table.settings.timer}s` : "off"}
+                {online.table.settings.swapRules?.winds.length && !scoredByStyle(game) ? ` · 換牌 ${online.table.settings.swapRules.winds.map((w) => WIND_CHARS[w as 1 | 2 | 3 | 4]).join("")}` : ""}
                 {online.table.settings.jackpot && !online.table.settings.style ? ` · 獎池 ${online.table.settings.jackpot}` : ""}
-                {online.table.settings.fanXue === false ? " · 反雪 off" : ""}
+                {online.table.settings.fanXue === false && !scoredByStyle(game) ? " · 反雪 off" : ""}
                 {online.table.settings.baoZimo === false && !online.table.settings.style ? " · 包自摸 off" : ""}
                 {online.table.settings.secondChance === false ? " · second chance off" : ""}
                 {online.table.settings.reveal === false ? " · losing hands hidden" : ""}

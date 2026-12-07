@@ -341,7 +341,8 @@ function situationPatterns(ctx: HkContext): Partial<Record<HkPatternId, number>>
   if (ctx.selfDraw) out["self-draw"] = 1;
   if (ctx.kongDraw) out["kong-draw"] = 1;
   if (ctx.kongDraw && ctx.kongOnKong) out["kong-on-kong"] = 1;
-  if (ctx.lastTile) out["last-tile"] = 1;
+  // 海底撈月 is the wall's last tile drawn yourself; off the last discard it scores nothing.
+  if (ctx.lastTile && ctx.selfDraw) out["last-tile"] = 1;
   if (ctx.robKong) out["rob-kong"] = 1;
   return out;
 }

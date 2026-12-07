@@ -4,6 +4,7 @@ import { parseScoringHand, type BonusTile } from "../scoring";
 import { DEFAULT_HK_CONTEXT, DEFAULT_HK_RULES, hkRulesOf, scoreHkHand, type HkContext, type HkRules } from "./hkScoring";
 import { hkBao, hkFalseWin, hkPayments, hkPoints } from "./hkMoney";
 import type { BaoMeld } from "./types";
+import { HK_ENGINE } from "./hk";
 
 const tile = (s: string): Tile => parseHand(s)[0];
 
@@ -227,5 +228,22 @@ describe("HK 詐糊", () => {
     expect(hkFalseWin(0, halfShot)).toEqual([-384, 128, 128, 128]);
     expect(hkFalseWin(0, { ...DEFAULT_HK_RULES, payScale: "full" })[1]).toBe(2 * 2 ** 9);
     expect(hkFalseWin(0, { ...DEFAULT_HK_RULES, limitFan: 8 })[1]).toBe(2 * hkPoints(8, "half"));
+  });
+});
+
+describe("HK fixes from the third review", () => {
+  it("海底撈月 scores only with 自摸: ticked on a discard win it adds nothing", () => {
+    const hand = "123m456m789t234b55z";
+    expect(parts(score(hand, { winningTile: tile("4b"), lastTile: true }))).not.toContain("last-tile:1");
+    expect(parts(score(hand, { selfDraw: true, lastTile: true }))).toContain("last-tile:1");
+  });
+
+  it("a hand-entered total over 爆棚 pays the limit (the engine clamps)", () => {
+    if (HK_ENGINE.builtIn) throw new Error("HK is not built in");
+    const win = { winner: 0, value: 13, discarder: 1, bao: null };
+    const rules = { ...DEFAULT_HK_RULES, discardPays: "full" as const };
+    expect(HK_ENGINE.payments(win, rules, 4)).toEqual(HK_ENGINE.payments({ ...win, value: 10 }, rules, 4));
+    expect(HK_ENGINE.payments(win, rules, 4)[1]).toBe(-256);
+    expect(HK_ENGINE.maxWin(rules)).toBe(10);
   });
 });

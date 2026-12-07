@@ -27,6 +27,7 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
   longShots: (tiles, rules) => hkSpecialDistances(tiles, shapeRules(rules)),
 
   minWin: (rules) => Math.max(0, rules.minFan),
+  maxWin: (rules) => rules.limitFan,
   bigWin: 7, // 清一色
   bonusValue: (bonus, seat, rules) => hkBonusFan(bonus, seat, rules),
 
@@ -61,7 +62,9 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
     flowerWin: f.bonusWin,
   }),
 
-  payments: (win, rules, seats) => hkPayments({ winner: win.winner, fan: win.value, discarder: win.discarder, bao: win.bao ?? null }, rules, seats),
+  // 爆棚: a total over the limit (a Ledger hand added up by hand) pays the limit.
+  payments: (win, rules, seats) =>
+    hkPayments({ winner: win.winner, fan: Math.min(win.value, rules.limitFan), discarder: win.discarder, bao: win.bao ?? null }, rules, seats),
 
   play: (rules) => ({
     bonusTiles: rules.flowers,

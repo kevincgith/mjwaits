@@ -38,7 +38,7 @@ function HkSituationChips({ value, onChange, concealed }: StyleSituationProps<Hk
       {chip(value.selfDraw, "自摸", "自摸 - drew the winning tile yourself", () =>
         set(
           value.selfDraw
-            ? { selfDraw: false, kongDraw: false, kongOnKong: false, heavenly: value.heavenly === "heaven" ? "none" : value.heavenly }
+            ? { selfDraw: false, kongDraw: false, kongOnKong: false, lastTile: false, heavenly: value.heavenly === "heaven" ? "none" : value.heavenly }
             : { selfDraw: true, robKong: false, heavenly: value.heavenly === "earth" ? "none" : value.heavenly },
         ),
       )}
@@ -48,9 +48,11 @@ function HkSituationChips({ value, onChange, concealed }: StyleSituationProps<Hk
       {chip(value.kongOnKong, "槓上槓", "槓上槓自摸 - two kongs in a row, then won on the second's replacement draw", () =>
         set(value.kongOnKong ? { kongOnKong: false } : { kongOnKong: true, kongDraw: true, selfDraw: true, robKong: false }),
       )}
-      {chip(value.lastTile, "海底撈月", "海底撈月 - won on the wall's last tile", () => set({ lastTile: !value.lastTile }))}
+      {chip(value.lastTile, "海底撈月", "海底撈月 - won on the wall's last tile (a self-draw)", () =>
+        set(value.lastTile ? { lastTile: false } : { lastTile: true, selfDraw: true, robKong: false, heavenly: value.heavenly === "earth" ? "none" : value.heavenly }),
+      )}
       {chip(value.robKong, "搶槓", "搶槓 - won on the tile another player added to a pung", () =>
-        set(value.robKong ? { robKong: false } : { robKong: true, selfDraw: false, kongDraw: false, kongOnKong: false, heavenly: "none" }),
+        set(value.robKong ? { robKong: false } : { robKong: true, selfDraw: false, kongDraw: false, kongOnKong: false, lastTile: false, heavenly: "none" }),
       )}
       {chip(
         value.heavenly === "heaven",
@@ -63,7 +65,7 @@ function HkSituationChips({ value, onChange, concealed }: StyleSituationProps<Hk
         value.heavenly === "earth",
         "地糊",
         concealed ? "地糊 - won on the dealer's first discard" : "地糊 - needs a hand with nothing called",
-        () => set(value.heavenly === "earth" ? { heavenly: "none" } : { heavenly: "earth", selfDraw: false, kongDraw: false, kongOnKong: false }),
+        () => set(value.heavenly === "earth" ? { heavenly: "none" } : { heavenly: "earth", selfDraw: false, kongDraw: false, kongOnKong: false, lastTile: false }),
         !concealed,
       )}
     </div>

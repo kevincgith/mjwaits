@@ -411,7 +411,11 @@ export function WinSheet({
   // Every winner needs at least the least a win is worth in this game's
   // style - above 0, or HK's 起糊.
   const engine = engineFor(state.style);
-  const minWin = engine.minWin(engine.rulesOf(state.styleRules));
+  const styleRules = engine.rulesOf(state.styleRules);
+  const minWin = engine.minWin(styleRules);
+  // The keypad stops at the style's limit (HK 爆棚) as well as 封頂.
+  const maxWin = engine.maxWin(styleRules);
+  const keyMax = maxWin === null ? state.settings.scoreCap : state.settings.scoreCap == null ? maxWin : Math.min(maxWin, state.settings.scoreCap);
   const underMin = entries.some((e) => Number(e.tai) > 0 && Number(e.tai) < minWin);
   // (A field left empty isn't a 0番 win, even where 起糊 is 0.)
   const complete = fromValid && entries.every((e) => e.tai !== "" && Number(e.tai) >= minWin);
@@ -593,7 +597,7 @@ export function WinSheet({
         )}
       </div>
       <Keypad
-        max={state.settings.scoreCap}
+        max={keyMax}
         value={entries[focus]?.tai ?? ""}
         onChange={(v) => {
           setEntries((prev) => prev.map((e, i) => (i === focus ? { ...e, tai: v } : e)));
