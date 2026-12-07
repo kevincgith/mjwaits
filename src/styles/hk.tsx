@@ -140,11 +140,21 @@ function HkRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<HkRules
             <Choice label="Two wins off one tile" value={rules.multiWin} options={[["first", "截糊"], ["all", "一炮多響"]]} onChange={(multiWin) => set({ multiWin })} />
           </div>
           <div className="hk-rule-row">
+            <span>花牌 Flowers</span>
+            <Choice label="Flowers" value={rules.flowers ? "on" : "off"} options={[["on", "144 tiles"], ["off", "136, none"]]} onChange={(v) => set({ flowers: v === "on" })} />
+          </div>
+          {rules.flowers && (
+            <div className="hk-rule-row">
+              <span>門前清 with flowers</span>
+              <Choice label="門前清 with flowers" value={rules.concealedWithFlowers ? "on" : "off"} options={[["off", "No 番"], ["on", "1番"]]} onChange={(v) => set({ concealedWithFlowers: v === "on" })} />
+            </div>
+          )}
+          <div className="hk-rule-row">
             <span>七對子 Seven pairs</span>
             <Choice label="Seven pairs" value={rules.sevenPairs ? "on" : "off"} options={[["off", "Off"], ["on", "On"]]} onChange={(v) => set({ sevenPairs: v === "on" })} />
           </div>
           <div className="sheet-subhead">番 per pattern</div>
-          {HK_PATTERNS.filter((p) => p.id !== "seven-pairs" || rules.sevenPairs).map((p) => {
+          {HK_PATTERNS.filter((p) => (p.id !== "seven-pairs" || rules.sevenPairs) && (rules.flowers || !FLOWER_PATTERNS.has(p.id))).map((p) => {
             const v = fanOf(rules, p.id);
             const isLimit = v === "limit";
             const back = DEFAULT_HK_FAN[p.id];
@@ -180,11 +190,14 @@ function HkRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<HkRules
   );
 }
 
+
+// The 花 番, which a game played without flowers doesn't have.
+const FLOWER_PATTERNS = new Set<string>(["no-flowers", "seat-flower", "flower-set"]);
 export const HK_UI: StyleUi<HkRules, HkSituation> = {
   Situation: HkSituationChips,
   situationLabels,
   RulesSheet: HkRulesSheet,
   rulesSummary: (r: HkRules) =>
-    [`${r.minFan}番起糊`, `${r.limitFan}番爆棚`, r.payScale === "half" ? "半辣" : "全辣", r.discardPays === "half" ? "半銃" : "全銃", r.multiWin === "first" ? "截糊" : "一炮多響"].join(" · "),
+    [`${r.minFan}番起糊`, `${r.limitFan}番爆棚`, r.payScale === "half" ? "半辣" : "全辣", r.discardPays === "half" ? "半銃" : "全銃", r.multiWin === "first" ? "截糊" : "一炮多響", ...(r.flowers ? [] : ["無花牌"])].join(" · "),
   pointsNote: (score: StyleScore, rules: HkRules) => (score.isWin ? `${hkPoints(score.total, rules.payScale)} points (${rules.payScale === "half" ? "半辣" : "全辣"})` : null),
 };

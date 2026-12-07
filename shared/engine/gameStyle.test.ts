@@ -15,6 +15,7 @@ import {
   resolveClaims,
   riichiDiscards,
   styleScoreWin,
+  tileCensus,
   waitValues,
   type Claim,
   type GameState,
@@ -23,7 +24,9 @@ import { parseHand, type Tile } from "./mahjong";
 import { botClaimFor, botTurnFor, profileById, shortOfLeastWin } from "./bots";
 import { DEFAULT_HK_RULES } from "./styles/hkScoring";
 
-const hk = (styleRules?: unknown) => newGame({ style: "hk", ...(styleRules !== undefined ? { styleRules } : {}), swapRules: { on: true } as never, multiWin: true, fun: 3 as never });
+// These hands reach 起糊 with 門前清, so the table here counts it with flowers in play.
+const COUNTS_CONCEALED = { ...DEFAULT_HK_RULES, concealedWithFlowers: true };
+const hk = (styleRules: unknown = COUNTS_CONCEALED) => newGame({ style: "hk", styleRules, swapRules: { on: true } as never, multiWin: true, fun: 3 as never });
 
 // A seeded random, so a run of bot hands is the same every time.
 function seeded(seed: number) {
@@ -48,6 +51,15 @@ function onDiscard(base: GameState, seat: number, hand: string, from: number, ti
 }
 
 describe("HK at Play's table", () => {
+  it("plays without flowers where the table says so: 136 tiles, none set aside", () => {
+    const s = newGame({ style: "hk", styleRules: { ...DEFAULT_HK_RULES, flowers: false } });
+    expect(playFeatures(s).bonusTiles).toBe(false);
+    expect(s.players.every((p) => p.flowers.length === 0)).toBe(true);
+    expect(s.wall.every((w) => !("bonus" in w))).toBe(true);
+    expect(tileCensus(s)).toEqual({ total: 136, expected: 136, off: [] });
+    expect(tileCensus(hk())).toMatchObject({ total: 144, expected: 144, off: [] });
+  });
+
   it("deals 13 each, the dealer's first draw making 14", () => {
     const s = hk();
     expect(s.style).toBe("hk");
@@ -68,7 +80,7 @@ describe("HK at Play's table", () => {
     expect(riichiDiscards(s, s.dealer)).toEqual([]);
     expect(playFeatures(s)).toMatchObject({ riichi: false, swap: false, passedWinBar: false, tableBonuses: false, luck: false, multiWin: false });
     // 一炮多響 when its rules say so.
-    expect(hk({ ...DEFAULT_HK_RULES, multiWin: "all" }).multiWin).toBe(true);
+    expect(hk({ ...COUNTS_CONCEALED, multiWin: "all" }).multiWin).toBe(true);
   });
 
   it("offers a win off a discard only at 起糊 or more", () => {
@@ -77,7 +89,7 @@ describe("HK at Play's table", () => {
     const three = onDiscard(base, 1, "123456m789t234b5b", 3, { suit: "b", rank: 5 });
     expect(claimOptions(three, 1).map((c) => c.kind)).toContain("win");
     // At 4番起糊 the same hand isn't enough.
-    const four = { ...three, styleRules: { ...DEFAULT_HK_RULES, minFan: 4 } };
+    const four = { ...three, styleRules: { ...COUNTS_CONCEALED, minFan: 4 } };
     expect(claimOptions(four, 1).map((c) => c.kind)).not.toContain("win");
   });
 
@@ -161,10 +173,10 @@ describe("HK at Play's table", () => {
     // 平糊 + 門前清 + 無花: 3番 off a discard - worth a win at 3番起糊.
     expect(shortOfLeastWin(base, 1, parseHand("123456m789t234b5b"), p, 0)).toBe(0);
     // At 6番起糊: not even a 自摸 gets there - set back more than a step.
-    const six = { ...base, styleRules: { ...DEFAULT_HK_RULES, minFan: 6 } };
+    const six = { ...base, styleRules: { ...COUNTS_CONCEALED, minFan: 6 } };
     expect(shortOfLeastWin(six, 1, parseHand("123456m789t234b5b"), p, 0)).toBeGreaterThan(1);
     // At 4番起糊: only on a 自摸.
-    const four = { ...base, styleRules: { ...DEFAULT_HK_RULES, minFan: 4 } };
+    const four = { ...base, styleRules: { ...COUNTS_CONCEALED, minFan: 4 } };
     expect(shortOfLeastWin(four, 1, parseHand("123456m789t234b5b"), p, 0)).toBeCloseTo(0.4);
     // HKTW: any win counts.
     expect(shortOfLeastWin({ ...base, style: undefined, styleRules: undefined }, 1, parseHand("123456m789t234b5b555z"), p, 0)).toBe(0);

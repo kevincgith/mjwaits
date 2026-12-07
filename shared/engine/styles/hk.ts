@@ -57,7 +57,7 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
   payments: (win, rules, seats) => hkPayments({ winner: win.winner, fan: win.value, discarder: win.discarder, bao: win.bao ?? null }, rules, seats),
 
   play: (rules) => ({
-    bonusTiles: true,
+    bonusTiles: rules.flowers,
     riichi: false,
     swap: false,
     passedWinBar: false,

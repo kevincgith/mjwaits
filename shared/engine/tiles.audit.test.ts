@@ -28,7 +28,7 @@ function check(g: GameState, where: string) {
 describe("all 144 tiles, after every move", () => {
   it("the check names what's off: a tile lost, one doubled, a bonus tile gone", () => {
     const g = newGame();
-    expect(tileCensus(g)).toEqual({ total: 144, off: [] });
+    expect(tileCensus(g)).toEqual({ total: 144, expected: 144, off: [] });
     const lost = { ...g, players: g.players.map((p, i) => (i === 0 ? { ...p, hand: p.hand.slice(1) } : p)) };
     expect(tileCensus(lost).total).toBe(143);
     expect(tileCensus(lost).off).toHaveLength(1);

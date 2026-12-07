@@ -19,15 +19,23 @@ const flower = (rank: 1 | 2 | 3 | 4): BonusTile => ({ kind: "flower", rank });
 describe("HK scoring - everyday hands", () => {
   it("scores a plain concealed hand and flags it under 起糊", () => {
     const r = score("123m456m789t234b55z", { winningTile: tile("4b") }, {}, [flower(2)]);
-    // Concealed, all runs - 2番 - and a wrong flower adds nothing.
-    expect(parts(r)).toEqual(["all-runs:1", "concealed:1"]);
-    expect(r?.fan).toBe(2);
+    // All runs - 1番 - and a wrong flower adds nothing (門前清 isn't 番 with flowers in play).
+    expect(parts(r)).toEqual(["all-runs:1"]);
+    expect(r?.fan).toBe(1);
     expect(r?.belowMinimum).toBe(true);
+  });
+
+  it("counts 門前清 only without flowers - or where the table counts it with them", () => {
+    const hand = "123m456m789t234b55z";
+    expect(parts(score(hand, { winningTile: tile("4b") }))).toEqual(["all-runs:1", "no-flowers:1"]);
+    expect(parts(score(hand, { winningTile: tile("4b") }, { concealedWithFlowers: true }))).toEqual(["all-runs:1", "concealed:1", "no-flowers:1"]);
+    // Played without flowers: no 花 番, and 門前清 counts.
+    expect(parts(score(hand, { winningTile: tile("4b") }, { flowers: false }, [flower(2)]))).toEqual(["all-runs:1", "concealed:1"]);
   });
 
   it("adds 自摸, 無花 and a seat flower", () => {
     const r = score("123m456m789t234b55z", { selfDraw: true, seatWind: 2 }, {}, [flower(2)]);
-    expect(parts(r)).toEqual(["all-runs:1", "concealed:1", "self-draw:1", "seat-flower:1"]);
+    expect(parts(r)).toEqual(["all-runs:1", "self-draw:1", "seat-flower:1"]);
     expect(r?.belowMinimum).toBe(false);
     expect(score("123m456m789t234b55z")?.matched.some((m) => m.id === "no-flowers")).toBe(true);
   });
@@ -121,7 +129,7 @@ describe("HK rules are options", () => {
   it("reads saved rules safely over the defaults", () => {
     expect(hkRulesOf(undefined)).toEqual(DEFAULT_HK_RULES);
     const r = hkRulesOf({ minFan: 1, limitFan: 13, payScale: "full", discardPays: "full", sevenPairs: true, multiWin: "all", fan: { "big-dragons": "limit", bogus: 3, "all-runs": -1 } });
-    expect(r).toEqual({ minFan: 1, limitFan: 13, payScale: "full", discardPays: "full", sevenPairs: true, multiWin: "all", fan: { "big-dragons": "limit" } });
+    expect(r).toEqual({ minFan: 1, limitFan: 13, payScale: "full", discardPays: "full", sevenPairs: true, flowers: true, concealedWithFlowers: false, multiWin: "all", fan: { "big-dragons": "limit" } });
     expect(hkRulesOf({ minFan: 20, limitFan: 10 }).minFan).toBe(10);
   });
 });

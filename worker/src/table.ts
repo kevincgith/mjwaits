@@ -297,7 +297,7 @@ export class Table extends Hub<TableMessage> {
     // Every change passes here: every tile still there after it - logged
     // (play goes on) if not.
     const census = tileCensus(after);
-    if (census.total !== 144 || census.off.length)
+    if (census.total !== census.expected || census.off.length)
       console.error("Tiles not all accounted for", JSON.stringify({ table: this.meta<string>("code"), step: this.rt.step, from: before?.phase.kind, to: after.phase.kind, census }));
     const head = this.meta<ScoreGame>("recordHead");
     if (!head) return;

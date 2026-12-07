@@ -30,7 +30,7 @@ Each rule below is marked:
 
 | Rule | | HK |
 |---|---|---|
-| Tile set | = | 136 + 8 flowers/seasons = 144 |
+| Tile set | = | 136 + 8 flowers/seasons = 144; 設定 花牌 can play 136 with none (no 花 番 then) |
 | Hand size | ≠ | 13 each, dealer starts on 14 |
 | Win shape | ≠ | 4 melds + 1 pair (14), or a special hand (§2) |
 | Bonus tiles | = | set aside and replaced from the back of the wall |
@@ -62,7 +62,7 @@ Each rule below is marked:
 | 番種 | 番 | Notes |
 |---|---|---|
 | 自摸 | 1 | |
-| 門前清 | 1 | no 上/碰/明槓 |
+| 門前清 | 1 | no 上/碰/明槓; per the HKMA rulebook only counted in games without flowers (設定 "門前清 with flowers" turns it on) |
 | 無花 | 1 | no flowers or seasons |
 | 正花 | 1 each | flower or season matching your seat |
 | 一台花 | 2 | all 4 flowers, or all 4 seasons (instead of their 正花) |

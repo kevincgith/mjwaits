@@ -27,8 +27,8 @@ describe("style registry", () => {
 
   it("each engine scores a complete hand in its own unit", () => {
     const hk = engineFor("hk").score(parseScoringHand("123m456m789t234b55z"), { ...base, ...engineFor("hk").defaultSituation }, engineFor("hk").defaultRules);
-    expect(hk?.total).toBe(3); // 平糊 + 門前清 + 無花
-    expect(hk?.isWin).toBe(true);
+    expect(hk?.total).toBe(2); // 平糊 + 無花 (no 門前清 with flowers in play)
+    expect(hk?.isWin).toBe(false);
     const tw = engineFor("hktw").score(parseScoringHand("123m456m789t111z222z55b"), { ...base, ...engineFor("hktw").defaultSituation }, engineFor("hktw").defaultRules);
     expect(tw?.total).toBeGreaterThan(0);
     expect(engineFor("hk").score(parseScoringHand("123m456m789t234b56z"), { ...base, ...engineFor("hk").defaultSituation }, engineFor("hk").defaultRules)).toBeNull();

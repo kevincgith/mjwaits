@@ -384,13 +384,18 @@ function shuffled<T>(arr: T[], random: Random = Math.random): T[] {
   return a;
 }
 
-export function fullWall(): WallTile[] {
+export function fullWall(bonusTiles = true): WallTile[] {
   const wall: WallTile[] = [];
   for (const kind of allTileKinds()) for (let i = 0; i < 4; i++) wall.push({ tile: { ...kind } });
-  for (const kind of ["flower", "season"] as const)
-    for (const rank of [1, 2, 3, 4] as const) wall.push({ bonus: { kind, rank } });
+  if (bonusTiles)
+    for (const kind of ["flower", "season"] as const)
+      for (const rank of [1, 2, 3, 4] as const) wall.push({ bonus: { kind, rank } });
   return wall;
 }
+
+// The tiles a table of this style plays: 144, or 136 where the style leaves
+// the flowers out (an HK table played without them).
+export const tileTotal = (t?: TableStyle) => (playFeatures(t).bonusTiles ? 144 : 136);
 
 export function seatWind(seat: number, dealer: number): Wind {
   return (((seat - dealer + SEATS) % SEATS) + 1) as Wind;
@@ -575,7 +580,9 @@ export function wallBreak(dice: Dice, dealer: number): { seat: number; stacks: n
 // either way - this makes the deal work like the real thing.
 function breakWall(wall: WallTile[], dice: Dice, dealer: number): WallTile[] {
   const { seat, stacks } = wallBreak(dice, dealer);
-  const at = (((seat * STACKS_PER_SIDE + stacks) * 2) % wall.length + wall.length) % wall.length;
+  // (18 stacks a side; 17 without the flowers.)
+  const perSide = wall.length === 144 ? STACKS_PER_SIDE : Math.floor(wall.length / 8);
+  const at = (((seat * perSide + stacks) * 2) % wall.length + wall.length) % wall.length;
   return [...wall.slice(at), ...wall.slice(0, at)];
 }
 
@@ -651,7 +658,7 @@ export function dealHand(
   const swapRules = features.swap ? opts.swapRules : undefined;
   const fun = features.luck ? opts.fun : undefined;
   const s: GameState = {
-    wall: wall ?? breakWall(shuffled(fullWall(), random), dice!, opts.dealer),
+    wall: wall ?? breakWall(shuffled(fullWall(features.bonusTiles), random), dice!, opts.dealer),
     players: Array.from({ length: SEATS }, () => ({ hand: [], melds: [], flowers: [], discards: [] })),
     dealer: opts.dealer,
     roundWind: opts.roundWind,
@@ -1644,6 +1651,8 @@ export function swapTake(state: GameState, seat: number, picks: number[][]): Gam
 // kind that isn't as it should be (empty: all there).
 export interface TileCensus {
   total: number;
+  /** How many tiles the table plays (144, or 136 without flowers). */
+  expected: number;
   off: { tile: string; count: number; expected: number }[];
 }
 
@@ -1663,12 +1672,13 @@ export function tileCensus(s: GameState): TileCensus {
   if (s.phase.kind === "over" && s.phase.result.tile && s.phase.result.alsoWon?.length) add(tileKey(s.phase.result.tile), -s.phase.result.alsoWon.length);
   const off: TileCensus["off"] = [];
   for (const k of allTileKinds()) if ((n.get(tileKey(k)) ?? 0) !== 4) off.push({ tile: tileKey(k), count: n.get(tileKey(k)) ?? 0, expected: 4 });
+  const bonusCopies = playFeatures(s).bonusTiles ? 1 : 0;
   for (const kind of ["flower", "season"] as const)
-    for (const rank of [1, 2, 3, 4]) if ((n.get(`${kind}${rank}`) ?? 0) !== 1) off.push({ tile: `${kind}${rank}`, count: n.get(`${kind}${rank}`) ?? 0, expected: 1 });
+    for (const rank of [1, 2, 3, 4]) if ((n.get(`${kind}${rank}`) ?? 0) !== bonusCopies) off.push({ tile: `${kind}${rank}`, count: n.get(`${kind}${rank}`) ?? 0, expected: bonusCopies });
   // (Anything that's no kind at all - a fifth suit, say.)
   const known = new Set([...allTileKinds().map(tileKey), ...["flower", "season"].flatMap((k) => [1, 2, 3, 4].map((r) => `${k}${r}`))]);
   for (const [k, c] of n) if (!known.has(k) && c) off.push({ tile: k, count: c, expected: 0 });
-  return { total: [...n.values()].reduce((a, b) => a + b, 0), off };
+  return { total: [...n.values()].reduce((a, b) => a + b, 0), expected: tileTotal(s), off };
 }
 
 export function unseenCounts(s: GameState, seat: number): Map<string, number> {

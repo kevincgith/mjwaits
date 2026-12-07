@@ -914,8 +914,8 @@ const censusName = (k: string) => {
 // 144 are: that's the game working, not news for the players.
 function TileCensusLine({ game }: { game: GameState }) {
   const c = tileCensus(game);
-  if (c.total === 144 && c.off.length === 0) return null;
-  return <p className="play-tracker-census is-off">{`⚠ ${c.total} of 144 tiles: ${c.off.map((o) => `${censusName(o.tile)} ×${o.count} (should be ${o.expected})`).join(", ")}`}</p>;
+  if (c.total === c.expected && c.off.length === 0) return null;
+  return <p className="play-tracker-census is-off">{`⚠ ${c.total} of ${c.expected} tiles: ${c.off.map((o) => `${censusName(o.tile)} ×${o.count} (should be ${o.expected})`).join(", ")}`}</p>;
 }
 
 // Who you play against: a ready-made table, or a bot per seat from the
@@ -2198,7 +2198,7 @@ export function PlayPanel({
   const advance = (next: GameState) => {
     // Every tile still there after the move - a warning (play goes on) if not.
     const census = tileCensus(next);
-    if (census.total !== 144 || census.off.length) console.error("Tiles not all accounted for after a move", { from: game.phase, to: next.phase, census });
+    if (census.total !== census.expected || census.off.length) console.error("Tiles not all accounted for after a move", { from: game.phase, to: next.phase, census });
     if (next.phase.kind === "over" && game.phase.kind !== "over") {
       const { deltas } = next.phase.result;
       setTotals((t) => t.map((v, i) => v + deltas[i]));

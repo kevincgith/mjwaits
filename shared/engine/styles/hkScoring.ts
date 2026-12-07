@@ -157,6 +157,14 @@ export interface HkRules {
   discardPays: "half" | "full";
   /** 七對子 counts as a winning hand. */
   sevenPairs: boolean;
+  /** 花牌: the 8 flowers and seasons are in play (144 tiles); off, 136 and no 花 番 (無花 / 正花 / 一台花). */
+  flowers: boolean;
+  /**
+   * 門前清 where flowers are in play. The HK Mahjong Association's rules
+   * count 門前清 only in a game played without them (「無花」規則限定);
+   * many home tables count it either way.
+   */
+  concealedWithFlowers: boolean;
   /** Two wins off one discard: 截糊 (the first in turn order wins) or 一炮多響 (all win). */
   multiWin: "first" | "all";
   /** 番 per pattern; a missing entry is the default. 0 turns a pattern off. */
@@ -169,6 +177,8 @@ export const DEFAULT_HK_RULES: HkRules = {
   payScale: "half",
   discardPays: "half",
   sevenPairs: false,
+  flowers: true,
+  concealedWithFlowers: false,
   multiWin: "first",
   fan: {},
 };
@@ -192,6 +202,8 @@ export function hkRulesOf(saved: unknown): HkRules {
     payScale: s.payScale === "full" ? "full" : "half",
     discardPays: s.discardPays === "full" ? "full" : "half",
     sevenPairs: s.sevenPairs === true,
+    flowers: s.flowers !== false,
+    concealedWithFlowers: s.concealedWithFlowers === true,
     multiWin: s.multiWin === "all" ? "all" : "first",
     fan,
   };
@@ -295,6 +307,7 @@ function bonusPatterns(bonus: BonusTile[], seat: Wind): Partial<Record<HkPattern
 
 /** What the bonus tiles alone are worth under these rules (無花 / 正花 / 一台花), 番. */
 export function hkBonusFan(bonus: BonusTile[], seat: Wind, rules: HkRules = DEFAULT_HK_RULES): number {
+  if (!rules.flowers) return 0;
   const counts = bonusPatterns(bonus, seat);
   let fan = 0;
   for (const id of Object.keys(counts) as HkPatternId[]) {
@@ -395,7 +408,8 @@ export function scoreHkHand(parsed: ParsedScoringHand, ctx: HkContext = DEFAULT_
   const free = parsed.freeTiles;
   const all = [...parsed.declaredMelds.flatMap((m) => m.tiles), ...free];
 
-  const common = { ...tilePatterns(all), ...bonusPatterns(parsed.bonusTiles, ctx.seatWind), ...situationPatterns(ctx) };
+  // (No 花 番 in a game played without flowers.)
+  const common = { ...tilePatterns(all), ...(rules.flowers ? bonusPatterns(parsed.bonusTiles, ctx.seatWind) : {}), ...situationPatterns(ctx) };
   const candidates: HkScore[] = [];
 
   const special = hkSpecialHand(free, meldsNeeded, { sevenPairs: rules.sevenPairs });
@@ -413,6 +427,8 @@ export function scoreHkHand(parsed: ParsedScoringHand, ctx: HkContext = DEFAULT_
   for (const { pair, melds } of decomposeHandAll(free, meldsNeeded)) {
     const allMelds = [...declaredMelds, ...melds.map((m) => ({ ...m, concealed: true }))];
     const counts = { ...common, ...meldPatterns(pair, allMelds, ctx) };
+    // 門前清 with flowers in play, only where the table counts it.
+    if (rules.flowers && !rules.concealedWithFlowers) delete counts.concealed;
     if (nineGates) counts["nine-gates"] = 1;
     candidates.push(settle(counts, rules, { shape: "melds", pair, melds: allMelds }));
   }
