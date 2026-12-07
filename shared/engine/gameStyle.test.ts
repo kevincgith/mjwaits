@@ -318,6 +318,14 @@ describe("HK at Play's table", () => {
     expect(threw.players[1].overWater).toBeUndefined();
   });
 
+  it("a 流局 passes the deal in HK; a dealer win keeps it", () => {
+    const s = hk();
+    const drawn: GameState = { ...s, phase: { kind: "over", result: { winner: null, from: null, tile: null, score: null, scoreError: null, deltas: [0, 0, 0, 0] } } };
+    expect(nextHand(drawn).dealer).toBe((s.dealer + 1) % 4);
+    const won: GameState = { ...s, phase: { kind: "over", result: { winner: s.dealer, from: null, tile: null, score: null, scoreError: null, deltas: [0, 0, 0, 0] } } };
+    expect(nextHand(won).dealer).toBe(s.dealer);
+  });
+
   it("the bots know a ready hand that can't reach 起糊 is no hand", () => {
     const s = hk();
     // (Past the first go-around: no 天糊 / 地糊.)

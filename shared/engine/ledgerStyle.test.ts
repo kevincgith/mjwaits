@@ -7,6 +7,13 @@ const win = (game: ScoreGame, seat: number, tai: number, from: number | null, ba
   withEvent(game, { t: "win", at: 1, winners: [{ seat, tai }], from, source: "quick", ...(bao !== undefined ? { bao } : {}) });
 
 describe("ledger - HK games", () => {
+  it("a 流局 passes the deal in HK (HKMA: 流局時莊家不會連莊), whatever the 設定 says", () => {
+    const hk = replay(withEvent(newGame(seats, 0, { ...DEFAULT_SETTINGS, drawKeepsDealer: true }, "hk"), { t: "draw", at: 1 }));
+    expect(hk.dealer).toBe(1);
+    const hktw = replay(withEvent(newGame(seats, 0, { ...DEFAULT_SETTINGS, drawKeepsDealer: true }), { t: "draw", at: 1 }));
+    expect(hktw.dealer).toBe(0);
+  });
+
   it("a game without a style is HKTW, as before", () => {
     const g = newGame(seats, 0, DEFAULT_SETTINGS);
     expect(g.style).toBeUndefined();

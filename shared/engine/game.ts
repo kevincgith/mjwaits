@@ -1633,8 +1633,8 @@ export function nextHand(s: GameState, wall?: WallTile[], random: Random = Math.
   const swapRules = s.swapRules;
   const firstDealer = s.firstDealer ?? 0;
   const carried = { firstDealer, lahs, multiWin, swapRules, noFanXue: s.noFanXue, noBaoZimo: s.noBaoZimo, noSecondChance: s.noSecondChance, fanXueDue: s.fanXueDue, feel: feelAfter(s), fun: s.fun?.level, funLast: s.fun?.destiny?.kind, style: s.style, styleRules: s.styleRules };
-  // The dealer stays on a draw, or when among the winners.
-  if (winner === null || winner === s.dealer || alsoWon?.some((w) => w.winner === s.dealer)) {
+  // The dealer stays on a draw (where the style keeps it), or when among the winners.
+  if ((winner === null && playFeatures(s).drawKeepsDealer !== false) || winner === s.dealer || alsoWon?.some((w) => w.winner === s.dealer)) {
     return dealHand({ dealer: s.dealer, roundWind: s.roundWind, dealerStreak: s.dealerStreak + 1, ...carried }, wall, random);
   }
   const dealer = (s.dealer + 1) % SEATS;

@@ -142,10 +142,18 @@ export const ENGINE_PAYS_UNUSED: readonly (keyof ScoreSettings)[] = [
   "jackpotPerDraw",
   "lahRound",
   "tiRound",
+  // (A style that says how a 流局 goes - HK passes the deal - has no use for it.)
+  "drawKeepsDealer",
 ];
 
 /** Does this style's engine work out a win's money (rather than ledger.ts's 台 rules)? */
 export const enginePays = (style: MjStyle | undefined): boolean => !engineFor(styleOf(style)).builtIn;
+
+// Whether a 流局 keeps the dealer: the style's say (HK: no), else the 設定.
+export function drawKeepsDealer(state: Pick<ReplayState, "settings"> & Partial<Pick<ReplayState, "style" | "styleRules">>): boolean {
+  const engine = engineFor(styleOf(state.style));
+  return engine.play(engine.rulesOf(state.styleRules)).drawKeepsDealer ?? state.settings.drawKeepsDealer;
+}
 
 /** A game's settings as its style plays them. */
 export function settingsForStyle(style: MjStyle | undefined, settings: ScoreSettings): ScoreSettings {
@@ -654,7 +662,8 @@ export function replay(game: ScoreGame): ReplayState {
           totalsAfter: { ...state.totals },
           seatsAfter: state.seats.slice(),
         });
-        if (state.settings.drawKeepsDealer) state.streak++;
+        // (A style may say: HK passes the deal on a 流局.)
+        if (drawKeepsDealer(state)) state.streak++;
         else passDeal();
         break;
       }

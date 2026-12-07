@@ -71,6 +71,8 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
     tableBonuses: false,
     luck: false,
     multiWin: rules.multiWin === "all",
+    // HKMA: 流局時莊家不會連莊.
+    drawKeepsDealer: false,
     kongBao: false,
     bonusWin: rules.flowers,
   }),

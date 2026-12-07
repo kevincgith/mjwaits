@@ -42,7 +42,7 @@ Each rule below is marked:
 | 叮 (riichi) | ≠ | none in HK |
 | 過水 (passed a win) | HK | 蘇州過後無艇搭 (HKMA): a win passed up off a discard bars that tile (跟張) till your next draw; pung / chow unaffected. PlayFeatures.passedWinBar "same-tile" (HKTW: "until-discard") |
 | 換牌 swap round | ≠ | none in HK |
-| Dealer | ? | dealer wins → 連莊; draw → 連莊; anyone else wins → deal passes. No extra 番 for the dealer |
+| Dealer | HK | dealer wins → 連莊; draw (流局) → the deal passes (HKMA: 流局時莊家不會連莊); anyone else wins → deal passes. No extra 番 for the dealer. PlayFeatures.drawKeepsDealer false |
 | Minimum to win (起糊) | opt | **3番** |
 | Limit (爆棚 / 滿糊) | opt | **10番** |
 

@@ -116,6 +116,11 @@ export interface PlayFeatures {
   /** 一炮多響 set by the style's rules; undefined: the table's own setting. */
   multiWin?: boolean;
   /**
+   * Whether the dealer stays on a draw (流局); undefined: the table's own way
+   * (Play keeps the dealer, the ledger its 設定). HK (HKMA): the deal passes.
+   */
+  drawKeepsDealer?: boolean;
+  /**
    * 包自摸 off a kong: a 自摸 off the replacement of a kong claimed off a
    * discard is paid by that discarder alone (the table's 包自摸 setting).
    */
