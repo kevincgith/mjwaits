@@ -337,12 +337,17 @@ function situationPatterns(ctx: HkContext): Partial<Record<HkPatternId, number>>
 }
 
 // 九子連環: one suit, all concealed, 1112345678999 plus one more of the suit.
-function isNineGates(tiles: Tile[]): boolean {
+// Off a discard (HKMA) the hand must have waited on all nine: the discard
+// is that one more, 1112345678999 left without it. 自摸: the shape is enough.
+function isNineGates(tiles: Tile[], ctx: HkContext): boolean {
   if (tiles.length !== 14 || isHonor(tiles[0]) || tiles.some((t) => t.suit !== tiles[0].suit)) return false;
   const counts = Array(10).fill(0);
   for (const t of tiles) counts[t.rank]++;
   const need = [0, 3, 1, 1, 1, 1, 1, 1, 1, 3];
-  return need.every((n, r) => counts[r] >= n);
+  if (!need.every((n, r) => counts[r] >= n)) return false;
+  const w = ctx.winningTile;
+  if (ctx.selfDraw || !w) return true;
+  return w.suit === tiles[0].suit && counts[w.rank] - 1 === need[w.rank];
 }
 
 // Patterns of a melds + pair reading.
@@ -431,7 +436,7 @@ export function scoreHkHand(parsed: ParsedScoringHand, ctx: HkContext = DEFAULT_
   }
 
   const declaredMelds: ResolvedMeld[] = parsed.declaredMelds.map((m) => ({ tiles: m.tiles, kind: m.kind, concealed: m.concealed }));
-  const nineGates = declared === 0 && isNineGates(free);
+  const nineGates = declared === 0 && isNineGates(free, ctx);
   for (const { pair, melds } of decomposeHandAll(free, meldsNeeded)) {
     const allMelds = [...declaredMelds, ...melds.map((m) => ({ ...m, concealed: true }))];
     const counts = { ...common, ...meldPatterns(pair, allMelds, ctx) };

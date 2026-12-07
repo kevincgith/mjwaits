@@ -83,7 +83,7 @@ Each rule below is marked:
 | 坎坎糊 (四暗刻) | limit | four concealed triplets, no kong (HKMA: 不可有槓); off a discard only on the pair |
 | 十八羅漢 | limit | four kongs |
 | 十三么 | limit | |
-| 九子連環 | limit | |
+| 九子連環 | limit | off a discard only on the nine-sided wait (HKMA); 自摸 any tile |
 | 天糊 / 地糊 | limit | HKMA: 天糊 the dealer wins on the deal; 地糊 a non-dealer's dealt hand wins off the dealer's first discard. Neither after the dealer's concealed kong; a non-dealer's first-draw 自摸 is no 地糊 |
 | 槓上開花 | 1 | win on a kong replacement draw; a flower drawn since the kong makes it a plain 自摸 (HKMA: 摸花等於狀態重設) |
 | 槓上槓自摸 | limit | two kongs in a row, then win on the second replacement draw (HKMA; replaces 槓上開花) |

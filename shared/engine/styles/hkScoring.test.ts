@@ -115,6 +115,14 @@ describe("HK scoring - big hands", () => {
     expect(score("11123455678999m")?.matched.map((m) => m.id)).toContain("nine-gates");
   });
 
+  it("九子連環 off a discard needs the nine-sided wait (HKMA); 自摸 just the shape", () => {
+    const ids = (ctx: Partial<HkContext>) => score("11123455678999m", ctx)?.matched.map((m) => m.id);
+    expect(ids({ winningTile: tile("5m") })).toContain("nine-gates");
+    expect(ids({ winningTile: tile("1m") })).not.toContain("nine-gates");
+    expect(ids({ winningTile: tile("1m") })).toContain("full-flush");
+    expect(ids({ winningTile: tile("1m"), selfDraw: true })).toContain("nine-gates");
+  });
+
   it("a called hand can't be 九子連環", () => {
     expect(score("(111m)2345678999m5m")?.matched.map((m) => m.id)).not.toContain("nine-gates");
   });
