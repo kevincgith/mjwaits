@@ -87,7 +87,7 @@ Each rule below is marked:
 | 天糊 / 地糊 | limit | |
 | 槓上開花 | 1 | win on a kong replacement draw (2 for 槓上槓 ?) |
 | 海底撈月 | 1 | win on the last tile |
-| 搶槓 | 1 | |
+| 搶槓 | 1 | paid as a discard by the kong player (HKMA pays it as a 自摸 by them alone - kept as a discard by choice, 2026-12-07) |
 
 ## 4. Money (ledger)
 
