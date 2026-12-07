@@ -152,7 +152,9 @@ export type Phase =
   // is adding `tile` to a pung instead - the others may only win on it (搶槓),
   // and it's in no one's pond; `chain` is that turn's, carried on if the kong
   // stands.
-  | { kind: "claims"; from: number; tile: Tile; robKong?: true; chain?: Chain }
+  // `concealedKong`: the kong shown is a concealed one - robbed only where
+  // the style allows (HK's 十三么; see robsConcealedKong).
+  | { kind: "claims"; from: number; tile: Tile; robKong?: true; concealedKong?: true; chain?: Chain }
   | { kind: "over"; result: HandResult }
   // 換牌 before the first draw, on a round that swaps (see swap.ts).
   | SwapPhase;
@@ -870,6 +872,7 @@ export function claimOptions(s: GameState, seat: number): Claim[] {
   const { from, tile } = s.phase;
   const p = s.players[seat];
   const opts: Claim[] = [];
+  if (s.phase.concealedKong && !robsConcealedKong(s, seat, from, tile)) return opts;
   if (canWin(p, tile, s) && winWorthIt(s, seat, from, tile, null, !!s.phase.robKong)) opts.push({ kind: "win" });
   // Claims other than a win need a tile left to draw afterwards, and a
   // locked 叮 hand can only win - as can anyone robbing a kong.
@@ -1067,11 +1070,15 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
       if (isWinningHand(p, undefined, s)) passUp(p, s);
       else delete p.overWater;
       if (move.kind === "concealedKong") {
-        p.hand = removeTiles(p.hand, [move.tile, move.tile, move.tile, move.tile]);
-        p.melds.push({ kind: "kong", tiles: [move.tile, move.tile, move.tile, move.tile], concealed: true, from: null });
-        if (playFeatures(s).tableBonuses) (s.tableBonuses ??= []).push({ seat, name: "暗槓", deltas: collectFromEach(seat, CONCEALED_KONG_BONUS), paid: false });
-        s.firstGoAround = false;
-        return kongReplacement(s, seat);
+        // 搶槓 of a concealed kong, where the style allows it (HK: 十三么 only).
+        if (s.players.some((pl, i) => i !== seat && canWin(pl, move.tile, s) && robsConcealedKong(s, i, seat, move.tile))) {
+          p.hand = removeTiles(p.hand, [move.tile]);
+          s.firstGoAround = false;
+          s.phase = { kind: "claims", from: seat, tile: move.tile, robKong: true, concealedKong: true, ...(phase.chain ? { chain: { ...phase.chain } } : {}) };
+          return s;
+        }
+        p.hand = removeTiles(p.hand, [move.tile]);
+        return completeConcealedKong(s, seat, move.tile);
       }
       const pung = p.melds.find((m) => m.kind === "triplet" && sameTile(m.tiles[0], move.tile));
       if (!pung) throw new Error("No pung of that tile to add to");
@@ -1098,6 +1105,30 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
 // take it (win off the kong player, who pays, scored with 搶槓); with more
 // than one, the first in turn order, as with a discard. Otherwise the kong
 // stands and its replacement is drawn. Only an added kong can be robbed.
+
+// The concealed kong made (its fourth tile already out of hand); then the replacement draw.
+function completeConcealedKong(s: GameState, seat: number, tile: Tile): GameState {
+  const p = s.players[seat];
+  p.hand = removeTiles(p.hand, [tile, tile, tile]);
+  p.melds.push({ kind: "kong", tiles: [tile, tile, tile, tile], concealed: true, from: null });
+  if (playFeatures(s).tableBonuses) (s.tableBonuses ??= []).push({ seat, name: "暗槓", deltas: collectFromEach(seat, CONCEALED_KONG_BONUS), paid: false });
+  s.firstGoAround = false;
+  return kongReplacement(s, seat);
+}
+
+// Whether `seat` may rob `from`'s concealed kong of `tile`: only with a win
+// scoring the pattern the style names (HK: 十三么).
+function robsConcealedKong(s: GameState, seat: number, from: number, tile: Tile): boolean {
+  const pattern = playFeatures(s).concealedKongRobbedBy;
+  if (!pattern || !scoredByStyle(s)) return false;
+  const t = cloneState(s);
+  t.players[seat].hand.push(tile);
+  try {
+    return !!styleScoreWin(t, seat, from, tile, null, true)?.lines.some((l) => l.id === pattern);
+  } catch {
+    return false;
+  }
+}
 
 // The pung becomes a kong; then the replacement draw.
 function completeAddedKong(s: GameState, seat: number, tile: Tile): GameState {
@@ -1316,6 +1347,7 @@ export function resolveClaims(state: GameState, decisions: (Claim | null)[]): Ga
   });
   if (best === null) {
     // No one robbed the kong: it stands.
+    if (state.phase.concealedKong) return completeConcealedKong(s, from, tile);
     if (state.phase.robKong) return completeAddedKong(s, from, tile);
     if (liveTilesLeft(s) === 0) return endInDraw(s);
     return nextTurn(s, (from + 1) % SEATS);

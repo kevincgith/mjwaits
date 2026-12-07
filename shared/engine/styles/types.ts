@@ -121,6 +121,11 @@ export interface PlayFeatures {
    */
   drawKeepsDealer?: boolean;
   /**
+   * A concealed kong may be robbed (搶槓) only by a win that scores this
+   * pattern (HK: 十三么); undefined: a concealed kong can't be robbed.
+   */
+  concealedKongRobbedBy?: string;
+  /**
    * 包自摸 off a kong: a 自摸 off the replacement of a kong claimed off a
    * discard is paid by that discarder alone (the table's 包自摸 setting).
    */

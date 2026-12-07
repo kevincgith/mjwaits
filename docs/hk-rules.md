@@ -38,7 +38,7 @@ Each rule below is marked:
 | Calls | = | 上 from the left only; 碰 / 明槓 / 暗槓 / 加槓 from anyone |
 | Claim priority | = | 食糊 > 碰/槓 > 上 |
 | Two wins off one discard | opt | **截糊** (first in turn order wins), or 一炮多響 |
-| 搶槓 | = | allowed |
+| 搶槓 | = | an added kong; a concealed kong only by 十三么 (HKMA: 暗槓不可以搶槓, 十三么除外 - PlayFeatures.concealedKongRobbedBy) |
 | 叮 (riichi) | ≠ | none in HK |
 | 過水 (passed a win) | HK | 蘇州過後無艇搭 (HKMA): a win passed up off a discard bars that tile (跟張) till your next draw; pung / chow unaffected. PlayFeatures.passedWinBar "same-tile" (HKTW: "until-discard") |
 | 換牌 swap round | ≠ | none in HK |

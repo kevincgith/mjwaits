@@ -326,6 +326,35 @@ describe("HK at Play's table", () => {
     expect(nextHand(won).dealer).toBe(s.dealer);
   });
 
+  it("搶槓 of a concealed kong: 十三么 only (HKMA: 暗槓不可以搶槓, 十三么除外)", () => {
+    const s = hk();
+    const base: GameState = { ...s, players: s.players.map((p) => ({ ...p, melds: [], flowers: [] })), firstGoAround: false, discardsMade: 8 };
+    const kongTurn = (robber: string) => {
+      const t: GameState = { ...base, players: base.players.map((p) => ({ ...p })) };
+      t.players[0] = { ...t.players[0], hand: parseHand("1111m234567t2345b") };
+      t.players[1] = { ...t.players[1], hand: parseHand(robber) };
+      t.phase = { kind: "turn", seat: 0, drawn: { suit: "m", rank: 1 }, replacement: null };
+      return applyTurnMove(t, { kind: "concealedKong", tile: { suit: "m", rank: 1 } });
+    };
+    // 十三么 waiting on 1m: shown to the table, and robbed.
+    const shown = kongTurn("9m19t19b12345677z");
+    expect(shown.phase.kind === "claims" && shown.phase.concealedKong).toBe(true);
+    expect(claimOptions(shown, 1).map((c) => c.kind)).toEqual(["win"]);
+    const robbed = resolveClaims(shown, [null, { kind: "win" }, null, null]);
+    if (robbed.phase.kind !== "over") throw new Error("not over");
+    expect(robbed.phase.result.winner).toBe(1);
+    expect(robbed.phase.result.from).toBe(0);
+    expect(robbed.phase.result.styleScore?.limit).toBe(true);
+    // Passed up: the kong is made, replacement drawn.
+    const made = resolveClaims(shown, [null, null, null, null]);
+    expect(made.players[0].melds).toEqual([{ kind: "kong", tiles: parseHand("1111m"), concealed: true, from: null }]);
+    expect(made.phase.kind === "turn" && made.phase.seat).toBe(0);
+    // Any other hand waiting on 1m: no robbing a concealed kong.
+    const plain = kongTurn("23m456789t234b55z");
+    expect(plain.phase.kind).toBe("turn");
+    expect(plain.players[0].melds).toHaveLength(1);
+  });
+
   it("the bots know a ready hand that can't reach 起糊 is no hand", () => {
     const s = hk();
     // (Past the first go-around: no 天糊 / 地糊.)
