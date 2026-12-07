@@ -1786,13 +1786,27 @@ function getWaitsCached(tiles: Tile[], meldsRequired: number): Tile[] {
 // resultingShanten===1 branch of analyzeDiscardChoices calls this across every
 // improving draw.
 const bestWaitTotalMemo = new Map<string, number>();
+
+/**
+ * A style's own hand shape (HK: 十三么 / 七對子 at 13-14 tiles) for the
+ * discard analysis; without one, this module's (HKTW's). `id` tells its
+ * memos apart: the style and its rules.
+ */
+export interface HandShape {
+  id: string;
+  isComplete(tiles: Tile[], meldsRequired: number): boolean;
+  shanten(tiles: Tile[], meldsRequired: number): number;
+  waits(tiles: Tile[], meldsRequired: number): Tile[];
+}
+
 export function bestWaitTotalAfterDiscard(
   hand: Tile[],
   pileDiscard: Tile,
   meldsRequired: number,
-  seen: Tile[] = []
+  seen: Tile[] = [],
+  shape?: HandShape
 ): number {
-  const key = `${meldsRequired}|${tileKey(pileDiscard)}|${sortedHandKey(hand)}|${sortedHandKey(seen)}`;
+  const key = `${shape ? shape.id + "|" : ""}${meldsRequired}|${tileKey(pileDiscard)}|${sortedHandKey(hand)}|${sortedHandKey(seen)}`;
   const cached = bestWaitTotalMemo.get(key);
   if (cached !== undefined) return cached;
 
@@ -1802,7 +1816,7 @@ export function bestWaitTotalAfterDiscard(
     const rest = [...hand.slice(0, idx), ...hand.slice(idx + 1)];
     // Live copies are counted against `hand`, not `rest`: the follow-up
     // discard is gone too, so a wait of the same kind has one fewer to draw.
-    const waits = getWaitsCached(rest, meldsRequired).filter((w) => remainingCopies(hand, pileDiscard, w, seen) > 0);
+    const waits = (shape ? shape.waits(rest, meldsRequired) : getWaitsCached(rest, meldsRequired)).filter((w) => remainingCopies(hand, pileDiscard, w, seen) > 0);
     if (waits.length === 0) continue;
     const total = waits.reduce((sum, w) => sum + remainingCopies(hand, pileDiscard, w, seen), 0);
     if (total > best) best = total;
@@ -1832,7 +1846,8 @@ function usefulDraws(
   discard: Tile,
   meldsRequired: number,
   currentShanten: number,
-  seen: Tile[] = []
+  seen: Tile[] = [],
+  shape?: HandShape
 ): DrawCount[] {
   const results: DrawCount[] = [];
 
@@ -1840,7 +1855,7 @@ function usefulDraws(
     const remainingCount = remainingCopies(tiles, discard, candidate, seen);
     if (remainingCount <= 0) continue;
     const withDraw = [...tiles, candidate];
-    if (shanten(withDraw, meldsRequired) < currentShanten) {
+    if ((shape ? shape.shanten(withDraw, meldsRequired) : shanten(withDraw, meldsRequired)) < currentShanten) {
       results.push({ draw: candidate, remaining: remainingCount });
     }
   }
@@ -1869,11 +1884,12 @@ export function analyzeDiscardChoices(
   tiles: Tile[],
   meldsRequired: number = MELDS_REQUIRED,
   seen: Tile[] = [],
-  horizon: number = EFFICIENCY_HORIZON
+  horizon: number = EFFICIENCY_HORIZON,
+  shape?: HandShape
 ): DiscardChoicesOutcome {
   const size = meldsRequired * 3 + 2;
   if (tiles.length !== size) return { alreadyComplete: false, choices: [] };
-  const alreadyComplete = isCompleteHand(tiles, meldsRequired);
+  const alreadyComplete = shape ? shape.isComplete(tiles, meldsRequired) : isCompleteHand(tiles, meldsRequired);
   const unseen = Math.max(1, TOTAL_TILES - size - seen.length);
   const steps = Math.max(1, Math.round(horizon));
 
@@ -1882,14 +1898,14 @@ export function analyzeDiscardChoices(
     const discardIndex = tiles.findIndex((t) => t.suit === discard.suit && t.rank === discard.rank);
     const remaining = [...tiles.slice(0, discardIndex), ...tiles.slice(discardIndex + 1)];
 
-    const resultingShanten = shanten(remaining, meldsRequired);
+    const resultingShanten = shape ? shape.shanten(remaining, meldsRequired) : shanten(remaining, meldsRequired);
     const waits =
       resultingShanten === 0
-        ? getWaits(remaining, meldsRequired).filter((w) => remainingCopies(remaining, discard, w, seen) > 0)
+        ? (shape ? shape.waits(remaining, meldsRequired) : getWaits(remaining, meldsRequired)).filter((w) => remainingCopies(remaining, discard, w, seen) > 0)
         : [];
     const waitsTotal = waits.reduce((sum, w) => sum + remainingCopies(remaining, discard, w, seen), 0);
     const improvingDraws =
-      resultingShanten > 0 ? usefulDraws(remaining, discard, meldsRequired, resultingShanten, seen) : [];
+      resultingShanten > 0 ? usefulDraws(remaining, discard, meldsRequired, resultingShanten, seen, shape) : [];
     const improvingDrawsTotal = improvingDraws.reduce((sum, d) => sum + d.remaining, 0);
     const improvingDrawsTotalExcludingRedraw = improvingDraws
       .filter((d) => !(d.draw.suit === discard.suit && d.draw.rank === discard.rank))
@@ -1919,7 +1935,7 @@ export function analyzeDiscardChoices(
       const clean = improvingDraws.filter((d) => !(d.draw.suit === discard.suit && d.draw.rank === discard.rank));
       if (clean.length > 0) {
         const sample = clean.reduce((a, b) => (b.remaining > a.remaining ? b : a));
-        const waitTotal = bestWaitTotalAfterDiscard([...remaining, sample.draw], discard, meldsRequired, seen);
+        const waitTotal = bestWaitTotalAfterDiscard([...remaining, sample.draw], discard, meldsRequired, seen, shape);
         if (waitTotal > 0) {
           const entries: TenpaiEntry[] = clean.map((d) => ({ copies: d.remaining, waitTotal }));
           const p = shapeProbabilityFromEntries(entries, unseen, steps);

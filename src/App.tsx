@@ -84,6 +84,7 @@ import {
   ParseError,
   allTileKinds,
   analyzeDiscardChoices,
+  type HandShape,
   analyzeDiscardEfficiency,
   decomposeEightPairs,
   decomposeHand,
@@ -2945,6 +2946,9 @@ function Calculator({
   const rules = styleRules ?? engine.defaultRules;
   // The style's own waits / shanten at its hand's size; the shared ones below it.
   const styleSized = (size: number) => !engine.builtIn && size === engine.shape.melds * 3 + 1;
+  // The style's hand shape for the discard choices (HK's 十三么 / 七對子);
+  // HKTW's own, none.
+  const handShape = useMemo(() => styleHandShape(engine, rules), [engine, rules]);
   const scanShape = useMemo(() => scanShapeOf(engine, rules), [engine, rules]);
   // `hand` always holds tiles in true input order - Sort never mutates it,
   // it only changes how `displayHand` (below) is derived for rendering/text.
@@ -3028,15 +3032,15 @@ function Calculator({
   // The hand being entered, kept when the tab's left and back on return (a
   // hand from a link takes its place: see initialHand).
   useEffect(() => {
-    const kept = waitsDraft;
-    waitsDraft = null;
+    const kept = waitsDrafts.get(style);
+    waitsDrafts.delete(style);
     draftsDropped = false;
     if (kept?.length && !initialHand) {
       nextId.current = Math.max(nextId.current, ...kept.map((t) => t.id + 1));
       commitHand(kept);
     }
     return () => {
-      if (!draftsDropped) waitsDraft = handRef.current;
+      if (!draftsDropped) waitsDrafts.set(style, handRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -3083,9 +3087,9 @@ function Calculator({
   const discardChoices = useMemo(
     () =>
       !hasJokers && atCompleteCheckpoint
-        ? timed("Calculator · discards", () => analyzeDiscardChoices(hand, meldsForCompleteSize(hand.length)))
+        ? timed("Calculator · discards", () => analyzeDiscardChoices(hand, meldsForCompleteSize(hand.length), [], undefined, handShape))
         : null,
-    [hasJokers, atCompleteCheckpoint, hand]
+    [hasJokers, atCompleteCheckpoint, hand, handShape]
   );
   const nonJokerHand = useMemo(() => hand.filter((t) => t.suit !== "j"), [hand]);
   const remainingCounts = useMemo(() => {
@@ -4237,12 +4241,15 @@ function EndlessTrainer({
   melds = MELDS_REQUIRED,
   isWin = (hand: Tile[]) => isCompleteHand(hand, melds),
   shantenOf = (hand: Tile[]) => shanten(hand, melds),
+  shape,
 }: {
   // The style's melds (HK: 4 - a 13-tile hand).
   melds?: number;
   // The style's own win check and shanten (HK counts 十三么 / 七對子).
   isWin?: (hand: Tile[]) => boolean;
   shantenOf?: (hand: Tile[]) => number;
+  // And its shape for grading discards (see styleHandShape).
+  shape?: HandShape;
   stats: EndlessStats;
   setStats: (updater: (prev: EndlessStats) => EndlessStats) => void;
   // The component stays mounted while other sub-tabs are shown (so a hand in
@@ -4306,7 +4313,7 @@ function EndlessTrainer({
   const outcome = useMemo(
     () =>
       game && game.phase === "playing" && game.hand.length === HAND_SIZE
-        ? analyzeDiscardChoices(game.hand, melds, seenPile, horizon)
+        ? analyzeDiscardChoices(game.hand, melds, seenPile, horizon, shape)
         : null,
     [game, seenPile, horizon, HAND_SIZE]
   );
@@ -4714,6 +4721,7 @@ function TrainerPanel({
   const rules = useMemo(() => engine.rulesOf(styleRules), [engine, styleRules]);
   const isWin = (hand: Tile[]) => engine.isComplete(hand, melds, rules);
   const shantenOf = (hand: Tile[]) => engine.shanten(hand, melds, rules);
+  const shape = useMemo(() => styleHandShape(engine, rules), [engine, rules]);
   const maxLevel = Math.min(MAX_TRAINER_LEVEL, melds);
   return (
     <section className="panel trainer-panel">
@@ -4749,7 +4757,7 @@ function TrainerPanel({
         {/* Endless stays mounted so a hand in progress survives a sub-tab switch;
             `display: contents` keeps its children laid out as if direct siblings. */}
         <div style={{ display: sub === "endless" ? "contents" : "none" }}>
-          <EndlessTrainer stats={endlessStats} setStats={setEndlessStats} active={sub === "endless"} melds={melds} isWin={isWin} shantenOf={shantenOf} />
+          <EndlessTrainer stats={endlessStats} setStats={setEndlessStats} active={sub === "endless"} melds={melds} isWin={isWin} shantenOf={shantenOf} shape={shape} />
         </div>
       </div>
     </section>
@@ -5069,7 +5077,20 @@ type VisibleExhaustState = "none" | "triple" | "exhausted";
 // memory only: a reload starts clean. One Scoring hand per style: a 13-tile
 // hand means nothing to a 16-tile scorer.
 const scoringDrafts = new Map<MjStyle, ScoringSnapshot>();
-let waitsDraft: HandTile[] | null = null;
+// A style's hand shape for the shared discard analysis (mahjong.ts), read
+// with its rules; undefined for HKTW, whose shapes it already knows.
+function styleHandShape(engine: AnyStyleEngine, rules: unknown): HandShape | undefined {
+  if (engine.builtIn) return undefined;
+  return {
+    id: `${engine.id}:${JSON.stringify(rules)}`,
+    isComplete: (tiles, melds) => engine.isComplete(tiles, melds, rules),
+    shanten: (tiles, melds) => engine.shanten(tiles, melds, rules),
+    waits: (tiles, melds) => engine.waits(tiles, melds, rules),
+  };
+}
+
+// (One per style too: a 16-tile hand means nothing at 13.)
+const waitsDrafts = new Map<MjStyle, HandTile[]>();
 // A tab that couldn't be drawn (see Crashed) lets go of its hand: brought
 // back, it would only fail the same way on Try again. Set as it fails, so
 // the panel going away doesn't keep it after all; a fresh panel clears it.
@@ -5077,7 +5098,7 @@ let draftsDropped = false;
 function dropDrafts() {
   draftsDropped = true;
   scoringDrafts.clear();
-  waitsDraft = null;
+  waitsDrafts.clear();
 }
 
 // Scoring's hand and Situation card, as Back to Scoring brings them back.
@@ -7362,7 +7383,7 @@ function ScoringPanel({
     setManualVisibleExhaust("none");
     setStyleSituation({ selfDraw: false, ...engine.defaultSituation });
   };
-  const styleSituationAtDefault = JSON.stringify(styleSituation) === JSON.stringify({ selfDraw: false, ...engine.defaultSituation });
+  const styleSituationAtDefault = !otherStyle || JSON.stringify(styleSituation) === JSON.stringify({ selfDraw: false, ...engine.defaultSituation });
   const styleRulesCustom = otherStyle && JSON.stringify(rulesForStyle) !== JSON.stringify(engine.defaultRules);
   const conditionsAtDefault =
     styleSituationAtDefault &&
@@ -7522,7 +7543,8 @@ function ScoringPanel({
     setRoundWind(forScores.roundWind);
     if (forScores.from === null) {
       setSelfDraw(true);
-      setStyleSituation((s) => ({ ...s, selfDraw: true }));
+      // (A style's own situation: HKTW's has nothing to clear it with.)
+      if (otherStyle) setStyleSituation((s) => ({ ...s, selfDraw: true }));
     }
     const winners = forScores.draft?.entries.length ?? 1;
     if (winners > 1) setMultiWin(winners === 2 ? "double" : "triple");
@@ -11336,6 +11358,21 @@ function App() {
     saveStyleRules(style, rules);
   };
   const [mode, setMode] = useState<AppMode>(() => (readCalcHand(window.location.search) ? "calculator" : tableCode ? "table" : joinCode ? "scores" : "scoring"));
+  // Play's setup and the online lobby save a style's 設定 too: read again on
+  // each tab change, so the tools score by them (and a 設定 change here
+  // doesn't write the old ones back over them). Unchanged rules keep their
+  // object, so memos keyed on it hold.
+  useEffect(() => {
+    setStyleRulesState((all) => {
+      let next = all;
+      for (const s of shownStyles) {
+        const saved = loadStyleRules(s);
+        if (JSON.stringify(saved) !== JSON.stringify(all[s])) next = { ...next, [s]: saved };
+      }
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
   // A shared scores link (#s=… totals, #z=… the whole game) opens its
   // read-only view over the app; "Open MJWaits" drops the hash and carries on
   // as normal. #z= is compressed, so it's read once the page is up.
@@ -11434,10 +11471,17 @@ function App() {
   // started; otherwise the tools' own.
   const scoringGame = scoreFor ? scoreStore.active : null;
   const scoringStyle: MjStyle = scoringGame ? styleOf(scoringGame.style) : appStyle;
-  const scoringRules = scoringGame && scoringGame.styleRules !== undefined ? scoringGame.styleRules : rulesFor(scoringStyle);
+  // (A 設定 change while scoring a game's hand is for that hand only: the
+  // game keeps the rules it started with, the tools their own.)
+  const [handRules, setHandRules] = useState<unknown>(undefined);
+  const gameRules = scoringGame && scoringGame.styleRules !== undefined;
+  const scoringRules = gameRules ? (handRules ?? scoringGame.styleRules) : rulesFor(scoringStyle);
   useEffect(() => {
     if (mode !== "scoring" && scoreFor) setScoreFor(null);
   }, [mode, scoreFor]);
+  useEffect(() => {
+    if (!scoreFor) setHandRules(undefined);
+  }, [scoreFor]);
   // Where the Play table's Leave button goes back to.
   const lastNonPlayMode = useRef<AppMode>("scoring");
   // Play opens on its start screen; from there, the table - the saved game
@@ -11719,7 +11763,7 @@ function App() {
           key={scoringStyle}
           style={scoringStyle}
           styleRules={scoringRules}
-          onStyleRules={(r) => setRulesFor(scoringStyle, r)}
+          onStyleRules={(r) => (gameRules ? setHandRules(r) : setRulesFor(scoringStyle, r))}
           testHandRequest={testHandRequest}
           onTestHandLoaded={() => setTestHandRequest(null)}
           // Only into a game of the same style: 番 mean nothing to a 台 ledger.

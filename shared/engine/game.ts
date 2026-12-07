@@ -880,11 +880,13 @@ const claimedPungTile = (p: Player) => {
 // `phase`: the turn it is - right after claiming a run or a pung there's no
 // kong (the claim's discard comes first) but the fourth of a pung just
 // claimed (see claimedPungTile).
-export function kongOptions(p: Player, phase?: GameState["phase"]): KongMove[] {
+// `table`: the game (its style) - HK has no kong at all right after a claim.
+export function kongOptions(p: Player, phase?: GameState["phase"], table?: TableStyle): KongMove[] {
   const moves: KongMove[] = [];
   // A locked 叮 hand can't kong; nor a turn still owing its draw (花糊).
   if (p.riichi || (phase?.kind === "turn" && phase.owed)) return moves;
   if (phase && justClaimed(phase)) {
+    if (playFeatures(table).kongAfterClaim === false) return moves;
     const t = claimedPungTile(p);
     return t ? [{ kind: "addedKong", tile: t }] : moves;
   }
@@ -1115,8 +1117,11 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
     case "addedKong": {
       if (p.riichi) throw new Error("叮: a locked hand can't kong");
       if (liveTilesLeft(state) === 0) throw new Error("No kong once the wall is empty - nothing left to replace it");
+      if (justClaimed(phase) && playFeatures(s).kongAfterClaim === false) throw new Error("No kong straight after a 上 or 碰");
       if (justClaimed(phase) && !(move.kind === "addedKong" && claimedPungTile(p) && sameTile(claimedPungTile(p)!, move.tile)))
         throw new Error("No kong straight after claiming a run or a pung - but the fourth of the pung just claimed");
+      // (Checked before anyone's asked to rob it: a kong of tiles not held is no move.)
+      if (move.kind === "concealedKong" && tileCount(p.hand, move.tile) < 4) throw new Error("暗槓: all four must be in hand");
       // A kong's tile is as a tile thrown. Off a hand that's complete - a
       // 自摸 there to call - the kong passes that win up: 過水, and no win on
       // the replacement. Off any other hand, 過水 lifts, as with a throw.
@@ -1937,7 +1942,7 @@ export function botTurnMove(s: GameState): TurnMove {
   const best = rateDiscards(s, s.phase.seat);
   if (liveTilesLeft(s) > 0) {
     // Kong when it doesn't set the hand back.
-    for (const k of kongOptions(p, s.phase)) {
+    for (const k of kongOptions(p, s.phase, s)) {
       if (k.kind === "addedKong") return k;
       const rest = removeTiles(p.hand, [k.tile, k.tile, k.tile, k.tile]);
       // After a kong the replacement draw arrives, so compare at the same size as now-minus-a-discard.

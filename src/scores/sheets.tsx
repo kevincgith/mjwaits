@@ -413,7 +413,8 @@ export function WinSheet({
   const engine = engineFor(state.style);
   const minWin = engine.minWin(engine.rulesOf(state.styleRules));
   const underMin = entries.some((e) => Number(e.tai) > 0 && Number(e.tai) < minWin);
-  const complete = fromValid && entries.every((e) => Number(e.tai) >= minWin);
+  // (A field left empty isn't a 0番 win, even where 起糊 is 0.)
+  const complete = fromValid && entries.every((e) => e.tai !== "" && Number(e.tai) >= minWin);
   // 雙響/三響's tai, added on each pair like 莊 (設定 · 雙響 / 三響).
   const multiTai = from !== null && from >= 0 ? multiWinTai(state.settings, multi) : 0;
   const pairs = fromValid ? previewWin(state, winners, from, multiTai) : [];

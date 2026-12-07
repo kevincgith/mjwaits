@@ -33,6 +33,7 @@ import {
   canWin,
   canSelfDraw as seatCanSelfDraw,
   canFlowerWin as seatCanFlowerWin,
+  scoredByStyle,
   handShanten,
   handWaits,
   playFeatures,
@@ -1801,7 +1802,9 @@ export function PlayPanel({
   }, [wantModel, model]);
   const learnedBot = (seat: number): LearnedBot | null => {
     const style = bots[seat] && learnedStyle(bots[seat]!);
-    if (!style || !model || !model.styles.includes(style)) return null;
+    // (Its network learned HKTW's 16-tile game: at another style's table
+    // the seat's usual bot plays - it knows 花糊, 起糊 and the 13-tile hand.)
+    if (!style || !model || !model.styles.includes(style) || scoredByStyle(game)) return null;
     // A little sampling, so it isn't the same robot every time.
     return { run: model.run, style: model.styles.indexOf(style), temperature: 0.25 };
   };
@@ -3566,7 +3569,7 @@ export function PlayPanel({
   // replaced (or a hand dealt seven, at its first draw).
   const canFlowerWin = (myTurn || myFlowerPause) && seatCanFlowerWin(game, HUMAN);
   const selfDrawGrey = myTurn && !autoplay && selfDrawBarred(me, game);
-  const myKongs = myTurn && liveTilesLeft(game) > 0 ? kongOptions(me, game.phase) : [];
+  const myKongs = myTurn && liveTilesLeft(game) > 0 ? kongOptions(me, game.phase, game) : [];
 
 
   // `dragged`: a press carried along your row onto this tile - with

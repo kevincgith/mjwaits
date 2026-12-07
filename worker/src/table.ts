@@ -1497,7 +1497,7 @@ export class Table extends Hub<TableMessage> {
       const p = g.players[seat];
       options =
         g.phase.kind === "turn"
-          ? { turn: { selfDraw: canSelfDraw(g, seat), kongs: p.riichi || liveTilesLeft(g) === 0 ? [] : kongOptions(p, g.phase), riichi: riichiDiscards(g, seat), forbidden: forbiddenDiscards(g), ...(this.canRetract(seat) ? { retract: true } : {}) }, claims: [] }
+          ? { turn: { selfDraw: canSelfDraw(g, seat), kongs: p.riichi || liveTilesLeft(g) === 0 ? [] : kongOptions(p, g.phase, g), riichi: riichiDiscards(g, seat), forbidden: forbiddenDiscards(g), ...(this.canRetract(seat) ? { retract: true } : {}) }, claims: [] }
           : rt.kongBeat?.seat === seat
             ? { turn: null, claims: [], ...(this.canRetract(seat) ? { retract: true } : {}) }
             : { turn: null, claims: g.phase.kind === "claims" ? claimOptions(g, seat).filter((c) => !rt.secondChance || this.chanceClaim(c)) : [] };

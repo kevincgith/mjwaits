@@ -26,7 +26,7 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
   shanten: (tiles, meldsNeeded, rules) => hkShanten(tiles, meldsNeeded, shapeRules(rules)),
   longShots: (tiles, rules) => hkSpecialDistances(tiles, shapeRules(rules)),
 
-  minWin: (rules) => Math.max(1, rules.minFan),
+  minWin: (rules) => Math.max(0, rules.minFan),
   bigWin: 7, // 清一色
   bonusValue: (bonus, seat, rules) => hkBonusFan(bonus, seat, rules),
 
@@ -52,7 +52,8 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
     // 槓上 (HKMA): a flower drawn since the kong makes it a plain 自摸.
     kongDraw: f.selfDraw && f.kongRun > 0,
     kongOnKong: f.selfDraw && f.kongRun > 1,
-    lastTile: f.lastTile,
+    // 海底撈月: 自摸 on the wall's last tile (HKMA 1.11) - not a discard after it.
+    lastTile: f.selfDraw && f.lastTile,
     robKong: f.robKong,
     // HKMA: 天糊 the dealer's deal, 地糊 off the dealer's first discard - neither
     // after the dealer's concealed kong; a non-dealer's first-draw 自摸 is no 地糊.
@@ -76,6 +77,8 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
     drawKeepsDealer: false,
     // HKMA: 暗槓不可以搶槓, 十三么除外.
     concealedKongRobbedBy: "thirteen-orphans",
+    // HKMA: 上/碰了牌後不能開槓.
+    kongAfterClaim: false,
     kongBao: false,
     bonusWin: rules.flowers,
   }),

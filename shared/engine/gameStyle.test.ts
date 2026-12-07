@@ -8,6 +8,7 @@ import {
   botTurnMove,
   canFlowerWin,
   canSelfDraw,
+  kongOptions,
   claimOptions,
   meldsNeeded,
   newGame,
@@ -22,9 +23,10 @@ import {
   type Claim,
   type GameState,
 } from "./game";
-import { allTileKinds, parseHand, tileKey, type Tile } from "./mahjong";
+import { allTileKinds, analyzeDiscardChoices, parseHand, tileKey, type HandShape, type Tile } from "./mahjong";
 import { botClaimFor, botThoughts, botTurnFor, profileById, rateDiscardsFor, shortOfLeastWin, specialRoutes } from "./bots";
 import { DEFAULT_HK_RULES } from "./styles/hkScoring";
+import { HK_ENGINE } from "./styles/hk";
 
 // These hands reach 起糊 with 門前清, so the table here counts it with flowers in play.
 const COUNTS_CONCEALED = { ...DEFAULT_HK_RULES, concealedWithFlowers: true };
@@ -485,5 +487,64 @@ describe("HK bots: 十三么 (and 七對子) as long shots", () => {
     s.phase = { kind: "over", result: { winner: null, from: null, tile: null, score: null, scoreError: null, deltas: [0, 0, 0, 0] } };
     const away = botThoughts(s, 1, null).find((t) => t.kind === "away");
     expect(away).toMatchObject({ away: 1, aim: "十三么" });
+  });
+});
+
+describe("HK rules from the second review", () => {
+  it("海底撈月 only on a 自摸 off the wall's last tile, not a discard after it", () => {
+    const facts = { selfDraw: false, kongDraw: 0, kongRun: 0, flowerDraw: 0, lastTile: true, robKong: false, heavenly: "none" as const, dealerOpeningKong: false, bonusWin: false };
+    expect(HK_ENGINE.builtIn).toBe(false);
+    if (HK_ENGINE.builtIn) return;
+    expect(HK_ENGINE.playSituation(facts).lastTile).toBe(false);
+    expect(HK_ENGINE.playSituation({ ...facts, selfDraw: true }).lastTile).toBe(true);
+  });
+
+  it("a concealed kong of tiles not all held is refused - before any 十三么 is asked to rob it", () => {
+    const s = hk();
+    const seat = s.dealer;
+    const robber = (seat + 1) % 4;
+    s.players = s.players.map((p) => ({ ...p, melds: [], flowers: [] }));
+    s.players[seat] = { ...s.players[seat], hand: parseHand("123456m789t2349b"), played: true };
+    s.players[robber] = { ...s.players[robber], hand: parseHand("119m19t1b1234567z") };
+    s.phase = { kind: "turn", seat, drawn: null, replacement: null };
+    expect(() => applyTurnMove(s, { kind: "concealedKong", tile: { suit: "b", rank: 9 } })).toThrow(/暗槓/);
+  });
+
+  it("no kong straight after a 碰 in HK (HKMA rule 7); HKTW still adds the fourth at once", () => {
+    const base = (g: GameState) => {
+      const seat = (g.dealer + 1) % 4;
+      const t = onDiscard(g, seat, g.style === "hk" ? "555z123m456t789b1m" : "555z123m456t789b1m234t", g.dealer, { suit: "z", rank: 5 });
+      t.players[seat].hand.push({ suit: "z", rank: 5 });
+      return { s: resolveClaims(t, t.players.map((_, i) => (i === seat ? { kind: "pung" as const } : null))), seat };
+    };
+    const hkDone = base(hk());
+    expect(hkDone.s.phase.kind === "turn" && hkDone.s.phase.seat === hkDone.seat).toBe(true);
+    expect(kongOptions(hkDone.s.players[hkDone.seat], hkDone.s.phase, hkDone.s)).toEqual([]);
+    expect(() => applyTurnMove(hkDone.s, { kind: "addedKong", tile: { suit: "z", rank: 5 } })).toThrow(/上 or 碰/);
+    const tw = base(newGame());
+    expect(kongOptions(tw.s.players[tw.seat], tw.s.phase, tw.s)).toEqual([{ kind: "addedKong", tile: { suit: "z", rank: 5 } }]);
+  });
+
+  it("起糊 0: a 0番 win is worth recording", () => {
+    expect(HK_ENGINE.minWin({ ...DEFAULT_HK_RULES, minFan: 0 })).toBe(0);
+    expect(HK_ENGINE.minWin(DEFAULT_HK_RULES)).toBe(3);
+  });
+
+  it("the discard analysis takes the style's shape: HK's 十三么 at 14 tiles", () => {
+    const shape: HandShape = {
+      id: "hk",
+      isComplete: (t, m) => HK_ENGINE.isComplete(t, m, DEFAULT_HK_RULES),
+      shanten: (t, m) => HK_ENGINE.shanten(t, m, DEFAULT_HK_RULES),
+      waits: (t, m) => HK_ENGINE.waits(t, m, DEFAULT_HK_RULES),
+    };
+    const orphans = parseHand("119m19t19b1234567z");
+    expect(analyzeDiscardChoices(orphans, 4).alreadyComplete).toBe(false);
+    expect(analyzeDiscardChoices(orphans, 4, [], undefined, shape).alreadyComplete).toBe(true);
+    // One short of it, with a stray: throwing the stray leaves the 13-way wait.
+    const near = parseHand("19m19t19b1234567z5m");
+    const best = analyzeDiscardChoices(near, 4, [], undefined, shape).choices[0];
+    expect(tileKey(best.discard)).toBe("m5");
+    expect(best.resultingShanten).toBe(0);
+    expect(best.waits).toHaveLength(13);
   });
 });

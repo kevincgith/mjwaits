@@ -126,6 +126,12 @@ export interface PlayFeatures {
    */
   concealedKongRobbedBy?: string;
   /**
+   * The fourth of a pung just claimed may be added at once, before the
+   * discard; undefined: yes (HKTW's house rule). HK (HKMA): no kong right
+   * after a 上 / 碰.
+   */
+  kongAfterClaim?: boolean;
+  /**
    * 包自摸 off a kong: a 自摸 off the replacement of a kong claimed off a
    * discard is paid by that discarder alone (the table's 包自摸 setting).
    */
@@ -196,7 +202,7 @@ interface StyleEngineBase<R, X extends object> {
   waits(tiles: Tile[], meldsNeeded: number, rules: R): Tile[];
   shanten(tiles: Tile[], meldsNeeded: number, rules: R): number;
 
-  /** The least a win can be worth at this table (HK's 起糊); 1 when any win counts. */
+  /** The least a win can be worth at this table (HK's 起糊, 0 up); HKTW 1. */
   minWin(rules: R): number;
 
   /**

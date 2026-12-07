@@ -862,7 +862,7 @@ export function botTurnMoveFor(s: GameState, profile: BotProfile, rng: Rng = Mat
 export function botKongs(s: GameState): KongMove[] {
   if (s.phase.kind !== "turn") return [];
   const { drawn } = s.phase;
-  return kongOptions(s.players[s.phase.seat], s.phase).filter((k) => k.kind !== "addedKong" || (drawn !== null && sameTile(drawn, k.tile)));
+  return kongOptions(s.players[s.phase.seat], s.phase, s).filter((k) => k.kind !== "addedKong" || (drawn !== null && sameTile(drawn, k.tile)));
 }
 
 // The move, and how hard it was to choose, 0..1 - the Play table uses it to
