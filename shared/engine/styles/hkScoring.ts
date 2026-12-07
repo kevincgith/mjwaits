@@ -364,10 +364,10 @@ function meldPatterns(pair: Tile[], melds: ResolvedMeld[], ctx: HkContext): Part
   const open = melds.some((m) => !m.concealed);
   if (!open) out.concealed = 1;
 
-  // 坎坎糊: four concealed triplets/kongs. Won off a discard, the triplet
-  // that tile finished was claimed - unless the tile can be read as the
-  // pair's or a run's instead.
-  const hidden = melds.filter((m) => isTripletLike(m) && m.concealed);
+  // 坎坎糊: four concealed triplets, no kong (HKMA: 不可有槓). Won off a
+  // discard, the triplet that tile finished was claimed - unless the tile
+  // can be read as the pair's or a run's instead.
+  const hidden = melds.some((m) => m.kind === "kong") ? [] : melds.filter((m) => isTripletLike(m) && m.concealed);
   let concealedTriplets = hidden.length;
   const w = ctx.winningTile;
   if (!ctx.selfDraw && w && !sameKind(p, w) && !melds.some((m) => m.kind === "run" && m.concealed && m.tiles.some((t) => sameKind(t, w)))) {

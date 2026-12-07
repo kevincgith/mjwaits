@@ -80,7 +80,7 @@ Each rule below is marked:
 | 大三元 | 8 | three dragon triplets ? (some tables: limit) |
 | 小四喜 | limit | three wind triplets + wind pair (HKMA: limit; was 6 before the rulebook review) |
 | 大四喜 | limit | four wind triplets |
-| 坎坎糊 (四暗刻) | limit | four concealed triplets ? (some tables: 8) |
+| 坎坎糊 (四暗刻) | limit | four concealed triplets, no kong (HKMA: 不可有槓); off a discard only on the pair |
 | 十八羅漢 | limit | four kongs |
 | 十三么 | limit | |
 | 九子連環 | limit | |

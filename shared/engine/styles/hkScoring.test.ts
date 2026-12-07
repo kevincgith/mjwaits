@@ -94,6 +94,10 @@ describe("HK scoring - big hands", () => {
     const claimed = score("111m333t555b777z99m", { winningTile: tile("3t") });
     expect(claimed?.limit).toBe(false);
     expect(claimed?.matched.some((m) => m.id === "all-triplets")).toBe(true);
+    // HKMA: 不可有槓 - a concealed kong among them is no 坎坎糊.
+    const kong = score("[1111m]333t555b777z99m", { selfDraw: true });
+    expect(kong?.matched.some((m) => m.id === "four-concealed-triplets")).toBe(false);
+    expect(kong?.matched.some((m) => m.id === "all-triplets")).toBe(true);
   });
 
   it("十三么 and 九子連環 are limit hands", () => {
