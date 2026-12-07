@@ -1628,9 +1628,10 @@ function finishStyleWins(s: GameState, seats: number[], from: number | null, til
   const bao = found && found.seat !== seats[0] ? found.seat : null;
   const deltas = [0, 0, 0, 0];
   for (const w of scored) {
-    // (A winner whose hand couldn't be scored is paid nothing, not the least rate.)
-    if (!w.styleScore) continue;
-    engine.payments({ winner: w.winner, value: w.styleScore.total, discarder: from, bao }, rules, SEATS).forEach((d, i) => (deltas[i] += d));
+    // (A winner whose hand couldn't be scored is paid the least win - and the
+    // Scores ledger records the same, see playEvents.)
+    const value = w.styleScore?.total ?? engine.minWin(rules);
+    engine.payments({ winner: w.winner, value, discarder: from, bao }, rules, SEATS).forEach((d, i) => (deltas[i] += d));
   }
   delete s.fanXueDue;
   const [first, ...rest] = scored;

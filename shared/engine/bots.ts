@@ -41,9 +41,10 @@ import {
   tableRules,
   styleScoreWin,
 } from "./game";
-import { allTileKinds, shanten as rawShanten, specialDistances, tileCount, tileKey, type SpecialRoutes, type Tile } from "./mahjong";
+import { allTileKinds, shanten as rawShanten, specialDistances, standardShanten, tileCount, tileKey, type SpecialRoutes, type Tile } from "./mahjong";
 import { MYSTERY_SPEECH, SPEECH, type Speech } from "./speech";
 import { engineFor } from "./styles/index";
+import type { LongShots } from "./styles/types";
 
 export interface BotProfile {
   id: string;
@@ -379,15 +380,30 @@ function handKey(tiles: Tile[], melds: number): string {
   }
   return melds + "|" + String.fromCharCode.apply(null, handCounts as unknown as number[]);
 }
-function shanten(tiles: Tile[], melds: number, routes: SpecialRoutes = USUAL): number {
-  const key = routes === USUAL ? handKey(tiles, melds) : `${handKey(tiles, melds)}:${routes.sixteen ? 1 : 0}${routes.pairs ? 1 : 0}${routes.orphans ? 1 : 0}`;
+// The routes, and for a style with special hands of its own (HK's 13-tile
+// 十三么 / 七對子) how far its hand is from each: HKTW's 16-tile ones don't
+// fit its hand.
+type Routes = SpecialRoutes & { shots?: (tiles: Tile[]) => LongShots };
+
+function shanten(tiles: Tile[], melds: number, routes: Routes = USUAL): number {
+  const key = routes === USUAL ? handKey(tiles, melds) : `${handKey(tiles, melds)}:${routes.shots ? "s" : ""}${routes.sixteen ? 1 : 0}${routes.pairs ? 1 : 0}${routes.orphans ? 1 : 0}`;
   let v = shantenCache.get(key);
   if (v === undefined) {
-    v = rawShanten(tiles, melds, routes);
+    v = routes.shots ? styleShanten(tiles, melds, routes, routes.shots) : rawShanten(tiles, melds, routes);
     if (shantenCache.size > 400_000) shantenCache.clear();
     shantenCache.set(key, v);
   }
   return v;
+}
+
+// The plain shape, and the style's special hands this bot is playing for -
+// or that are already ready / complete, whether it was or not.
+function styleShanten(tiles: Tile[], melds: number, routes: SpecialRoutes, shots: (tiles: Tile[]) => LongShots): number {
+  const best = standardShanten(tiles, melds);
+  const away = shots(tiles);
+  const orphans = routes.orphans || away.orphans <= 0 ? away.orphans : Infinity;
+  const pairs = routes.pairs || away.pairs <= 0 ? away.pairs : Infinity;
+  return Math.min(best, orphans, pairs);
 }
 
 const ALL_KINDS = allTileKinds();
@@ -413,7 +429,7 @@ function improvers(hand: Tile[]): Tile[] {
   return ALL_KINDS.filter((k) => keys.has(tileKey(k)));
 }
 
-function acceptance(rest: Tile[], melds: number, sh: number, unseen: Map<string, number>, routes: SpecialRoutes, anyKind: boolean): number {
+function acceptance(rest: Tile[], melds: number, sh: number, unseen: Map<string, number>, routes: Routes, anyKind: boolean): number {
   let n = 0;
   // (A special hand can want a kind nothing in the hand is near.)
   for (const k of anyKind ? ALL_KINDS : improvers(rest)) {
@@ -436,17 +452,36 @@ const HONOURS = ORPHANS.filter((t) => t.suit === "z");
 
 // The special hands this bot is playing toward right now. A hand needing a
 // kind with no copies left, as far as it can tell, is no route at all.
-export function specialRoutes(s: GameState, seat: number, profile: BotProfile, unseen: Map<string, number>): SpecialRoutes {
+export function specialRoutes(s: GameState, seat: number, profile: BotProfile, unseen: Map<string, number>): Routes {
   const p = s.players[seat];
   if (p.melds.length) return NO_ROUTES;
   const mood = s.moods?.[seat] ?? 0.5;
-  const away = specialDistances(p.hand);
   const possible = (kinds: Tile[]) => kinds.every((k) => tileCount(p.hand, k) > 0 || (unseen.get(tileKey(k)) ?? 0) > 0);
+  const shots = styleShots(s);
+  if (shots) {
+    const away = shots(p.hand);
+    return {
+      sixteen: false,
+      pairs: mood < longShotChance(profile, away.pairs),
+      orphans: mood < longShotChance(profile, away.orphans) && possible(ORPHANS),
+      shots,
+    };
+  }
+  const away = specialDistances(p.hand);
   return {
     sixteen: mood < longShotChance(profile, away.sixteen) && possible(HONOURS),
     pairs: mood < longShotChance(profile, away.pairs),
     orphans: mood < longShotChance(profile, away.orphans) && possible(ORPHANS),
   };
+}
+
+// A style's own special hands (none for HKTW, whose are mahjong.ts's),
+// read with this table's rules.
+function styleShots(s: GameState): ((tiles: Tile[]) => LongShots) | null {
+  const engine = engineFor(gameStyle(s));
+  if (engine.builtIn) return null;
+  const rules = tableRules(s);
+  return (tiles) => engine.longShots(tiles, rules);
 }
 
 const isValueHonor = (t: Tile, s: GameState, seat: number) =>
@@ -993,7 +1028,7 @@ export const bearsGrudge = (s: GameState, seat: number, o: number, profile: BotP
 // table, and - where its personality is known - why. With `profile` null (a
 // mystery bot, a person) only what the tiles themselves say.
 
-export type Aim = "flush" | "pungs" | "十六不搭" | "嚦咕嚦咕" | "十三么";
+export type Aim = "flush" | "pungs" | "十六不搭" | "嚦咕嚦咕" | "七對子" | "十三么";
 export type Thought =
   | { kind: "passed" } // let a win go by, and couldn't win after
   | { kind: "ready"; waits: Tile[]; left: number } // waiting, and on how many still to come
@@ -1012,7 +1047,7 @@ export function botThoughts(s: GameState, seat: number, own: BotProfile | null):
   if (p.hand.length !== melds * 3 + 1 || p.hand.some((t) => t.rank === 0)) return [];
   const profile = own && inMood(own, s, seat);
   const out: Thought[] = [];
-  const sh = rawShanten(p.hand, melds);
+  const sh = engineFor(gameStyle(s)).shanten(p.hand, melds, tableRules(s));
   if (p.overWater || p.riichi?.passed) out.push({ kind: "passed" });
   if (sh <= 0) {
     const unseen = unseenCounts(s, seat);
@@ -1022,7 +1057,7 @@ export function botThoughts(s: GameState, seat: number, own: BotProfile | null):
     let against = -1;
     for (let o = 0; o < SEATS; o++) if (o !== seat && (against < 0 || threat(s, o, profile?.read ?? 0) > threat(s, against, profile?.read ?? 0))) against = o;
     if (profile && folding(s, seat, sh, profile)) out.push({ kind: "folded", against });
-    out.push({ kind: "away", away: sh, aim: aimOf(p, sh) });
+    out.push({ kind: "away", away: sh, aim: aimOf(s, p, sh) });
   }
   if (own && profile !== own) out.push({ kind: "mood", form: (s.feel?.form[seat] ?? 0) < 0 ? "losing" : "winning" });
   if (own) {
@@ -1034,8 +1069,13 @@ export function botThoughts(s: GameState, seat: number, own: BotProfile | null):
 }
 
 // What a hand that isn't ready was being built into, if it shows.
-function aimOf(p: Player, sh: number): Aim | null {
-  if (!p.melds.length) {
+function aimOf(s: GameState, p: Player, sh: number): Aim | null {
+  const shots = styleShots(s);
+  if (!p.melds.length && shots) {
+    const d = shots(p.hand);
+    if (d.orphans <= sh && d.orphans <= 3) return "十三么";
+    if (d.pairs <= sh && d.pairs <= 2) return "七對子";
+  } else if (!p.melds.length) {
     const d = specialDistances(p.hand);
     if (d.orphans <= sh && d.orphans <= 3) return "十三么";
     if (d.sixteen <= sh && d.sixteen <= 3) return "十六不搭";

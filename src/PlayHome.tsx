@@ -12,6 +12,7 @@ import { loadRecord } from "./lib/playRecord";
 import { isMuted, setMuted, wakeAudio } from "./lib/sound";
 import { endKept, keptGames, resumeKept, styleTagline, type SavedSummary } from "./lib/playSaved";
 import { STYLE_LABEL } from "@mjwaits/shared/engine/styles/index";
+import { loadPlayStyle } from "./lib/appStyle";
 
 // 發 中 白, fanned.
 const HERO: Tile[] = [
@@ -63,7 +64,7 @@ export function PlayHome({
             <span className="ph-title-zh">麻雀</span>
             <span className="ph-title-en">MJWaits</span>
           </h1>
-          <p className="ph-tagline">{styleTagline(saved?.style)}</p>
+          <p className="ph-tagline">{styleTagline(saved ? saved.style : loadPlayStyle())}</p>
         </div>
 
         <nav className="ph-menu" aria-label="Play">

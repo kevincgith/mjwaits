@@ -22,8 +22,8 @@ import {
   type Claim,
   type GameState,
 } from "./game";
-import { parseHand, type Tile } from "./mahjong";
-import { botClaimFor, botTurnFor, profileById, shortOfLeastWin } from "./bots";
+import { allTileKinds, parseHand, tileKey, type Tile } from "./mahjong";
+import { botClaimFor, botThoughts, botTurnFor, profileById, rateDiscardsFor, shortOfLeastWin, specialRoutes } from "./bots";
 import { DEFAULT_HK_RULES } from "./styles/hkScoring";
 
 // These hands reach 起糊 with 門前清, so the table here counts it with flowers in play.
@@ -384,5 +384,51 @@ describe("HK at Play's table", () => {
     expect(shortOfLeastWin(four, 1, parseHand("123456m789t234b5b"), p, 0)).toBeCloseTo(0.4);
     // HKTW: any win counts.
     expect(shortOfLeastWin({ ...base, style: undefined, styleRules: undefined }, 1, parseHand("123456m789t234b5b555z"), p, 0)).toBe(0);
+  });
+});
+
+describe("HK bots: 十三么 (and 七對子) as long shots", () => {
+  const long = (over: Record<string, number> = {}) => ({ ...profileById("veteran"), longShot: 1, longShotFade: 1, longShotReach: 6, ...over });
+  const allLeft = () => new Map(allTileKinds().map((k) => [tileKey(k), 4]));
+  // Seat 1 to throw, holding `hand` (14 tiles), nothing called.
+  const onTurn = (styleRules: unknown, hand: string, mood = 0): GameState => {
+    const base = hk(styleRules);
+    const s: GameState = { ...base, moods: [mood, mood, mood, mood], players: base.players.map((p) => ({ ...p, melds: [], flowers: [], discards: [] })) };
+    s.players[1] = { ...s.players[1], hand: parseHand(hand) };
+    s.phase = { kind: "turn", seat: 1, drawn: s.players[1].hand[13], replacement: null };
+    return s;
+  };
+  // Eleven orphan kinds, 1m doubled, and two tiles that don't belong: one from 十三么.
+  const orphansOneAway = "119m19t19b12345z58m";
+
+  it("counts HK's own 13-tile 十三么, not HKTW's 16-tile one", () => {
+    const s = onTurn(COUNTS_CONCEALED, orphansOneAway);
+    const routes = specialRoutes(s, 1, long(), allLeft());
+    expect(routes).toMatchObject({ sixteen: false, orphans: true, pairs: false });
+    // 七對子 only where the table plays it.
+    expect(specialRoutes(onTurn({ ...COUNTS_CONCEALED, sevenPairs: true }, "1122m3344t5566b7z8m"), 1, long(), allLeft()).pairs).toBe(true);
+  });
+
+  it("throws toward it when it's going for it", () => {
+    const best = (p: ReturnType<typeof long>) => rateDiscardsFor(onTurn(COUNTS_CONCEALED, orphansOneAway), 1, p)[0];
+    const chasing = best(long());
+    expect(chasing.shanten).toBe(1);
+    expect(["m5", "m8"]).toContain(tileKey(chasing.tile));
+    // Not going for it: the plain shape, much further off.
+    expect(best(long({ longShotReach: 0 })).shanten).toBeGreaterThan(1);
+  });
+
+  it("never breaks up a ready 十三么, whatever its mood", () => {
+    const ready = rateDiscardsFor(onTurn(COUNTS_CONCEALED, "119m19t19b123456z5m", 0.99), 1, long({ longShotReach: 0 }))[0];
+    expect(ready.shanten).toBe(0);
+    expect(tileKey(ready.tile)).toBe("m5");
+  });
+
+  it("says after the hand it was building 十三么", () => {
+    const s = onTurn(COUNTS_CONCEALED, orphansOneAway);
+    s.players[1] = { ...s.players[1], hand: parseHand("119m19t19b12345z5m") };
+    s.phase = { kind: "over", result: { winner: null, from: null, tile: null, score: null, scoreError: null, deltas: [0, 0, 0, 0] } };
+    const away = botThoughts(s, 1, null).find((t) => t.kind === "away");
+    expect(away).toMatchObject({ away: 1, aim: "十三么" });
   });
 });

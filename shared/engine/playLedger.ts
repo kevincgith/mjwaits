@@ -11,7 +11,7 @@
 // before -> after, so whoever runs the game - this phone, or the server -
 // keeps the record as it goes.
 
-import { gameStyle, PLAY_LAH_SETTINGS, SEATS, type GameState, type TableBonus, type TableStyle } from "./game";
+import { gameStyle, leastWin, PLAY_LAH_SETTINGS, SEATS, type GameState, type TableBonus, type TableStyle } from "./game";
 import type { ScoreEvent, ScoreGame, ScoreSettings } from "./ledger";
 import { DEFAULT_STYLE } from "./styles/index";
 import { winScoreView } from "./view";
@@ -105,7 +105,8 @@ export function playEvents(before: GameState | null, after: GameState, seats: st
     } else {
       const winners = [{ winner: r.winner, score: r.score, styleScore: r.styleScore }, ...(r.alsoWon ?? [])].map((w) => {
         const view = winScoreView(w);
-        return { seat: w.winner, tai: view?.total ?? 0, ...(view ? { patterns: view.patterns } : {}) };
+        // (Unscored: what the table paid it - the least win, 0 at HKTW's.)
+        return { seat: w.winner, tai: view?.total ?? leastWin(after), ...(view ? { patterns: view.patterns } : {}) };
       });
       // 莊 the dealer paid on top of another player's 自摸.
       const dealerExtra = (r.pairs ?? []).reduce((n, p) => n + p.dealer, 0);

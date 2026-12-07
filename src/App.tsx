@@ -50,7 +50,7 @@ import { rewriteAddress, useBackClose } from "./lib/backButton";
 import { OfflineSheet } from "./OfflineSheet";
 import { STYLE_UI } from "./styles";
 import { StyleLines, StyleResult } from "./styles/StyleResult";
-import { enabledStyles, loadAppStyle, loadStyleRules, saveAppStyle, saveStyleRules } from "./lib/appStyle";
+import { enabledStyles, loadAppStyle, loadPlayStyle, loadStyleRules, saveAppStyle, saveStyleRules } from "./lib/appStyle";
 import { DEFAULT_STYLE, engineFor, STYLE_LABEL, styleOf, type AnyStyleEngine, type MjStyle, type StyleLabel, type StyleScore } from "@mjwaits/shared/engine/styles/index";
 import { savedSummary, styleTagline } from "./lib/playSaved";
 import { loadTestHands } from "./lib/lazyParts";
@@ -4235,9 +4235,14 @@ function EndlessTrainer({
   setStats,
   active,
   melds = MELDS_REQUIRED,
+  isWin = (hand: Tile[]) => isCompleteHand(hand, melds),
+  shantenOf = (hand: Tile[]) => shanten(hand, melds),
 }: {
   // The style's melds (HK: 4 - a 13-tile hand).
   melds?: number;
+  // The style's own win check and shanten (HK counts 十三么 / 七對子).
+  isWin?: (hand: Tile[]) => boolean;
+  shantenOf?: (hand: Tile[]) => number;
   stats: EndlessStats;
   setStats: (updater: (prev: EndlessStats) => EndlessStats) => void;
   // The component stays mounted while other sub-tabs are shown (so a hand in
@@ -4274,7 +4279,7 @@ function EndlessTrainer({
     const dealt = dealEndlessHand(melds);
     const drawn = drawFromWall(dealt.wall);
     const start = drawn.tile ? [...dealt.hand, drawn.tile] : dealt.hand;
-    const won = isCompleteHand(start, melds);
+    const won = isWin(start);
     busyRef.current = false;
     clearHistory();
     setGame({
@@ -4309,7 +4314,7 @@ function EndlessTrainer({
   const handShanten = useMemo(
     () =>
       game && game.phase === "playing" && game.hand.length === HAND_SIZE
-        ? shanten(game.hand, melds)
+        ? shantenOf(game.hand)
         : null,
     [game, HAND_SIZE]
   );
@@ -4331,7 +4336,7 @@ function EndlessTrainer({
 
     const removeIdx = game.hand.findIndex((t) => tileKey(t) === kind);
     const afterHand = [...game.hand.slice(0, removeIdx), ...game.hand.slice(removeIdx + 1)];
-    const reachedTenpaiNow = !game.reachedTenpai && shanten(afterHand, melds) === 0;
+    const reachedTenpaiNow = !game.reachedTenpai && shantenOf(afterHand) === 0;
 
     const minShanten = Math.min(...outcome.choices.map((c) => c.resultingShanten));
     const pickedShanten =
@@ -4340,7 +4345,7 @@ function EndlessTrainer({
 
     const drawn = drawFromWall(game.wall);
     const nextHand = drawn.tile ? [...afterHand, drawn.tile] : afterHand;
-    const won = drawn.tile != null && isCompleteHand(nextHand, melds);
+    const won = drawn.tile != null && isWin(nextHand);
     const handOptimal = game.handOptimal + (optimal ? 1 : 0);
 
     const statsDelta: EndlessStats = {
@@ -4690,6 +4695,7 @@ function TrainerPanel({
   endlessStats,
   setEndlessStats,
   style,
+  styleRules,
 }: {
   waitsStats: Map<string, TrainerStatsEntry>;
   setWaitsStats: (updater: (prev: Map<string, TrainerStatsEntry>) => Map<string, TrainerStatsEntry>) => void;
@@ -4699,9 +4705,15 @@ function TrainerPanel({
   setEndlessStats: (updater: (prev: EndlessStats) => EndlessStats) => void;
   // The tools' style: its hand size caps the levels and deals Endless.
   style?: MjStyle;
+  // That style's saved rules (HK: whether 七對子 counts).
+  styleRules?: unknown;
 }) {
   const [sub, setSub] = useState<"waits" | "discards" | "endless">("waits");
-  const melds = engineFor(style ?? DEFAULT_STYLE).shape.melds;
+  const engine = engineFor(style ?? DEFAULT_STYLE) as AnyStyleEngine;
+  const melds = engine.shape.melds;
+  const rules = useMemo(() => engine.rulesOf(styleRules), [engine, styleRules]);
+  const isWin = (hand: Tile[]) => engine.isComplete(hand, melds, rules);
+  const shantenOf = (hand: Tile[]) => engine.shanten(hand, melds, rules);
   const maxLevel = Math.min(MAX_TRAINER_LEVEL, melds);
   return (
     <section className="panel trainer-panel">
@@ -4737,7 +4749,7 @@ function TrainerPanel({
         {/* Endless stays mounted so a hand in progress survives a sub-tab switch;
             `display: contents` keeps its children laid out as if direct siblings. */}
         <div style={{ display: sub === "endless" ? "contents" : "none" }}>
-          <EndlessTrainer stats={endlessStats} setStats={setEndlessStats} active={sub === "endless"} melds={melds} />
+          <EndlessTrainer stats={endlessStats} setStats={setEndlessStats} active={sub === "endless"} melds={melds} isWin={isWin} shantenOf={shantenOf} />
         </div>
       </div>
     </section>
@@ -11250,7 +11262,7 @@ function PlayIntro({
           </div>
           <h2 className="play-intro-title">
             <span lang="zh-Hant">麻雀</span>
-            <small>Play · {styleTagline(saved?.style).replace(" · ", " ")}</small>
+            <small>Play · {styleTagline(saved ? saved.style : loadPlayStyle()).replace(" · ", " ")}</small>
           </h2>
         </div>
 
@@ -11764,6 +11776,7 @@ function App() {
           setDiscardStats={setDiscardTrainerStats}
           key={appStyle}
           style={appStyle}
+          styleRules={rulesFor(appStyle)}
           endlessStats={appStyle === DEFAULT_STYLE ? endlessTrainerStats : (endlessBy[appStyle] ?? EMPTY_ENDLESS_STATS)}
           setEndlessStats={
             appStyle === DEFAULT_STYLE

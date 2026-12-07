@@ -11,6 +11,7 @@ import { DEFAULT_STYLE, STYLES, engineFor, isStyle, styleOf, type MjStyle } from
 
 const FLAG_KEY = "mjwaits.styles";
 const STYLE_KEY = "mjwaits.style";
+const PLAY_STYLE_KEY = "mjwaits.playStyle";
 const rulesKey = (style: MjStyle) => `mjwaits.rules.${style}`;
 
 const read = (key: string): string | null => {
@@ -44,6 +45,19 @@ export function loadAppStyle(enabled: readonly MjStyle[]): MjStyle {
 
 export function saveAppStyle(style: MjStyle): void {
   write(STYLE_KEY, style);
+}
+
+/**
+ * The style last picked for a new Play game, if it's still shown - what
+ * Play's home and setup show before any game of it is saved.
+ */
+export function loadPlayStyle(enabled: readonly MjStyle[] = enabledStyles()): MjStyle {
+  const s = styleOf(read(PLAY_STYLE_KEY));
+  return enabled.includes(s) ? s : DEFAULT_STYLE;
+}
+
+export function savePlayStyle(style: MjStyle): void {
+  write(PLAY_STYLE_KEY, style);
 }
 
 /** A style's table rules as saved (HKTW's live in taiRuleSets instead). */

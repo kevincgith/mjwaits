@@ -4,7 +4,7 @@
 
 import type { StyleEngine } from "./types";
 import { STYLE_LABEL, STYLE_SHAPE } from "./style";
-import { hkShanten, hkWaits, isHkComplete } from "./hkShape";
+import { hkShanten, hkSpecialDistances, hkWaits, isHkComplete } from "./hkShape";
 import { DEFAULT_HK_RULES, HK_PATTERN_BY_ID, hkBonusFan, hkRulesOf, scoreHkHand, type HkContext, type HkRules } from "./hkScoring";
 import { hkBao, hkFalseWin, hkPayments } from "./hkMoney";
 
@@ -24,6 +24,7 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
   isComplete: (tiles, meldsNeeded, rules) => isHkComplete(tiles, meldsNeeded, shapeRules(rules)),
   waits: (tiles, meldsNeeded, rules) => hkWaits(tiles, meldsNeeded, shapeRules(rules)),
   shanten: (tiles, meldsNeeded, rules) => hkShanten(tiles, meldsNeeded, shapeRules(rules)),
+  longShots: (tiles, rules) => hkSpecialDistances(tiles, shapeRules(rules)),
 
   minWin: (rules) => Math.max(1, rules.minFan),
   bigWin: 7, // 清一色

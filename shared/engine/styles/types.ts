@@ -148,6 +148,12 @@ export interface PlayFeatures {
  * won't let a style claim builtIn: false without them. Callers ask
  * `builtIn` (or a PlayFeatures flag), never which style it is.
  */
+/** Shanten to a style's special hands: 十三么 and the all-pairs hand. */
+export interface LongShots {
+  orphans: number;
+  pairs: number;
+}
+
 export type StyleEngine<R = unknown, X extends object = object> = StyleEngineBase<R, X> &
   (
     | { builtIn: true; playSituation?: undefined; payments?: undefined }
@@ -164,6 +170,12 @@ export type StyleEngine<R = unknown, X extends object = object> = StyleEngineBas
         bao(melds: readonly BaoMeld[]): Bao | null;
         /** 詐糊: each seat's change when `offender` calls a win that isn't (sums to 0). */
         falseWin(offender: number, rules: R, seats: number): number[];
+        /**
+         * The style's fully concealed special hands as the bots' long
+         * shots: shanten to each (a full hand, nothing called), Infinity
+         * for one the style or table doesn't play.
+         */
+        longShots(tiles: Tile[], rules: R): LongShots;
       }
   );
 

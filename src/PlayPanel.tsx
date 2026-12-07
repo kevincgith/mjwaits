@@ -130,7 +130,7 @@ import { RIVALS } from "@mjwaits/shared/engine/lines/rivals";
 import { getTalk, getYourVoice, isAloud, sayAloud, sayLineAloud, setAloud, setTalk, setYourVoice, tableVoices, warmVoices, type Talk, type VoiceCall, type YourVoice } from "./lib/voice";
 import { winScoreView, type ResultView, type ScoreView } from "@mjwaits/shared/engine/view";
 import { DEFAULT_STYLE, STYLE_LABEL, STYLE_SHAPE, engineFor, type MjStyle } from "@mjwaits/shared/engine/styles/index";
-import { enabledStyles, loadStyleRules, saveStyleRules } from "./lib/appStyle";
+import { enabledStyles, loadPlayStyle, loadStyleRules, savePlayStyle, saveStyleRules } from "./lib/appStyle";
 import { STYLE_UI } from "./styles/index";
 import { MYSTERY_BOT, REACTIONS, type Reaction, type TableClientMessage, type TableState } from "@mjwaits/shared/protocol/table";
 import type { VoiceView } from "./lib/tableVoice";
@@ -1384,11 +1384,15 @@ export function PlayPanel({
   // are that style's 設定, read at the deal. The game in progress keeps its own.
   const shownStyles = useMemo(() => enabledStyles(), []);
   const [playStyle, setPlayStyle] = useState<MjStyle>(() => {
-    const s = saved?.style ?? saved?.game?.style ?? DEFAULT_STYLE;
+    const s = saved?.style ?? saved?.game?.style ?? loadPlayStyle(shownStyles);
     return shownStyles.includes(s) ? s : DEFAULT_STYLE;
   });
-  const [playStyleRules, setPlayStyleRules] = useState<unknown>(() => loadStyleRules(playStyle));
-  useEffect(() => setPlayStyleRules(loadStyleRules(playStyle)), [playStyle]);
+  // Kept with the style they're for: a style switch reads its own 設定 in
+  // the same render (no frame of the old style's rules under the new one).
+  const [styleRulesOf, setStyleRulesOf] = useState(() => ({ style: playStyle, rules: loadStyleRules(playStyle) }));
+  if (styleRulesOf.style !== playStyle) setStyleRulesOf({ style: playStyle, rules: loadStyleRules(playStyle) });
+  const playStyleRules = styleRulesOf.style === playStyle ? styleRulesOf.rules : loadStyleRules(playStyle);
+  const setPlayStyleRules = (rules: unknown) => setStyleRulesOf({ style: playStyle, rules });
   const [styleRulesOpen, setStyleRulesOpen] = useState(false);
   const newGameStyle = playStyle === DEFAULT_STYLE ? {} : { style: playStyle, styleRules: playStyleRules };
   // Each rule row (換牌, 叮's peeking, 神之手, 一炮多響, 反雪, 獎池) shows where the style plays it (反雪: HKTW's own 拉 money).
@@ -3625,7 +3629,10 @@ export function PlayPanel({
                   </span>
                   <span className="play-menu-seg">
                     {shownStyles.map((st) => (
-                      <button key={st} type="button" className={playStyle === st ? "toggle-on" : undefined} aria-pressed={playStyle === st} onClick={() => setPlayStyle(st)}>
+                      <button key={st} type="button" className={playStyle === st ? "toggle-on" : undefined} aria-pressed={playStyle === st} onClick={() => {
+                        setPlayStyle(st);
+                        savePlayStyle(st);
+                      }}>
                         {STYLE_LABEL[st].zh}
                       </button>
                     ))}
@@ -4961,6 +4968,7 @@ export function PlayPanel({
                         setPeekingOn(was.peekingOn);
                         setJackpot(was.jackpot);
                         setPlayStyle(was.playStyle);
+                        savePlayStyle(was.playStyle);
                         setSwapRules(was.swapRules);
                         setRecord(was.record);
                         setFunLevel(was.funLevel);

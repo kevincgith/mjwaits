@@ -118,6 +118,15 @@ function sevenPairsShanten(tiles: Tile[]): number {
 }
 
 /**
+ * How far each special hand is (in shanten), Infinity for one the table
+ * doesn't play or a hand that can't make it - the bots' long shots.
+ */
+export function hkSpecialDistances(tiles: Tile[], rules: HkShapeRules = DEFAULT_HK_SHAPE_RULES): { orphans: number; pairs: number } {
+  if (!allReal(tiles) || tiles.length < HK_HAND_SIZE) return { orphans: Infinity, pairs: Infinity };
+  return { orphans: orphansShanten(tiles), pairs: rules.sevenPairs ? sevenPairsShanten(tiles) : Infinity };
+}
+
+/**
  * Exchanges from ready (0) or complete (-1), the best of the plain shape and
  * the special hands the table plays. Works between turns (13) and with the
  * tile just drawn (14).

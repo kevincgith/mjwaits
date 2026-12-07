@@ -143,9 +143,12 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
   the HK rules (截糊 by default), not Play's own setting. 嗌錯 stays. ✓
 - A win under 起糊 isn't offered (claims, 自摸, the bots, the Worker). ✓ The bots steer toward 起糊
   (discards and claims weigh how far a hand falls short): in simulation 78% of hands reach 3番 and
-  44% reach 4番 (73% / 28% before). ✓
+  44% reach 4番 (73% / 28% before). ✓ They chase HK's own 13-tile 十三么 (and 七對子 where the
+  table plays it) as long shots, by the engine's `longShots`, the way HKTW bots chase 十六不搭 /
+  嚦咕嚦咕 / 十三么. ✓
 - Money: each win paid by `hkPayments` (半辣 / 全辣, 半銃 / 全銃, 包 - the engine's `bao` reads it off the winner's melds); no 拉 / 踢, 莊, 反雪. Play's
-  own record (戰況) is an HK-style ledger, so it pays the same. ✓
+  own record (戰況) is an HK-style ledger, so it pays the same. ✓ A winner whose hand can't be
+  scored (a bug) is paid the least win (起糊), at the table and in the ledger alike.
 - The ONNX discard model was trained on 16-tile hands: HK bots use the rule-based bots until a
   13-tile model is trained.
 - 3D table: lays out 13 tiles fine. The bots' talk sizes a win against the style's own big win
@@ -158,7 +161,7 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
   game for Ledger, Play and Online, chosen at 新局 / 開局 / lobby, shown as a badge. ✓
 - Scoring tab in 番, with waits and discard suggestions (waits under 起糊 struck through). ✓
 - Waits tab at 13 / 14 tiles (十三么 included); Drills to 13 tiles; Endless 13 + 1 with its own
-  stats. ✓ Scan reads rows at the style's size (not yet tried on a real HK photo).
+  stats, counting a 十三么 (or 七對子, if played) as a win. ✓ Scan reads rows at the style's size (not yet tried on a real HK photo).
 - Hidden behind `?styles=hk` until Kevin has tapped it through.
 
 ### Architecture (how a style plugs in - for JP and later)
@@ -168,7 +171,8 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
   rules (`defaultRules`, `rulesOf`) and Play's table features (`play()`).
 - **`builtIn`** answers "is this HKTW?" and nothing else does: HKTW's 台 scorer and 拉 / 踢 money
   are the app's own. Every other style must give `playSituation` (Play's facts → its situation)
-  `payments` (who pays what, 包 included) and `bao` (who answers for a 自摸) - the types enforce it.
+  `payments` (who pays what, 包 included), `bao` (who answers for a 自摸), `falseWin` (詐糊) and
+  `longShots` (its special hands, for the bots) - the types enforce it.
   HKTW's kong 包自摸 is PlayFeatures.kongBao.
 - **PlayFeatures** turn Play's HKTW flow on or off per style: bonus tiles, 叮, 換牌, 過水, dead
   wall, the house's table bonuses / 獎池, 神之手, 一炮多響. Each rule row in Play and the online
