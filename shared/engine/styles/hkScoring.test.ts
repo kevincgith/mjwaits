@@ -72,7 +72,8 @@ describe("HK scoring - big hands", () => {
 
   it("小四喜 and 大四喜", () => {
     const small = score("(111z)(222z)(333z)123m44z", { seatWind: 1, roundWind: 1 }, {}, [flower(3)]);
-    expect(parts(small)).toEqual(["small-winds:6", "half-flush:3"]);
+    expect(small?.limit).toBe(true);
+    expect(small?.fan).toBe(10);
     const big = score("(111z)(222z)(333z)(444z)99m");
     expect(big?.limit).toBe(true);
     expect(big?.fan).toBe(10);

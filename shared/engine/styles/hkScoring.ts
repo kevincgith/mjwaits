@@ -114,7 +114,7 @@ export const DEFAULT_HK_FAN: Record<HkPatternId, HkFan> = {
   "round-wind": 1,
   "small-dragons": 5,
   "big-dragons": 8,
-  "small-winds": 6,
+  "small-winds": "limit",
   "big-winds": "limit",
   "four-concealed-triplets": "limit",
   "four-kongs": "limit",
