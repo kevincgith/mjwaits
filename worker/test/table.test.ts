@@ -5,7 +5,8 @@
 import { env, runDurableObjectAlarm, runInDurableObject, SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { parseHand, type Tile } from "@mjwaits/shared/engine/mahjong";
-import { applyTurnMove, claimOptions, dealHand, type GameState } from "@mjwaits/shared/engine/game";
+import { applyTurnMove, claimOptions, dealHand, resolveClaims, type GameState } from "@mjwaits/shared/engine/game";
+import { DEFAULT_HK_RULES } from "@mjwaits/shared/engine/styles/hkScoring";
 import { replay, type ScoreGame } from "@mjwaits/shared/engine/ledger";
 import { PROTOCOL_VERSION } from "@mjwaits/shared/protocol/limits";
 import { blindPicks, botSplit, SWAP_PACE_MS, SWAP_TIMER_S, takeOrder, type Pile } from "@mjwaits/shared/engine/swap";
@@ -1721,4 +1722,123 @@ describe("a table in another style (港式 HK)", () => {
     expect(over.pot).toBe(0);
     expect(over.totals).toEqual(result!.deltas);
   });
+});
+
+describe("HK's own moves at an online table: 花糊 and 十三么 robbing a concealed kong", () => {
+  type Tt = { load(): { game: GameState; step: number; last: unknown }; newDecision(now: number): void; save(): void; broadcast(): void; pause: number };
+  // An HK table, you (Kevin) in seat 1, bots elsewhere, the hand dealt.
+  async function hkTable() {
+    const { code, host } = await withBots(1, { style: "hk", styleRules: DEFAULT_HK_RULES as never });
+    await runInDurableObject(stubFor(code), (t: Table) => {
+      (t as unknown as Tt).pause = 20;
+    });
+    host.send({ t: "start" });
+    await host.table((s) => s.phase === "playing" && !!s.view);
+    return { code, host };
+  }
+  // The table's game replaced by `make(game)`, and everyone told.
+  const plant = (code: string, make: (g: GameState) => GameState) =>
+    runInDurableObject(stubFor(code), (t: Table) => {
+      const tt = t as unknown as Tt;
+      const rt = tt.load();
+      rt.game = make(structuredClone(rt.game));
+      tt.newDecision(Date.now());
+      tt.save();
+      tt.broadcast();
+      return rt.step;
+    });
+  const F = (kind: "flower" | "season", rank: 1 | 2 | 3 | 4) => ({ kind, rank });
+
+  it("花糊: the draw that brings your 7th flower offers it; sent over the wire, it wins and pays as a 自摸", { timeout: 60_000 }, async () => {
+    const { code, host } = await hkTable();
+    await plant(code, (g) => {
+      g.players.forEach((p) => (p.flowers = []));
+      g.players[1].flowers = [F("flower", 1), F("flower", 2), F("flower", 3), F("flower", 4), F("season", 1), F("season", 2)];
+      // Seat 0 (a bot) has just thrown 東; nobody calls it; you draw the 7th flower, then a plain tile.
+      g.players[1].hand = g.players[1].hand.slice(0, 13);
+      g.players[0].hand = g.players[0].hand.slice(0, 13);
+      g.players[0].discards.push({ suit: "z", rank: 1 });
+      g.phase = { kind: "claims", from: 0, tile: { suit: "z", rank: 1 } };
+      g.firstGoAround = false;
+      g.discardsMade = 4;
+      g.wall = [{ bonus: F("season", 3) }, ...g.wall.filter((w) => "tile" in w)];
+      return resolveClaims(g, [null, null, null, null]);
+    });
+    const offered = await host.table((s) => s.view?.phase.kind === "turn" && s.view.phase.seat === 1);
+    const ph = offered.view!.phase;
+    expect(ph.kind === "turn" && ph.flowerWin).toBe(true);
+    expect(offered.view!.players[1].flowers).toHaveLength(7);
+    host.send({ t: "move", step: offered.step, move: { kind: "flowerWin" } });
+    const over = await host.table((s) => s.view?.phase.kind === "over");
+    expect(host.errors).toEqual([]);
+    const r = over.view!.phase.kind === "over" ? over.view!.phase.result : null;
+    expect(r!.winner).toBe(1);
+    expect(r!.bonusWin).toBe(true);
+    expect(r!.score!.patterns.map((l) => l.name)).toEqual(["小花糊"]);
+    expect(r!.score!.total).toBe(3);
+    // 3番 at 半辣 = 4 points; a 自摸: 8 from each.
+    expect(r!.deltas).toEqual([-8, 24, -8, -8]);
+    expect(over.totals).toEqual([-8, 24, -8, -8]);
+    expect(over.last).toMatchObject({ kind: "win", seats: [1], from: null, bonusWin: true });
+    expectNoLeaks(host.states);
+  });
+
+  it("refuses 花糊 when it isn't open", { timeout: 60_000 }, async () => {
+    const { code, host } = await hkTable();
+    const step = await plant(code, (g) => {
+      g.players[1].hand = g.players[1].hand.slice(0, 13);
+      g.players[0].hand = g.players[0].hand.slice(0, 13);
+      g.players[0].discards.push({ suit: "z", rank: 1 });
+      g.phase = { kind: "claims", from: 0, tile: { suit: "z", rank: 1 } };
+      g.firstGoAround = false;
+      g.discardsMade = 4;
+      g.wall = g.wall.filter((w) => "tile" in w);
+      return resolveClaims(g, [null, null, null, null]);
+    });
+    const turn = await host.table((s) => s.view?.phase.kind === "turn" && s.view.phase.seat === 1 && s.step >= step);
+    host.send({ t: "move", step: turn.step, move: { kind: "flowerWin" } });
+    expect((await host.error()).code).toBe("illegal");
+  });
+
+  for (const rob of [true, false]) {
+    it(`十三么 ${rob ? "robs" : "lets go"} a bot's concealed kong`, { timeout: 60_000 }, async () => {
+      const { code, host } = await hkTable();
+      await plant(code, (g) => {
+        g.players.forEach((p) => {
+          p.melds = [];
+          p.flowers = [];
+        });
+        g.players[0].hand = parseHand("1111m234567t2345b");
+        g.players[1].hand = parseHand("9m19t19b12345677z");
+        g.phase = { kind: "turn", seat: 0, drawn: { suit: "m", rank: 1 }, replacement: null };
+        g.firstGoAround = false;
+        g.discardsMade = 4;
+        return applyTurnMove(g, { kind: "concealedKong", tile: { suit: "m", rank: 1 } });
+      });
+      const shown = await host.table((s) => s.view?.phase.kind === "claims" && !!s.options?.claims.length);
+      const ph = shown.view!.phase;
+      expect(ph.kind === "claims" && ph.robKong && ph.concealedKong).toBe(true);
+      expect(shown.options!.claims).toEqual([{ kind: "win" }]);
+      host.send({ t: "claim", step: shown.step, claim: rob ? { kind: "win" } : null });
+      if (rob) {
+        const over = await host.table((s) => s.view?.phase.kind === "over");
+        const r = over.view!.phase.kind === "over" ? over.view!.phase.result : null;
+        expect(r!.winner).toBe(1);
+        expect(r!.from).toBe(0);
+        expect(r!.robKong).toBe(true);
+        expect(r!.score!.limit).toBe(true);
+        expect(over.last).toMatchObject({ kind: "win", seats: [1], from: 0, robKong: true });
+        // 爆棚 at 半辣 = 64 points; 全銃: the kong player pays all 256.
+        expect(r!.deltas).toEqual([-256, 256, 0, 0]);
+      } else {
+        const made = await host.table((s) => s.view?.phase.kind !== "claims");
+        const kong = made.view!.players[0].melds[0];
+        expect(kong).toMatchObject({ kind: "kong", concealed: true });
+        // (Hidden from you: a concealed kong shows no tiles.)
+        expect("hidden" in kong).toBe(true);
+      }
+      expect(host.errors).toEqual([]);
+      expectNoLeaks(host.states);
+    });
+  }
 });

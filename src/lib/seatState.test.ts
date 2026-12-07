@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { applyTurnMove, botClaim, botTurnMove, claimOptions, dealHand, kongOptions, newGame, resolveClaims, riichiDiscards, seatWind, SEATS, swapGive, swapTake, unseenCounts, type GameState } from "@mjwaits/shared/engine/game";
+import { applyTurnMove, botClaim, botTurnMove, canFlowerWin, claimOptions, dealHand, kongOptions, newGame, resolveClaims, riichiDiscards, seatWind, SEATS, swapGive, swapTake, unseenCounts, type GameState } from "@mjwaits/shared/engine/game";
 import { profileById, rateDiscardsFor, seededRng } from "@mjwaits/shared/engine/bots";
-import { tileKey } from "@mjwaits/shared/engine/mahjong";
+import { parseHand, tileKey } from "@mjwaits/shared/engine/mahjong";
+import { DEFAULT_HK_RULES } from "@mjwaits/shared/engine/styles/hkScoring";
 import { viewFor } from "@mjwaits/shared/engine/view";
 import { BLANK, seatState, takenFaces } from "./seatState";
 
@@ -151,5 +152,38 @@ describe("包自摸, online", () => {
     // You're table seat 1 - the one paying: your seat 0.
     expect(seatState(viewFor(over, 1)).result?.bao).toBe(0);
     expect(seatState(viewFor(over, 3)).result?.bao).toBe(2);
+  });
+});
+
+describe("seatState at an HK table", () => {
+  const hk = () => {
+    const g = newGame({ style: "hk", styleRules: DEFAULT_HK_RULES });
+    g.players.forEach((p) => ((p.melds = []), (p.flowers = [])));
+    g.firstGoAround = false;
+    g.discardsMade = 4;
+    return g;
+  };
+
+  it("the phone sees its 花糊 chance as the table does", () => {
+    const g = hk();
+    g.players[1].flowers = [1, 2, 3, 4].map((rank) => ({ kind: "flower" as const, rank: rank as 1 })).concat([{ kind: "season", rank: 1 }, { kind: "season", rank: 2 }, { kind: "season", rank: 3 }] as never);
+    g.phase = { kind: "turn", seat: 1, drawn: g.players[1].hand[0], replacement: "flower", flowerWin: true };
+    const { game, toLocal } = seatState(viewFor(g, 1));
+    expect(canFlowerWin(game, toLocal(1))).toBe(true);
+    // Another seat sees it's open, but it isn't theirs.
+    const other = seatState(viewFor(g, 2));
+    expect(canFlowerWin(other.game, other.toLocal(2))).toBe(false);
+  });
+
+  it("the phone is offered 搶槓 of a concealed kong only with 十三么", () => {
+    const g = hk();
+    g.players[0].hand = parseHand("1111m234567t2345b");
+    g.players[1].hand = parseHand("9m19t19b12345677z");
+    g.phase = { kind: "turn", seat: 0, drawn: { suit: "m", rank: 1 }, replacement: null };
+    const shown = applyTurnMove(g, { kind: "concealedKong", tile: { suit: "m", rank: 1 } });
+    const { game, toLocal } = seatState(viewFor(shown, 1));
+    expect(claimOptions(game, toLocal(1))).toEqual([{ kind: "win" }]);
+    const other = seatState(viewFor(shown, 2));
+    expect(claimOptions(other.game, other.toLocal(2))).toEqual([]);
   });
 });
