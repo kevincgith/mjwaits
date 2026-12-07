@@ -142,7 +142,9 @@ export type Phase =
   // pung (see swapDiscardBan). Optional so games saved before it load as "none".
   // `chain`: the kongs and bonus tiles replaced so far this turn, for 槓摸 /
   // 花摸 on a win at the end of it.
-  | { kind: "turn"; seat: number; drawn: Tile | null; replacement: "flower" | "kong" | null; forbidden?: Tile[]; chain?: Chain }
+  // `flowerWin`: 花糊 may be declared now - this draw brought the 7th or 8th
+  // bonus tile (or a hand dealt seven is at its first turn); see bonusWinOpen.
+  | { kind: "turn"; seat: number; drawn: Tile | null; replacement: "flower" | "kong" | null; forbidden?: Tile[]; chain?: Chain; flowerWin?: true }
   // `seat` just discarded `tile`; the others may claim it. `robKong`: `seat`
   // is adding `tile` to a pung instead - the others may only win on it (搶槓),
   // and it's in no one's pond; `chain` is that turn's, carried on if the kong
@@ -196,6 +198,8 @@ export interface HandResult {
   bao?: number;
   // The style's 包 rule that made `bao` pay (e.g. 十二章包); absent: 包自摸.
   baoRule?: string;
+  // 花糊: won on the bonus tiles alone.
+  bonusWin?: true;
 }
 
 export interface GameState {
@@ -726,7 +730,7 @@ export function dealHand(
   }
   // The dealer's 17th tile: their first draw.
   const { tile, flowered, flowers } = drawInto(s, opts.dealer, false);
-  s.phase = { kind: "turn", seat: opts.dealer, drawn: tile, replacement: flowered ? "flower" : null, ...extendChain(undefined, 0, flowers) };
+  s.phase = { kind: "turn", seat: opts.dealer, drawn: tile, replacement: flowered ? "flower" : null, ...extendChain(undefined, 0, flowers), ...bonusWinOpen(s, opts.dealer, 0) };
   return s;
 }
 
@@ -736,6 +740,25 @@ export function dealHand(
 export const meldsNeeded = (p: Player, t?: TableStyle) => styleEngine(t).shape.melds - p.melds.length;
 // Past its first turn (a game saved before `played` was kept goes by its pond).
 const hasPlayed = (p: Player) => !!p.played || p.discards.length > 0;
+
+// 花糊 (where the style plays it): open at a turn whose draw brought `seat`
+// its 7th or 8th bonus tile (`before`: how many it had), or at the first
+// turn of a hand dealt seven or more - nothing called, nothing thrown.
+// Discarding, konging or a 自摸 instead passes it up.
+function bonusWinOpen(s: GameState, seat: number, before: number): { flowerWin?: true } {
+  if (!playFeatures(s).bonusWin) return {};
+  const p = s.players[seat];
+  const n = p.flowers.length;
+  const drewIt = (n >= 7 && before < 7) || (n >= 8 && before < 8);
+  const dealtIt = n >= 7 && !hasPlayed(p) && p.melds.length === 0;
+  if (!drewIt && !dealtIt) return {};
+  return winWorthIt(s, seat, null, p.hand[p.hand.length - 1], null, false, true) ? { flowerWin: true } : {};
+}
+
+/** 花糊: whether `seat` may win on its bonus tiles now. */
+export function canFlowerWin(s: GameState, seat: number): boolean {
+  return s.phase.kind === "turn" && s.phase.seat === seat && !!s.phase.flowerWin;
+}
 
 export function isWinningHand(p: Player, extra?: Tile, t?: TableStyle): boolean {
   const hand = extra ? [...p.hand, extra] : p.hand;
@@ -760,12 +783,12 @@ export function canSelfDraw(s: GameState, seat: number): boolean {
 // Whether this win is worth calling at this table: always, but where the
 // style sets a least worth (HK's 起糊) - scored as it would be won. With
 // `from` the tile isn't in hand yet.
-export function winWorthIt(s: GameState, seat: number, from: number | null, tile: Tile, chain: Chain | null, robKong: boolean): boolean {
+export function winWorthIt(s: GameState, seat: number, from: number | null, tile: Tile, chain: Chain | null, robKong: boolean, bonusWin = false): boolean {
   if (!scoredByStyle(s)) return true;
   const t = from === null ? s : cloneState(s);
   if (from !== null) t.players[seat].hand.push(tile);
   try {
-    return !!styleScoreWin(t, seat, from, tile, chain, robKong)?.isWin;
+    return !!styleScoreWin(t, seat, from, tile, chain, robKong, bonusWin)?.isWin;
   } catch {
     return false;
   }
@@ -781,6 +804,8 @@ export type TurnMove =
   // `riichi`: declare 叮 with this discard (see riichiDiscards).
   | { kind: "discard"; tile: Tile; riichi?: boolean }
   | { kind: "selfDraw" }
+  // 花糊: win on the bonus tiles alone (see canFlowerWin).
+  | { kind: "flowerWin" }
   | { kind: "concealedKong"; tile: Tile }
   | { kind: "addedKong"; tile: Tile };
 
@@ -945,9 +970,10 @@ export function riichiForcedDiscard(s: GameState): Tile | null {
 // ---- Transitions ----------------------------------------------------------
 
 function nextTurn(s: GameState, seat: number): GameState {
+  const flowersBefore = s.players[seat].flowers.length;
   const { tile, flowered, flowers } = drawInto(s, seat, false);
   if (!tile) return endInDraw(s);
-  s.phase = { kind: "turn", seat, drawn: tile, replacement: flowered ? "flower" : null, ...extendChain(undefined, 0, flowers) };
+  s.phase = { kind: "turn", seat, drawn: tile, replacement: flowered ? "flower" : null, ...extendChain(undefined, 0, flowers), ...bonusWinOpen(s, seat, flowersBefore) };
   return s;
 }
 
@@ -1016,6 +1042,10 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
       if (!canSelfDraw(s, seat)) throw new Error("Not worth a win at this table");
       return finishWin(s, seat, null, phase.drawn ?? p.hand[p.hand.length - 1], phase.chain ?? null);
     }
+    case "flowerWin": {
+      if (!phase.flowerWin) throw new Error("花糊: only on the draw that brings your 7th or 8th flower");
+      return finishStyleWins(s, [seat], null, phase.drawn ?? p.hand[p.hand.length - 1], phase.chain ?? null, false, true);
+    }
     case "concealedKong":
     case "addedKong": {
       if (p.riichi) throw new Error("叮: a locked hand can't kong");
@@ -1071,9 +1101,10 @@ function completeAddedKong(s: GameState, seat: number, tile: Tile): GameState {
 function kongReplacement(s: GameState, seat: number): GameState {
   // The turn's chain so far (an added kong passes it through 搶槓's claims).
   const before = s.phase.kind === "turn" || s.phase.kind === "claims" ? s.phase.chain : undefined;
+  const flowersBefore = s.players[seat].flowers.length;
   const { tile, flowered, flowers } = drawInto(s, seat, true);
   if (!tile) return endInDraw(s);
-  s.phase = { kind: "turn", seat, drawn: tile, replacement: flowered ? "flower" : "kong", ...extendChain(before, 1, flowers) };
+  s.phase = { kind: "turn", seat, drawn: tile, replacement: flowered ? "flower" : "kong", ...extendChain(before, 1, flowers), ...bonusWinOpen(s, seat, flowersBefore) };
   return s;
 }
 
@@ -1326,10 +1357,11 @@ export function resolveClaims(state: GameState, decisions: (Claim | null)[]): Ga
   if (p.overWater && !isWinningHand(state.players[best], tile, s)) delete p.overWater;
   p.hand = removeTiles(p.hand, [tile, tile, tile]);
   p.melds.push({ kind: "kong", tiles: [tile, tile, tile, tile], concealed: false, from });
+  const flowersBefore = s.players[best].flowers.length;
   const { tile: drawn, flowered, flowers } = drawInto(s, best, true);
   if (!drawn) return endInDraw(s);
   // (包自摸: the chain remembers whose discard it began with.)
-  s.phase = { kind: "turn", seat: best, drawn, replacement: flowered ? "flower" : "kong", ...extendChain(kongBaoOn(s) ? { kongs: 0, flowers: 0, bao: from } : undefined, 1, flowers) };
+  s.phase = { kind: "turn", seat: best, drawn, replacement: flowered ? "flower" : "kong", ...extendChain(kongBaoOn(s) ? { kongs: 0, flowers: 0, bao: from } : undefined, 1, flowers), ...bonusWinOpen(s, best, flowersBefore) };
   return s;
 }
 
@@ -1353,7 +1385,7 @@ function scoreHeld(s: GameState, seat: number, ctx: GameContext): ScoreResult {
 }
 
 // How a win came about, in table terms every style reads (see PlayWinFacts).
-function winFacts(s: GameState, winner: number, from: number | null, chain: Chain | null, robKong: boolean): PlayWinFacts {
+function winFacts(s: GameState, winner: number, from: number | null, chain: Chain | null, robKong: boolean, bonusWin = false): PlayWinFacts {
   const p = s.players[winner];
   const selfDraw = from === null;
   const isDealer = winner === s.dealer;
@@ -1374,12 +1406,14 @@ function winFacts(s: GameState, winner: number, from: number | null, chain: Chai
             : "none",
     // Before the dealer's first discard every kong of theirs is concealed.
     dealerOpeningKong: s.discardsMade <= 1 && s.players[s.dealer].melds.some((m) => m.kind === "kong"),
+    bonusWin,
   };
 }
 
 // A win scored by the game's style's engine (HK…) - `winner`'s hand holding
 // the winning tile. null: not a complete hand.
-export function styleScoreWin(s: GameState, winner: number, from: number | null, tile: Tile, chain: Chain | null, robKong = false): StyleScore | null {
+// `bonusWin`: 花糊 - scored on the bonus tiles, whatever the hand.
+export function styleScoreWin(s: GameState, winner: number, from: number | null, tile: Tile, chain: Chain | null, robKong = false, bonusWin = false): StyleScore | null {
   const engine = styleEngine(s);
   const p = s.players[winner];
   const declaredMelds: MeldDeclaration[] = p.melds.map((m) => ({ tiles: m.tiles, kind: m.kind, concealed: m.concealed }));
@@ -1388,7 +1422,7 @@ export function styleScoreWin(s: GameState, winner: number, from: number | null,
     roundWind: s.roundWind,
     selfDraw: from === null,
     winningTile: tile,
-    ...(engine.builtIn ? engine.defaultSituation : engine.playSituation(winFacts(s, winner, from, chain, robKong))),
+    ...(engine.builtIn ? engine.defaultSituation : engine.playSituation(winFacts(s, winner, from, chain, robKong, bonusWin))),
   };
   return engine.score({ declaredMelds, freeTiles: p.hand, bonusTiles: p.flowers }, situation, tableRules(s));
 }
@@ -1536,19 +1570,20 @@ function finishWins(s: GameState, seats: number[], from: number, tile: Tile, rob
 // A win (or 一炮多響's several, in turn order) scored and paid by the
 // style's engine: no 拉 / 踢, 莊 or 反雪 - each winner is paid what the
 // style's payments say. The winning tile is in each winner's hand.
-function finishStyleWins(s: GameState, seats: number[], from: number | null, tile: Tile, chain: Chain | null, robKong: boolean): GameState {
+function finishStyleWins(s: GameState, seats: number[], from: number | null, tile: Tile, chain: Chain | null, robKong: boolean, bonusWin = false): GameState {
   const engine = styleEngine(s);
   if (engine.builtIn) throw new Error("finishStyleWins: HKTW is paid by its own 台 / 拉 settlement");
   const rules = tableRules(s);
   const scored = seats.map((seat) => {
     try {
-      return { winner: seat, score: null, styleScore: styleScoreWin(s, seat, from, tile, chain, robKong), scoreError: null as string | null };
+      return { winner: seat, score: null, styleScore: styleScoreWin(s, seat, from, tile, chain, robKong, bonusWin), scoreError: null as string | null };
     } catch (e) {
       return { winner: seat, score: null, styleScore: null, scoreError: e instanceof Error ? e.message : String(e) };
     }
   });
   // 包: on a 自摸, the seat the style's rule names (read off the winner's melds).
-  const found = from === null ? engine.bao(s.players[seats[0]].melds) : null;
+  // (花糊 is won on the flowers, not the hand: no 包.)
+  const found = from === null && !bonusWin ? engine.bao(s.players[seats[0]].melds) : null;
   const bao = found && found.seat !== seats[0] ? found.seat : null;
   const deltas = [0, 0, 0, 0];
   for (const w of scored) {
@@ -1572,6 +1607,7 @@ function finishStyleWins(s: GameState, seats: number[], from: number | null, til
       ...(rest.length ? { alsoWon: rest } : {}),
       ...(robKong ? { robKong: true as const } : {}),
       ...(bao !== null && found ? { bao, baoRule: found.rule } : {}),
+      ...(bonusWin ? { bonusWin: true as const } : {}),
     },
   };
   return s;
@@ -1650,7 +1686,7 @@ export function swapTake(state: GameState, seat: number, picks: number[][]): Gam
     return s;
   }
   const { tile, flowered, flowers } = drawInto(s, s.dealer, false);
-  s.phase = { kind: "turn", seat: s.dealer, drawn: tile, replacement: flowered ? "flower" : null, ...extendChain(undefined, 0, flowers) };
+  s.phase = { kind: "turn", seat: s.dealer, drawn: tile, replacement: flowered ? "flower" : null, ...extendChain(undefined, 0, flowers), ...bonusWinOpen(s, s.dealer, 0) };
   return s;
 }
 
@@ -1809,6 +1845,7 @@ export function rateDiscards(s: GameState, seat: number): DiscardRating[] {
 export function botTurnMove(s: GameState): TurnMove {
   if (s.phase.kind !== "turn") throw new Error("Not a turn");
   const p = s.players[s.phase.seat];
+  if (canFlowerWin(s, s.phase.seat)) return { kind: "flowerWin" };
   if (canSelfDraw(s, s.phase.seat)) return { kind: "selfDraw" };
   const forced = riichiForcedDiscard(s);
   if (forced) return { kind: "discard", tile: forced };

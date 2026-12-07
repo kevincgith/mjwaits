@@ -8,7 +8,7 @@ import { hkShanten, hkWaits, isHkComplete } from "./hkShape";
 import { DEFAULT_HK_RULES, HK_PATTERN_BY_ID, hkBonusFan, hkRulesOf, scoreHkHand, type HkContext, type HkRules } from "./hkScoring";
 import { hkBao, hkPayments } from "./hkMoney";
 
-export type HkSituationExtra = Pick<HkContext, "kongDraw" | "kongOnKong" | "lastTile" | "robKong" | "heavenly">;
+export type HkSituationExtra = Pick<HkContext, "kongDraw" | "kongOnKong" | "lastTile" | "robKong" | "heavenly" | "flowerWin">;
 
 const shapeRules = (r: HkRules) => ({ sevenPairs: r.sevenPairs });
 
@@ -19,7 +19,7 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
   shape: STYLE_SHAPE.hk,
   defaultRules: DEFAULT_HK_RULES,
   rulesOf: hkRulesOf,
-  defaultSituation: { kongDraw: false, kongOnKong: false, lastTile: false, robKong: false, heavenly: "none" },
+  defaultSituation: { kongDraw: false, kongOnKong: false, lastTile: false, robKong: false, heavenly: "none", flowerWin: false },
 
   isComplete: (tiles, meldsNeeded, rules) => isHkComplete(tiles, meldsNeeded, shapeRules(rules)),
   waits: (tiles, meldsNeeded, rules) => hkWaits(tiles, meldsNeeded, shapeRules(rules)),
@@ -56,6 +56,7 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
     // HKMA: 天糊 the dealer's deal, 地糊 off the dealer's first discard - neither
     // after the dealer's concealed kong; a non-dealer's first-draw 自摸 is no 地糊.
     heavenly: f.dealerOpeningKong ? "none" : f.heavenly === "heaven" ? "heaven" : f.heavenly === "earth" ? "earth" : "none",
+    flowerWin: f.bonusWin,
   }),
 
   payments: (win, rules, seats) => hkPayments({ winner: win.winner, fan: win.value, discarder: win.discarder, bao: win.bao ?? null }, rules, seats),
@@ -70,6 +71,7 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
     luck: false,
     multiWin: rules.multiWin === "all",
     kongBao: false,
+    bonusWin: rules.flowers,
   }),
   bao: hkBao,
 };

@@ -32,6 +32,7 @@ import {
   HUMAN,
   canWin,
   canSelfDraw as seatCanSelfDraw,
+  canFlowerWin as seatCanFlowerWin,
   handShanten,
   handWaits,
   playFeatures,
@@ -2270,7 +2271,7 @@ export function PlayPanel({
     } else if (lastAction.kind === "win") {
       const seat = at(lastAction.seats[0]);
       const n = lastAction.seats.length;
-      showBurst(seat, lastAction.robKong ? "搶槓" : lastAction.from === null ? "自摸" : n > 1 ? (n === 2 ? "雙響" : "三響") : "胡");
+      showBurst(seat, lastAction.robKong ? "搶槓" : lastAction.bonusWin ? "花糊" : lastAction.from === null ? "自摸" : n > 1 ? (n === 2 ? "雙響" : "三響") : "胡");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastAction, online?.table.hand, game.discardsMade, meldsLaid]);
@@ -3201,6 +3202,7 @@ export function PlayPanel({
     }
     recordMine(0, turnMoveAction(move));
     if (move.kind === "selfDraw") showBurst(HUMAN, "自摸");
+    else if (move.kind === "flowerWin") showBurst(HUMAN, "花糊");
     else if (move.kind === "discard" && move.riichi) showBurst(HUMAN, "叮");
     else if (move.kind !== "discard") showBurst(HUMAN, "槓");
     advance(applyTurnMove(game, move));
@@ -3277,8 +3279,8 @@ export function PlayPanel({
         .then((m) => {
           if (cancelled) return;
           timer = window.setTimeout(() => {
-            if (m.kind === "selfDraw") {
-              showBurst(seat, "自摸");
+            if (m.kind === "selfDraw" || m.kind === "flowerWin") {
+              showBurst(seat, m.kind === "flowerWin" ? "花糊" : "自摸");
             } else if (m.kind === "discard" && m.riichi) {
               showBurst(seat, "叮");
               sayRiichi(seat);
@@ -3301,8 +3303,8 @@ export function PlayPanel({
         const waited = performance.now() - asked;
         const { move: m, difficulty } = botTurnFor(game, phase.seat === HUMAN ? autoBot : bots[phase.seat]!);
         timer = window.setTimeout(() => {
-          if (m.kind === "selfDraw") {
-            showBurst(phase.seat, "自摸");
+          if (m.kind === "selfDraw" || m.kind === "flowerWin") {
+            showBurst(phase.seat, m.kind === "flowerWin" ? "花糊" : "自摸");
           } else if (m.kind === "discard" && m.riichi) {
             showBurst(phase.seat, "叮");
             sayRiichi(phase.seat);
@@ -3550,6 +3552,8 @@ export function PlayPanel({
   // (A winning hand worth a win at this table - HK's 起糊 too. Online the
   // view carries the style and its rules, and the server checks again.)
   const canSelfDraw = myTurn && seatCanSelfDraw(game, HUMAN);
+  // 花糊: on the draw that brought your 7th or 8th flower.
+  const canFlowerWin = myTurn && seatCanFlowerWin(game, HUMAN);
   const selfDrawGrey = myTurn && !autoplay && selfDrawBarred(me, game);
   const myKongs = myTurn && liveTilesLeft(game) > 0 ? kongOptions(me, game.phase) : [];
 
@@ -4701,6 +4705,11 @@ export function PlayPanel({
                       嗌錯
                     </button>
                   )}
+                  {canFlowerWin && (
+                    <button type="button" className="play-call is-win is-long" onClick={() => doTurn({ kind: "flowerWin" })} title="花糊 - win on your flowers, whatever your hand">
+                      花糊
+                    </button>
+                  )}
                   {canSelfDraw && (
                     <button type="button" className="play-call is-win is-long" onClick={() => doTurn({ kind: "selfDraw" })}>
                       自摸
@@ -5018,13 +5027,17 @@ export function PlayPanel({
                   : result.winner === null
                   ? "Draw - wall exhausted (流局)"
                   : isMe(result.winner)
-                    ? result.from === null
+                    ? result.bonusWin
+                      ? "You won on your flowers! (花糊)"
+                      : result.from === null
                       ? "You won by self-draw! (自摸)"
                       : result.robKong
                         ? `You robbed ${labelOf(result.from)}'s kong! (搶槓)`
                         : `You won off ${labelOf(result.from)}'s discard!`
                     : `${labelOf(result.winner)} ${
-                        result.from === null
+                        result.bonusWin
+                          ? "won on their flowers (花糊)"
+                          : result.from === null
                           ? "won by self-draw"
                           : result.robKong
                             ? `robbed ${isMe(result.from) ? "your" : `${labelOf(result.from)}'s`} kong (搶槓)`

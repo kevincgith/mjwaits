@@ -1103,7 +1103,7 @@ export class Table extends Hub<TableMessage> {
     if (g.phase.kind === "over" && before.phase.kind !== "over") {
       rt.overAt = Date.now();
       const r = g.phase.result;
-      rt.last = r.winner === null ? { kind: "draw" } : { kind: "win", seats: [r.winner, ...(r.alsoWon ?? []).map((w) => w.winner)], from: r.from, ...(r.robKong ? { robKong: true } : {}) };
+      rt.last = r.winner === null ? { kind: "draw" } : { kind: "win", seats: [r.winner, ...(r.alsoWon ?? []).map((w) => w.winner)], from: r.from, ...(r.robKong ? { robKong: true } : {}), ...(r.bonusWin ? { bonusWin: true } : {}) };
       if (rt.settled < rt.hand) {
         for (let i = 0; i < SEATS; i++) rt.totals[i] += r.deltas[i];
         // 獎池: a draw puts everyone's share in; a 自摸 takes the lot.

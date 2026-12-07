@@ -88,6 +88,19 @@ describe("HK scoring - big hands", () => {
     expect(two?.matched.map((m) => m.id)).not.toContain("kong-draw");
   });
 
+  it("花糊: on the flowers alone, whatever the hand - 海底 / 槓上 may add, 自摸 doesn't", () => {
+    const season = (rank: 1 | 2 | 3 | 4): BonusTile => ({ kind: "season", rank });
+    const seven = [flower(1), flower(2), flower(3), flower(4), season(1), season(2), season(3)];
+    // Not a complete hand at all.
+    const small = score("1359m2468t1357b", { flowerWin: true, selfDraw: true, kongDraw: true }, {}, seven);
+    expect(parts(small)).toEqual(["kong-draw:1", "small-flower-win:3"]);
+    expect(small?.fan).toBe(4);
+    expect(score("1359m2468t1357b", { flowerWin: true, selfDraw: true }, {}, [...seven, season(4)])?.limit).toBe(true);
+    // Six, or a table without flowers: no 花糊.
+    expect(score("1359m2468t1357b", { flowerWin: true, selfDraw: true }, {}, seven.slice(1))).toBeNull();
+    expect(score("1359m2468t1357b", { flowerWin: true, selfDraw: true }, { flowers: false }, seven)).toBeNull();
+  });
+
   it("stops at 爆棚", () => {
     // 清一色 7 + 對對糊 3 + 門前清 + 自摸 = 12 → 10.
     const r = score("111m333m555m777m99m", { selfDraw: true }, {}, [flower(3)]);

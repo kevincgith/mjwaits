@@ -195,7 +195,7 @@ function HkRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<HkRules
 
 
 // The 花 番, which a game played without flowers doesn't have.
-const FLOWER_PATTERNS = new Set<string>(["no-flowers", "seat-flower", "flower-set"]);
+const FLOWER_PATTERNS = new Set<string>(["no-flowers", "seat-flower", "flower-set", "small-flower-win", "big-flower-win"]);
 export const HK_UI: StyleUi<HkRules, HkSituation> = {
   Situation: HkSituationChips,
   situationLabels,

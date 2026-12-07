@@ -48,6 +48,8 @@ export type HkPatternId =
   | "earthly-win"
   | "kong-draw"
   | "kong-on-kong"
+  | "small-flower-win"
+  | "big-flower-win"
   | "last-tile"
   | "rob-kong";
 
@@ -89,6 +91,8 @@ export const HK_PATTERNS: HkPattern[] = [
   { id: "self-draw", zh: "自摸", en: "Self-draw" },
   { id: "kong-draw", zh: "槓上開花", en: "Win on a kong draw" },
   { id: "kong-on-kong", zh: "槓上槓自摸", en: "Win on a second kong's draw" },
+  { id: "small-flower-win", zh: "小花糊", en: "Win on seven bonus tiles" },
+  { id: "big-flower-win", zh: "大花糊", en: "Win on all eight bonus tiles" },
   { id: "last-tile", zh: "海底撈月", en: "Win on the last tile" },
   { id: "rob-kong", zh: "搶槓", en: "Robbing a kong" },
   { id: "flower-set", zh: "一台花", en: "All four flowers or seasons", per: true },
@@ -127,6 +131,8 @@ export const DEFAULT_HK_FAN: Record<HkPatternId, HkFan> = {
   "earthly-win": "limit",
   "kong-draw": 1,
   "kong-on-kong": "limit",
+  "small-flower-win": 3,
+  "big-flower-win": "limit",
   "last-tile": 1,
   "rob-kong": 1,
 };
@@ -147,6 +153,7 @@ const REPLACES: Partial<Record<HkPatternId, HkPatternId[]>> = {
   "thirteen-orphans": ["concealed", "mixed-terminals"],
   "seven-pairs": ["concealed"],
   "kong-on-kong": ["kong-draw"],
+  "big-flower-win": ["small-flower-win"],
 };
 
 /** How the table plays HK. Kevin's table is the default; every field is an option. */
@@ -226,6 +233,8 @@ export interface HkContext {
   kongDraw: boolean;
   /** 槓上槓自摸: that kong was itself made off a kong's replacement draw (kongDraw too). */
   kongOnKong: boolean;
+  /** 花糊: declared on 7 or 8 bonus tiles, whatever the hand (Play's table only). */
+  flowerWin?: boolean;
   /** 海底撈月: won on the wall's last tile. */
   lastTile: boolean;
   /** 搶槓: won on the tile another player added to a pung. */
@@ -257,7 +266,8 @@ export interface HkMatch {
 /** How the hand was read: melds + pair, or a special hand. */
 export type HkReading =
   | { shape: "melds"; pair: Tile[]; melds: ResolvedMeld[] }
-  | { shape: "thirteen-orphans" | "seven-pairs"; tiles: Tile[] };
+  | { shape: "thirteen-orphans" | "seven-pairs"; tiles: Tile[] }
+  | { shape: "flowers"; tiles: Tile[] };
 
 export interface HkScore {
   /** The hand's 番, capped at 爆棚 (a limit hand is 爆棚). */
@@ -415,6 +425,7 @@ function settle(counts: Partial<Record<HkPatternId, number>>, rules: HkRules, re
  * the winning tile among them. Null when it isn't a complete HK hand.
  */
 export function scoreHkHand(parsed: ParsedScoringHand, ctx: HkContext = DEFAULT_HK_CONTEXT, rules: HkRules = DEFAULT_HK_RULES): HkScore | null {
+  if (ctx.flowerWin) return scoreHkFlowerWin(parsed, ctx, rules);
   const declared = parsed.declaredMelds.length;
   const meldsNeeded = HK_MELDS - declared;
   if (meldsNeeded < 0) return null;
@@ -449,4 +460,18 @@ export function scoreHkHand(parsed: ParsedScoringHand, ctx: HkContext = DEFAULT_
   if (!candidates.length) return null;
   // The best reading: the most 番, then the one that reached 爆棚 by a limit pattern.
   return candidates.reduce((best, c) => (c.fan > best.fan || (c.fan === best.fan && c.limit && !best.limit) ? c : best));
+}
+
+/**
+ * 花糊 (HKMA, 花牌 tables only): won on the bonus tiles alone - 小花糊 on
+ * seven (3番, no 自摸 番 on top), 大花糊 on all eight (limit). The hand
+ * doesn't count; 海底撈月, 槓上自摸 and 槓上槓自摸 may add. Null with fewer
+ * than seven, or at a table without flowers.
+ */
+export function scoreHkFlowerWin(parsed: ParsedScoringHand, ctx: HkContext, rules: HkRules): HkScore | null {
+  const n = parsed.bonusTiles.length;
+  if (!rules.flowers || n < 7) return null;
+  const { "self-draw": _selfDraw, ...situation } = situationPatterns({ ...ctx, heavenly: "none", robKong: false });
+  const counts: Partial<Record<HkPatternId, number>> = { ...situation, [n >= 8 ? "big-flower-win" : "small-flower-win"]: 1 };
+  return settle(counts, rules, { shape: "flowers", tiles: [...parsed.declaredMelds.flatMap((m) => m.tiles), ...parsed.freeTiles] });
 }

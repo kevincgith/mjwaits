@@ -270,7 +270,7 @@ function claimAction(s: GameState, c: Claim): number {
 // The action index a move or claim corresponds to (for recording what a bot
 // or a person did).
 export function turnMoveAction(move: TurnMove): number {
-  if (move.kind === "selfDraw") return A_SELF_DRAW;
+  if (move.kind === "selfDraw" || move.kind === "flowerWin") return A_SELF_DRAW;
   if (move.kind === "discard") return (move.riichi ? A_RIICHI : A_DISCARD) + kindIndex(move.tile);
   return A_KONG;
 }

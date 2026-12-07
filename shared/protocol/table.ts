@@ -43,6 +43,7 @@ const TileSchema = object({ suit: oneOf("m", "t", "b", "z"), rank: int(1, 9) });
 export const MoveSchema = tagged({
   discard: object({ kind: literal("discard"), tile: TileSchema, riichi: optional(bool) }),
   selfDraw: object({ kind: literal("selfDraw") }),
+  flowerWin: object({ kind: literal("flowerWin") }),
   concealedKong: object({ kind: literal("concealedKong"), tile: TileSchema }),
   addedKong: object({ kind: literal("addedKong"), tile: TileSchema }),
 }, "kind");
@@ -242,7 +243,7 @@ export type TableAction =
   | { kind: "discard"; seat: number; tile: Tile; riichi?: boolean; auto?: boolean }
   | { kind: "call"; seat: number; call: "chow" | "pung" | "kong"; from: number }
   | { kind: "kong"; seat: number; concealed: boolean; auto?: boolean }
-  | { kind: "win"; seats: number[]; from: number | null; robKong?: boolean }
+  | { kind: "win"; seats: number[]; from: number | null; robKong?: boolean; bonusWin?: boolean } // bonusWin: 花糊
   | { kind: "draw" }; // 流局
 
 // How a hand went for one seat (as speech.ts's Outcome).

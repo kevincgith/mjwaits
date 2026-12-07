@@ -93,6 +93,8 @@ export interface PlayWinFacts {
   heavenly: "none" | "heaven" | "earth" | "man";
   /** The dealer made a kong before their first discard (HK: no 天糊 / 地糊 then). */
   dealerOpeningKong: boolean;
+  /** 花糊: declared on the bonus tiles alone (7 or 8), whatever the hand. */
+  bonusWin: boolean;
 }
 
 /** Which table features Play turns on for a style. */
@@ -118,6 +120,11 @@ export interface PlayFeatures {
    * discard is paid by that discarder alone (the table's 包自摸 setting).
    */
   kongBao: boolean;
+  /**
+   * 花糊: drawing your 7th or 8th bonus tile, you may win on them alone
+   * (scored by the engine with PlayWinFacts.bonusWin).
+   */
+  bonusWin: boolean;
 }
 
 /**

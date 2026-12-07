@@ -88,6 +88,8 @@ Each rule below is marked:
 | 槓上開花 | 1 | win on a kong replacement draw; a flower drawn since the kong makes it a plain 自摸 (HKMA: 摸花等於狀態重設) |
 | 槓上槓自摸 | limit | two kongs in a row, then win on the second replacement draw (HKMA; replaces 槓上開花) |
 | 海底撈月 | 1 | win on the last tile |
+| 小花糊 | 3 | 花牌 tables: win on 7 bonus tiles, whatever the hand - declared at the turn whose draw brought the 7th (or the first turn of a hand dealt 7); no 自摸 番, 海底 / 槓上 may add; paid as a 自摸, no 包. Discarding, konging or a 自摸 passes it up. At Play's table the replacement tile has already been drawn when you choose |
+| 大花糊 | limit | the same on all 8 |
 | 搶槓 | 1 | paid as a discard by the kong player (HKMA pays it as a 自摸 by them alone - kept as a discard by choice, 2026-12-07) |
 
 ## 4. Money (ledger)
@@ -197,7 +199,7 @@ Still open (the **?** above):
 1. 自摸 at 2× from each player?
 2. The 番 values in §3: 大三元 8 or limit, 小四喜 6 or limit, 坎坎糊 limit or 8, 平糊's pair and
    flowers, 槓上槓.
-3. 花糊 / 八仙過海 (winning on 7 or 8 bonus tiles): a Play event, not a hand pattern - in or out?
+3. ~~花糊 / 八仙過海~~ - in, as the HKMA rulebook has it (小花糊 3番, 大花糊 limit), 2026-12-07.
 4. Any HKTW house rules wanted in HK (過水, jackpot, 詐糊 amount)?
 
 How bigger hands replace smaller ones (the scorer's choice, flag if wrong): 清一色 replaces

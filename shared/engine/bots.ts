@@ -14,6 +14,7 @@
 import {
   claimOptions,
   forbiddenDiscards,
+  canFlowerWin,
   canSelfDraw,
   kongOptions,
   lahAddOn,
@@ -837,6 +838,8 @@ export function botTurnFor(s: GameState, own: BotProfile, rng: Rng = Math.random
   const seat = s.phase.seat;
   const profile = inMood(own, s, seat);
   const p = s.players[seat];
+  const flowers = flowerWinMove(s, seat);
+  if (flowers) return { move: flowers, difficulty: 0.2 };
   if (canSelfDraw(s, seat)) return { move: { kind: "selfDraw" }, difficulty: 0.2 };
   const forced = riichiForcedDiscard(s);
   if (forced) return { move: { kind: "discard", tile: forced }, difficulty: 0 };
@@ -1077,4 +1080,15 @@ export function seededRng(seed: number): Rng {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+// 花糊 when it's open - but a 自摸 there worth more is taken instead.
+export function flowerWinMove(s: GameState, seat: number): TurnMove | null {
+  if (!canFlowerWin(s, seat) || s.phase.kind !== "turn") return null;
+  if (!canSelfDraw(s, seat)) return { kind: "flowerWin" };
+  const tile = s.phase.drawn ?? s.players[seat].hand[s.players[seat].hand.length - 1];
+  const chain = s.phase.chain ?? null;
+  const hand = styleScoreWin(s, seat, null, tile, chain)?.total ?? 0;
+  const onFlowers = styleScoreWin(s, seat, null, tile, chain, false, true)?.total ?? 0;
+  return onFlowers >= hand ? { kind: "flowerWin" } : null;
 }
