@@ -153,15 +153,20 @@ export type Phase =
   | SwapPhase;
 
 // `bao`: the seat whose discard the chain's first kong was claimed off (包自摸).
-export type Chain = { kongs: number; flowers: number; bao?: number };
+// `kongRun`: the kongs since the last bonus tile drawn - HK's 槓上, which a
+// flower resets (absent: as many as `kongs`).
+export type Chain = { kongs: number; flowers: number; bao?: number; kongRun?: number };
 
 // 包自摸 off a kong: the style plays it (HKTW) and the table hasn't turned it off.
 const kongBaoOn = (s: GameState) => playFeatures(s).kongBao && !s.noBaoZimo;
 
 // The chain so far with one more kong and/or `flowers` more bonus tiles;
 // left off the phase while it's empty.
+// (The flowers come after the kong: drawn off its replacement.)
 function extendChain(chain: Chain | undefined, kongs: number, flowers: number): { chain?: Chain } {
-  const next: Chain = { kongs: (chain?.kongs ?? 0) + kongs, flowers: (chain?.flowers ?? 0) + flowers, ...(chain?.bao !== undefined ? { bao: chain.bao } : {}) };
+  const allKongs = (chain?.kongs ?? 0) + kongs;
+  const kongRun = flowers > 0 ? 0 : (chain?.kongRun ?? chain?.kongs ?? 0) + kongs;
+  const next: Chain = { kongs: allKongs, flowers: (chain?.flowers ?? 0) + flowers, ...(kongRun !== allKongs ? { kongRun } : {}), ...(chain?.bao !== undefined ? { bao: chain.bao } : {}) };
   return next.kongs || next.flowers ? { chain: next } : {};
 }
 
@@ -1355,6 +1360,7 @@ function winFacts(s: GameState, winner: number, from: number | null, chain: Chai
   return {
     selfDraw,
     kongDraw: selfDraw ? (chain?.kongs ?? 0) : 0,
+    kongRun: selfDraw ? (chain?.kongRun ?? chain?.kongs ?? 0) : 0,
     flowerDraw: selfDraw ? (chain?.flowers ?? 0) : 0,
     lastTile: liveTilesLeft(s) === 0,
     robKong,

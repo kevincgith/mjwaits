@@ -48,8 +48,9 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
   // off the dealer's first discard or on a non-dealer's first draw (a
   // 人糊 off a later discard is no special hand here).
   playSituation: (f) => ({
-    kongDraw: f.selfDraw && f.kongDraw > 0,
-    kongOnKong: f.selfDraw && f.kongDraw > 1,
+    // 槓上 (HKMA): a flower drawn since the kong makes it a plain 自摸.
+    kongDraw: f.selfDraw && f.kongRun > 0,
+    kongOnKong: f.selfDraw && f.kongRun > 1,
     lastTile: f.lastTile,
     robKong: f.robKong,
     heavenly: f.heavenly === "heaven" ? "heaven" : f.heavenly === "earth" || (f.heavenly === "man" && f.selfDraw) ? "earth" : "none",

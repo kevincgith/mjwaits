@@ -77,6 +77,8 @@ export interface PlayWinFacts {
   selfDraw: boolean;
   /** Kongs replaced on the way to the winning draw this turn. */
   kongDraw: number;
+  /** Of those, the kongs since the last bonus tile drawn (a flower resets HK's 槓上). */
+  kongRun: number;
   /** Bonus tiles replaced on the way to it. */
   flowerDraw: number;
   /** Won on the live wall's last tile (or its last discard). */

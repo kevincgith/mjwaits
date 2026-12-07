@@ -85,7 +85,7 @@ Each rule below is marked:
 | 十三么 | limit | |
 | 九子連環 | limit | |
 | 天糊 / 地糊 | limit | |
-| 槓上開花 | 1 | win on a kong replacement draw |
+| 槓上開花 | 1 | win on a kong replacement draw; a flower drawn since the kong makes it a plain 自摸 (HKMA: 摸花等於狀態重設) |
 | 槓上槓自摸 | limit | two kongs in a row, then win on the second replacement draw (HKMA; replaces 槓上開花) |
 | 海底撈月 | 1 | win on the last tile |
 | 搶槓 | 1 | paid as a discard by the kong player (HKMA pays it as a 自摸 by them alone - kept as a discard by choice, 2026-12-07) |

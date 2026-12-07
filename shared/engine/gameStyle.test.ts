@@ -17,6 +17,7 @@ import {
   styleScoreWin,
   tileCensus,
   waitValues,
+  type Chain,
   type Claim,
   type GameState,
 } from "./game";
@@ -194,6 +195,23 @@ describe("HK at Play's table", () => {
     const tile = { suit: "z" as const, rank: 5 };
     expect(styleScoreWin(t, seat, null, tile, { kongs: 1, flowers: 0 })?.lines.some((l) => l.id === "kong-draw")).toBe(true);
     expect(styleScoreWin(t, seat, null, tile, { kongs: 2, flowers: 0 })?.limit).toBe(true);
+  });
+
+  it("a flower drawn after a kong resets 槓上 (HKMA)", () => {
+    const s = hk();
+    const seat = s.dealer;
+    const t: GameState = { ...s, players: s.players.map((p) => ({ ...p, melds: [], flowers: [] })), firstGoAround: false, discardsMade: 8 };
+    const kong = (tiles: string) => ({ kind: "kong" as const, tiles: parseHand(tiles), concealed: true, from: null });
+    t.players[seat] = { ...t.players[seat], hand: parseHand("456b789b55z"), melds: [kong("1111m"), kong("2222t")] };
+    const tile = { suit: "z" as const, rank: 5 };
+    const ids = (c: Chain) => styleScoreWin(t, seat, null, tile, c)?.lines.map((l) => l.id) ?? [];
+    // kong, then a flower off its replacement, then the win: a plain 自摸.
+    expect(ids({ kongs: 1, flowers: 1, kongRun: 0 })).not.toContain("kong-draw");
+    // kong, flower, kong, then the win: 槓上開花 (the second kong only).
+    expect(ids({ kongs: 2, flowers: 1, kongRun: 1 })).toContain("kong-draw");
+    expect(ids({ kongs: 2, flowers: 1, kongRun: 1 })).not.toContain("kong-on-kong");
+    // An older chain without kongRun reads as every kong in a row.
+    expect(ids({ kongs: 2, flowers: 0 })).toContain("kong-on-kong");
   });
 
   it("the bots know a ready hand that can't reach 起糊 is no hand", () => {
