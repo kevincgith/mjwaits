@@ -4879,6 +4879,7 @@ export function PlayPanel({
           )}
           {me.riichi && !over && <span className="play-bar-prompt">{me.riichi.passed ? "叮 - you passed a win: no more wins this hand" : "叮 - your hand is locked"}</span>}
           {me.overWater && !me.riichi && !over && <span className="play-bar-prompt">過水 - no win till you throw or kong a tile that doesn't win</span>}
+          {me.passedWin && !over && <span className="play-bar-prompt">過水 - no win on that tile again till your next draw</span>}
         </div>
 
         {burst && <CallBurst key={burst.id} seat={burst.seat} label={burst.label} deltas={burst.deltas} />}

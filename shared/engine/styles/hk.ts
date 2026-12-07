@@ -65,7 +65,8 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
     bonusTiles: rules.flowers,
     riichi: false,
     swap: false,
-    passedWinBar: false,
+    // 蘇州過後無艇搭 (HKMA): a passed-up win bars that tile till the next draw.
+    passedWinBar: "same-tile",
     deadWall: 0,
     tableBonuses: false,
     luck: false,

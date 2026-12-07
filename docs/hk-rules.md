@@ -40,7 +40,7 @@ Each rule below is marked:
 | Two wins off one discard | opt | **截糊** (first in turn order wins), or 一炮多響 |
 | 搶槓 | = | allowed |
 | 叮 (riichi) | ≠ | none in HK |
-| 過水 (passed a win) | ? | off: no 過水 rule |
+| 過水 (passed a win) | HK | 蘇州過後無艇搭 (HKMA): a win passed up off a discard bars that tile (跟張) till your next draw; pung / chow unaffected. PlayFeatures.passedWinBar "same-tile" (HKTW: "until-discard") |
 | 換牌 swap round | ≠ | none in HK |
 | Dealer | ? | dealer wins → 連莊; draw → 連莊; anyone else wins → deal passes. No extra 番 for the dealer |
 | Minimum to win (起糊) | opt | **3番** |

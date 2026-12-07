@@ -80,7 +80,7 @@ describe("HK at Play's table", () => {
     expect(s.tableBonuses ?? []).toEqual([]);
     expect(s.multiWin).toBeUndefined();
     expect(riichiDiscards(s, s.dealer)).toEqual([]);
-    expect(playFeatures(s)).toMatchObject({ riichi: false, swap: false, passedWinBar: false, tableBonuses: false, luck: false, multiWin: false });
+    expect(playFeatures(s)).toMatchObject({ riichi: false, swap: false, passedWinBar: "same-tile", tableBonuses: false, luck: false, multiWin: false });
     // 一炮多響 when its rules say so.
     expect(hk({ ...COUNTS_CONCEALED, multiWin: "all" }).multiWin).toBe(true);
   });
@@ -296,6 +296,26 @@ describe("HK at Play's table", () => {
       p2.wall = [{ tile: { suit: "z", rank: 7 } }, ...p2.wall.filter((w) => "tile" in w)];
       expect(canFlowerWin(resolveClaims(p2, [null, null, null, null]), (plain.dealer + 1) % 4)).toBe(false);
     });
+  });
+
+  it("過水 (蘇州過後無艇搭): a passed-up win bars that tile till the seat's next draw - not other tiles", () => {
+    // Seat 1 waits on 5b / 8b (a 3番 hand with 門前清 counted) and lets 5b off seat 3 go.
+    const s = onDiscard(hk(), 1, "123456m789t55b67b", 3, { suit: "b", rank: 8 });
+    expect(claimOptions(s, 1).map((c) => c.kind)).toContain("win");
+    const passed = resolveClaims(s, [null, null, null, null]);
+    expect(passed.players[1].passedWin).toEqual({ suit: "b", rank: 8 });
+    expect(passed.players[1].overWater).toBeUndefined();
+    // The same tile from seat 0 (next in turn): no win.
+    const again: GameState = { ...passed, players: passed.players.map((p) => ({ ...p })), phase: { kind: "claims", from: 0, tile: { suit: "b", rank: 8 } } };
+    expect(claimOptions(again, 1).map((c) => c.kind)).not.toContain("win");
+    // The other wait still wins.
+    const other: GameState = { ...again, phase: { kind: "claims", from: 0, tile: { suit: "b", rank: 5 } } };
+    expect(claimOptions(other, 1).map((c) => c.kind)).toContain("win");
+    // Passing up a 自摸 (throwing instead) bars nothing: HKTW's 過水 isn't HK's.
+    const turn: GameState = { ...passed, players: passed.players.map((p) => ({ ...p, passedWin: undefined })), phase: { kind: "turn", seat: 1, drawn: { suit: "b", rank: 8 }, replacement: null } };
+    turn.players[1].hand = parseHand("123456m789t55b678b");
+    const threw = applyTurnMove(turn, { kind: "discard", tile: { suit: "m", rank: 1 } });
+    expect(threw.players[1].overWater).toBeUndefined();
   });
 
   it("the bots know a ready hand that can't reach 起糊 is no hand", () => {

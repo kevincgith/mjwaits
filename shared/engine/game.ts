@@ -109,6 +109,9 @@ export interface Player {
   // complete hand, or off a discard that would have won - is that win
   // passed up, and the replacement can't win.
   overWater?: boolean;
+  // 蘇州過後無艇搭 (a style whose 過水 is "same-tile", HK): passed up a win
+  // off this tile - no win on it again till this player's next draw.
+  passedWin?: Tile;
   // Passed up a pung (or kong) of this tile: no calling it again till the
   // next draw or call - the same tile thrown by someone else meanwhile is barred.
   passedPung?: Tile;
@@ -439,6 +442,7 @@ function cloneState(s: GameState): GameState {
       discards: p.discards.slice(),
       ...(p.riichi ? { riichi: { ...p.riichi } } : {}),
       ...(p.overWater ? { overWater: true } : {}),
+      ...(p.passedWin ? { passedWin: { ...p.passedWin } } : {}),
       // (The bars on a claim back and a passed pung, kept - dropped here,
       // they were gone a step after they were set.)
       ...(p.passedPung ? { passedPung: { ...p.passedPung } } : {}),
@@ -469,6 +473,7 @@ function drawInto(s: GameState, seat: number, fromBack: boolean): { tile: Tile |
   }
   while (s.wall.length > DEAD_WALL_SIZE) {
     delete s.players[seat].passedPung; // a draw lifts a passed pung
+    delete s.players[seat].passedWin; // and a passed win's tile (蘇州過後無艇搭)
     delete s.players[seat].passedPungs;
     delete s.players[seat].threw; // and the bar on a claim back
     const w = back ? s.wall.pop()! : s.wall.shift()!;
@@ -770,7 +775,8 @@ export function isWinningHand(p: Player, extra?: Tile, t?: TableStyle): boolean 
 // Riichi.passed), any other till 過水 lifts (see Player.overWater).
 // (Its shape only: whether it's worth enough at this table - HK's 起糊 -
 // is winWorthIt's, which claimOptions and canSelfDraw ask too.)
-export const canWin = (p: Player, extra?: Tile, t?: TableStyle) => !p.riichi?.passed && !p.overWater && isWinningHand(p, extra, t);
+export const canWin = (p: Player, extra?: Tile, t?: TableStyle) =>
+  !p.riichi?.passed && !p.overWater && !(extra && p.passedWin && sameTile(extra, p.passedWin)) && isWinningHand(p, extra, t);
 
 // Whether `seat` may 自摸 now: a winning hand, not passed up, worth a win.
 export function canSelfDraw(s: GameState, seat: number): boolean {
@@ -795,9 +801,12 @@ export function winWorthIt(s: GameState, seat: number, from: number | null, tile
 }
 
 // Passing up a win: 叮, for good; otherwise 過水 - where the style bars one.
-function passUp(p: Player, t?: TableStyle) {
+// `tile`: the discard passed up (none for a 自摸 passed).
+function passUp(p: Player, t?: TableStyle, tile?: Tile) {
+  const bar = playFeatures(t).passedWinBar;
   if (p.riichi) p.riichi.passed = true;
-  else if (playFeatures(t).passedWinBar) p.overWater = true;
+  else if (bar === "until-discard") p.overWater = true;
+  else if (bar === "same-tile" && tile) p.passedWin = { ...tile };
 }
 
 export type TurnMove =
@@ -1016,7 +1025,7 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
         };
       }
       // Throwing when it could have won on its own draw is passing up that win.
-      if (canWin(p)) passUp(p);
+      if (canWin(p, undefined, s)) passUp(p, s);
       p.hand = removeTiles(p.hand, [move.tile]);
       p.discards.push(move.tile);
       p.played = true;
@@ -1296,7 +1305,7 @@ export function resolveClaims(state: GameState, decisions: (Claim | null)[]): Ga
   const s = cloneState(state);
   // Anyone who could have won on this tile and didn't call it has passed up that win.
   s.players.forEach((pl, seat) => {
-    if (seat !== from && decisions[seat]?.kind !== "win" && claimOptions(state, seat).some((c) => c.kind === "win")) passUp(pl, s);
+    if (seat !== from && decisions[seat]?.kind !== "win" && claimOptions(state, seat).some((c) => c.kind === "win")) passUp(pl, s, tile);
     // And anyone who could have punged it and didn't, till their next draw.
     const d = decisions[seat]?.kind;
     if (seat !== from && d !== "pung" && d !== "kong" && d !== "win" && claimOptions(state, seat).some((c) => c.kind === "pung")) {

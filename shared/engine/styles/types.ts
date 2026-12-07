@@ -106,7 +106,7 @@ export interface PlayFeatures {
   /** 換牌 swap round before the first draw. */
   swap: boolean;
   /** 過水: a passed-up win bars wins till the player's next discard. */
-  passedWinBar: boolean;
+  passedWinBar: "until-discard" | "same-tile" | "none";
   /** Tiles left unplayed at the wall's end. */
   deadWall: number;
   /** The house bonuses paid at the table: 圍骰 / 蛇骰, 花 / 八仙 / 7搶1, 暗槓, 追. */
