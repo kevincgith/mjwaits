@@ -35,7 +35,7 @@
 // a win can take it (jackpotTo), or it can be handed out by hand - and
 // players can pay into it by hand too (jackpotIn).
 
-import { DEFAULT_STYLE, engineFor, styleOf, type MjStyle } from "./styles/index";
+import { DEFAULT_STYLE, engineFor, rulesFor, styleOf, type MjStyle } from "./styles/index";
 
 export const SEATS = 4;
 const WIND_CHARS = ["東", "南", "西", "北"];
@@ -156,13 +156,13 @@ export const enginePays = (style: MjStyle | undefined): boolean => !engineFor(st
 export function zhaHuDefaults(state: Partial<Pick<ReplayState, "style" | "styleRules">>, seat: number): number[] | null {
   const engine = engineFor(styleOf(state.style));
   if (engine.builtIn) return null;
-  return engine.falseWin(seat, engine.rulesOf(state.styleRules), SEATS);
+  return engine.falseWin(seat, rulesFor(styleOf(state.style), state.styleRules), SEATS);
 }
 
 // Whether a 流局 keeps the dealer: the style's say (HK: no), else the 設定.
 export function drawKeepsDealer(state: Pick<ReplayState, "settings"> & Partial<Pick<ReplayState, "style" | "styleRules">>): boolean {
   const engine = engineFor(styleOf(state.style));
-  return engine.play(engine.rulesOf(state.styleRules)).drawKeepsDealer ?? state.settings.drawKeepsDealer;
+  return engine.play(rulesFor(styleOf(state.style), state.styleRules)).drawKeepsDealer ?? state.settings.drawKeepsDealer;
 }
 
 /** A game's settings as its style plays them. */
@@ -467,7 +467,7 @@ function engineWin(
 ): PairPayment[] {
   const engine = engineFor(state.style);
   if (engine.builtIn) throw new Error("engineWin: HKTW is paid by its own 台 / 拉 settlement");
-  const rules = engine.rulesOf(state.styleRules);
+  const rules = rulesFor(styleOf(state.style), state.styleRules);
   const pairs: PairPayment[] = [];
   for (const w of winners) {
     // Who pays what is the engine's (包自摸 included); here it's only split into pairs.

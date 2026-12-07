@@ -50,7 +50,7 @@ import {
 } from "./scoring";
 import { luckyDeal, luckyDraw, pickDestiny, type DestinyKind, type FunLevel, type FunLuck } from "./luck";
 import { checkTake, pileLeft, swapCount, swapRounds, swapsOn, takeOrder, type Split, type SwapPhase, type SwapRules } from "./swap";
-import { DEFAULT_STYLE, engineFor, styleOf, type AnyStyleEngine, type MjStyle, type PlayFeatures, type PlayWinFacts, type StyleScore } from "./styles/index";
+import { DEFAULT_STYLE, engineFor, rulesFor, styleOf, type AnyStyleEngine, type MjStyle, type PlayFeatures, type PlayWinFacts, type StyleScore } from "./styles/index";
 
 export const SEATS = 4;
 export const HUMAN = 0;
@@ -294,20 +294,8 @@ export type TableStyle = Pick<GameState, "style" | "styleRules">;
 export const gameStyle = (t?: TableStyle): MjStyle => styleOf(t?.style);
 const styleEngine = (t?: TableStyle): AnyStyleEngine => engineFor(gameStyle(t));
 
-// The style's rules, read once per saved object (the hot paths - bots,
-// waits - ask for them over and over).
-const readRules = new WeakMap<object, unknown>();
-const defaultRules = new Map<MjStyle, unknown>();
-export function tableRules(t?: TableStyle): unknown {
-  const saved = t?.styleRules;
-  if (saved && typeof saved === "object") {
-    if (!readRules.has(saved)) readRules.set(saved, styleEngine(t).rulesOf(saved));
-    return readRules.get(saved);
-  }
-  const style = gameStyle(t);
-  if (!defaultRules.has(style)) defaultRules.set(style, engineFor(style).rulesOf(undefined));
-  return defaultRules.get(style);
-}
+// The style's rules (read once per saved object: see rulesFor).
+export const tableRules = (t?: TableStyle): unknown => rulesFor(gameStyle(t), t?.styleRules);
 
 // Which of the table's features this game plays (叮, 換牌, 過水, the house bonuses…).
 export const playFeatures = (t?: TableStyle): PlayFeatures => styleEngine(t).play(tableRules(t));

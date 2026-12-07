@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { parseHand, type Tile } from "@mjwaits/shared/engine/mahjong";
 import { applyTurnMove, claimOptions, dealHand, resolveClaims, type GameState } from "@mjwaits/shared/engine/game";
 import { DEFAULT_HK_RULES } from "@mjwaits/shared/engine/styles/hkScoring";
+import { DEFAULT_STYLE, STYLE_SHAPE, STYLES, styleOf } from "@mjwaits/shared/engine/styles/index";
 import { replay, type ScoreGame } from "@mjwaits/shared/engine/ledger";
 import { PROTOCOL_VERSION } from "@mjwaits/shared/protocol/limits";
 import { blindPicks, botSplit, SWAP_PACE_MS, SWAP_TIMER_S, takeOrder, type Pile } from "@mjwaits/shared/engine/swap";
@@ -1874,4 +1875,32 @@ describe("HK's own moves at an online table: 花糊 and 十三么 robbing a conc
       expectNoLeaks(host.states);
     });
   }
+});
+
+// Every registered style, the same way: a whole table of bots (you on 自動)
+// over real sockets for three hands - dealt to the style's shape, money
+// summing to nothing, the table's record replaying to its totals, and each
+// phone sent only what it may see. A new style is held to this at once.
+describe.each(STYLES)("every style online: %s", (style) => {
+  it("plays three hands, pays them, and keeps a record that agrees", { timeout: 180_000 }, async () => {
+    const { code, host } = await withBots(0, style === DEFAULT_STYLE ? {} : { style });
+    await runInDurableObject(stubFor(code), (t: Table) => {
+      (t as unknown as { pause: number }).pause = 20;
+    });
+    host.send({ t: "start" });
+    const dealt = await host.table((s) => s.phase === "playing" && !!s.view && s.view.phase.kind === "turn");
+    const size = STYLE_SHAPE[style].handSize;
+    const counts = dealt.view!.players.map((p) => p.handCount);
+    expect(counts.filter((n) => n === size).length).toBeGreaterThanOrEqual(3);
+    host.send({ t: "autoplay", on: true });
+    const s = await host.table((x) => x.hand >= 4, 150_000);
+    expect(s.totals.reduce((a, b) => a + b, 0)).toBe(0);
+    const res = await SELF.fetch(`${BASE}/tables/${code}/scores`, { headers: { Origin: ORIGIN } });
+    const record = (await res.json()) as ScoreGame;
+    expect(styleOf(record.style)).toBe(style);
+    const r = replay(record);
+    expect(record.seats.map((p) => r.totals[p])).toEqual(s.totals);
+    expect(host.errors).toEqual([]);
+    expectNoLeaks(host.states);
+  });
 });

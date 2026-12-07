@@ -1,0 +1,2000 @@
+[
+ {
+  "opts": {
+   "hands": 12,
+   "seed": 21,
+   "style": "hk"
+  },
+  "totals": [
+   -32,
+   32,
+   -32,
+   32
+  ],
+  "hands": [
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 1,
+    "moves": 141,
+    "winner": 1,
+    "from": null,
+    "also": [],
+    "total": 3,
+    "patterns": [
+     "round-wind 1",
+     "self-draw 1",
+     "seat-flower 1"
+    ],
+    "deltas": [
+     -8,
+     24,
+     -8,
+     -8
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 1,
+    "moves": 186,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 1,
+    "moves": 186,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 1,
+    "moves": 175,
+    "winner": 1,
+    "from": null,
+    "also": [],
+    "total": 3,
+    "patterns": [
+     "dragon 1",
+     "self-draw 1",
+     "no-flowers 1"
+    ],
+    "deltas": [
+     -8,
+     24,
+     -8,
+     -8
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 2,
+    "moves": 185,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 2,
+    "moves": 131,
+    "winner": 2,
+    "from": null,
+    "also": [],
+    "total": 3,
+    "patterns": [
+     "all-runs 1",
+     "self-draw 1",
+     "seat-flower 1"
+    ],
+    "deltas": [
+     -8,
+     -8,
+     24,
+     -8
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 2,
+    "moves": 163,
+    "winner": 2,
+    "from": 3,
+    "also": [],
+    "total": 3,
+    "patterns": [
+     "all-runs 1",
+     "seat-flower 2"
+    ],
+    "deltas": [
+     0,
+     0,
+     16,
+     -16
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 1,
+    "round": 2,
+    "moves": 187,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 2,
+    "moves": 189,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 3,
+    "moves": 113,
+    "winner": 3,
+    "from": 2,
+    "also": [],
+    "total": 5,
+    "patterns": [
+     "all-triplets 3",
+     "dragon 1",
+     "no-flowers 1"
+    ],
+    "deltas": [
+     0,
+     0,
+     -48,
+     48
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 3,
+    "moves": 188,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 3,
+    "moves": 169,
+    "winner": 3,
+    "from": null,
+    "also": [],
+    "total": 3,
+    "patterns": [
+     "all-runs 1",
+     "self-draw 1",
+     "seat-flower 1"
+    ],
+    "deltas": [
+     -8,
+     -8,
+     -8,
+     24
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   }
+  ],
+  "ledger": {
+   "A": -32,
+   "B": 32,
+   "C": -32,
+   "D": 32
+  }
+ },
+ {
+  "opts": {
+   "hands": 12,
+   "seed": 22,
+   "style": "hk"
+  },
+  "totals": [
+   16,
+   16,
+   -48,
+   16
+  ],
+  "hands": [
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 1,
+    "moves": 184,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 1,
+    "moves": 133,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 3,
+    "patterns": [
+     "all-runs 1",
+     "self-draw 1",
+     "no-flowers 1"
+    ],
+    "deltas": [
+     24,
+     -8,
+     -8,
+     -8
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 1,
+    "moves": 127,
+    "winner": 1,
+    "from": null,
+    "also": [],
+    "total": 3,
+    "patterns": [
+     "all-runs 1",
+     "self-draw 1",
+     "no-flowers 1"
+    ],
+    "deltas": [
+     -8,
+     24,
+     -8,
+     -8
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 1,
+    "moves": 186,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 2,
+    "moves": 177,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 3,
+    "patterns": [
+     "dragon 1",
+     "self-draw 1",
+     "no-flowers 1"
+    ],
+    "deltas": [
+     24,
+     -8,
+     -8,
+     -8
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 1,
+    "round": 2,
+    "moves": 183,
+    "winner": 3,
+    "from": null,
+    "also": [],
+    "total": 3,
+    "patterns": [
+     "self-draw 1",
+     "last-tile 1",
+     "seat-flower 1"
+    ],
+    "deltas": [
+     -8,
+     -8,
+     -8,
+     24
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 2,
+    "moves": 180,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 2,
+    "moves": 184,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 2,
+    "moves": 91,
+    "winner": 1,
+    "from": null,
+    "also": [],
+    "total": 3,
+    "patterns": [
+     "dragon 1",
+     "self-draw 1",
+     "seat-flower 1"
+    ],
+    "deltas": [
+     -8,
+     24,
+     -8,
+     -8
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 3,
+    "moves": 177,
+    "winner": 3,
+    "from": null,
+    "also": [],
+    "total": 3,
+    "patterns": [
+     "all-runs 1",
+     "self-draw 1",
+     "seat-flower 1"
+    ],
+    "deltas": [
+     -8,
+     -8,
+     -8,
+     24
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 3,
+    "moves": 190,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 3,
+    "moves": 186,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   }
+  ],
+  "ledger": {
+   "A": 16,
+   "B": 16,
+   "C": -48,
+   "D": 16
+  }
+ },
+ {
+  "opts": {
+   "hands": 12,
+   "seed": 23,
+   "style": "hk"
+  },
+  "totals": [
+   -16,
+   -16,
+   48,
+   -16
+  ],
+  "hands": [
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 1,
+    "moves": 185,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 1,
+    "moves": 186,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 1,
+    "moves": 189,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 1,
+    "moves": 180,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 2,
+    "moves": 185,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 2,
+    "moves": 184,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 2,
+    "moves": 191,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 2,
+    "moves": 153,
+    "winner": 2,
+    "from": null,
+    "also": [],
+    "total": 3,
+    "patterns": [
+     "seat-wind 1",
+     "self-draw 1",
+     "seat-flower 1"
+    ],
+    "deltas": [
+     -8,
+     -8,
+     24,
+     -8
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 3,
+    "moves": 191,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 3,
+    "moves": 143,
+    "winner": 2,
+    "from": null,
+    "also": [],
+    "total": 3,
+    "patterns": [
+     "all-runs 1",
+     "self-draw 1",
+     "seat-flower 1"
+    ],
+    "deltas": [
+     -8,
+     -8,
+     24,
+     -8
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 3,
+    "moves": 190,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 3,
+    "moves": 187,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   }
+  ],
+  "ledger": {
+   "A": -16,
+   "B": -16,
+   "C": 48,
+   "D": -16
+  }
+ },
+ {
+  "opts": {
+   "hands": 12,
+   "seed": 24,
+   "style": "hk",
+   "styleRules": {
+    "minFan": 0,
+    "multiWin": "all"
+   }
+  },
+  "totals": [
+   40,
+   -8,
+   -24,
+   -8
+  ],
+  "hands": [
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 1,
+    "moves": 92,
+    "winner": 3,
+    "from": 0,
+    "also": [],
+    "total": 0,
+    "patterns": [],
+    "deltas": [
+     -4,
+     0,
+     0,
+     4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 1,
+    "moves": 136,
+    "winner": 0,
+    "from": 1,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "seat-flower 1"
+    ],
+    "deltas": [
+     4,
+     -4,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 1,
+    "moves": 74,
+    "winner": 3,
+    "from": 2,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "all-runs 1"
+    ],
+    "deltas": [
+     0,
+     0,
+     -4,
+     4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 1,
+    "moves": 49,
+    "winner": 0,
+    "from": 2,
+    "also": [],
+    "total": 2,
+    "patterns": [
+     "dragon 1",
+     "seat-flower 1"
+    ],
+    "deltas": [
+     8,
+     0,
+     -8,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 2,
+    "moves": 56,
+    "winner": 1,
+    "from": 3,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "seat-flower 1"
+    ],
+    "deltas": [
+     0,
+     4,
+     0,
+     -4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 2,
+    "moves": 140,
+    "winner": 0,
+    "from": 3,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "all-runs 1"
+    ],
+    "deltas": [
+     4,
+     0,
+     0,
+     -4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 2,
+    "moves": 87,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 2,
+    "patterns": [
+     "self-draw 1",
+     "seat-flower 1"
+    ],
+    "deltas": [
+     12,
+     -4,
+     -4,
+     -4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 2,
+    "moves": 93,
+    "winner": 0,
+    "from": 3,
+    "also": [],
+    "total": 4,
+    "patterns": [
+     "all-triplets 3",
+     "dragon 1"
+    ],
+    "deltas": [
+     32,
+     0,
+     0,
+     -32
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 3,
+    "moves": 86,
+    "winner": 1,
+    "from": 3,
+    "also": [],
+    "total": 2,
+    "patterns": [
+     "all-runs 1",
+     "no-flowers 1"
+    ],
+    "deltas": [
+     0,
+     8,
+     0,
+     -8
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 3,
+    "moves": 78,
+    "winner": 1,
+    "from": 3,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "no-flowers 1"
+    ],
+    "deltas": [
+     0,
+     4,
+     0,
+     -4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 1,
+    "round": 3,
+    "moves": 73,
+    "winner": 3,
+    "from": null,
+    "also": [],
+    "total": 4,
+    "patterns": [
+     "seat-wind 1",
+     "round-wind 1",
+     "self-draw 1",
+     "no-flowers 1"
+    ],
+    "deltas": [
+     -16,
+     -16,
+     -16,
+     48
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 3,
+    "moves": 88,
+    "winner": 2,
+    "from": 3,
+    "also": [],
+    "total": 2,
+    "patterns": [
+     "dragon 1",
+     "seat-flower 1"
+    ],
+    "deltas": [
+     0,
+     0,
+     8,
+     -8
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   }
+  ],
+  "ledger": {
+   "A": 40,
+   "B": -8,
+   "C": -24,
+   "D": -8
+  }
+ },
+ {
+  "opts": {
+   "hands": 12,
+   "seed": 25,
+   "style": "hk",
+   "styleRules": {
+    "minFan": 0,
+    "multiWin": "all"
+   }
+  },
+  "totals": [
+   -18,
+   14,
+   2,
+   2
+  ],
+  "hands": [
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 1,
+    "moves": 110,
+    "winner": 2,
+    "from": null,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "self-draw 1"
+    ],
+    "deltas": [
+     -2,
+     -2,
+     6,
+     -2
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 1,
+    "moves": 48,
+    "winner": 1,
+    "from": 0,
+    "also": [],
+    "total": 2,
+    "patterns": [
+     "all-runs 1",
+     "seat-flower 1"
+    ],
+    "deltas": [
+     -8,
+     8,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 1,
+    "round": 1,
+    "moves": 180,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 1,
+    "moves": 62,
+    "winner": 1,
+    "from": 2,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "no-flowers 1"
+    ],
+    "deltas": [
+     0,
+     4,
+     -4,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 1,
+    "moves": 114,
+    "winner": 0,
+    "from": 1,
+    "also": [],
+    "total": 0,
+    "patterns": [],
+    "deltas": [
+     4,
+     -4,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 2,
+    "moves": 116,
+    "winner": 1,
+    "from": 2,
+    "also": [],
+    "total": 2,
+    "patterns": [
+     "seat-wind 1",
+     "round-wind 1"
+    ],
+    "deltas": [
+     0,
+     8,
+     -8,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 2,
+    "moves": 93,
+    "winner": 1,
+    "from": 2,
+    "also": [],
+    "total": 2,
+    "patterns": [
+     "all-runs 1",
+     "no-flowers 1"
+    ],
+    "deltas": [
+     0,
+     8,
+     -8,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 1,
+    "round": 2,
+    "moves": 88,
+    "winner": 2,
+    "from": 1,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "no-flowers 1"
+    ],
+    "deltas": [
+     0,
+     -4,
+     4,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 2,
+    "moves": 109,
+    "winner": 2,
+    "from": 0,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "seat-flower 1"
+    ],
+    "deltas": [
+     -4,
+     0,
+     4,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 1,
+    "round": 2,
+    "moves": 93,
+    "winner": 2,
+    "from": 0,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "all-runs 1"
+    ],
+    "deltas": [
+     -4,
+     0,
+     4,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 2,
+    "round": 2,
+    "moves": 74,
+    "winner": 1,
+    "from": 0,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "seat-flower 1"
+    ],
+    "deltas": [
+     -4,
+     4,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 2,
+    "moves": 70,
+    "winner": 2,
+    "from": 1,
+    "also": [
+     3
+    ],
+    "total": 1,
+    "patterns": [
+     "seat-flower 1"
+    ],
+    "deltas": [
+     0,
+     -8,
+     4,
+     4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   }
+  ],
+  "ledger": {
+   "A": -18,
+   "B": 14,
+   "C": 2,
+   "D": 2
+  }
+ },
+ {
+  "opts": {
+   "hands": 12,
+   "seed": 26,
+   "style": "hk",
+   "styleRules": {
+    "minFan": 1,
+    "payScale": "full",
+    "discardPays": "full"
+   },
+   "appetite": 0.8
+  },
+  "totals": [
+   14,
+   2,
+   6,
+   -22
+  ],
+  "hands": [
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 1,
+    "moves": 38,
+    "winner": 1,
+    "from": 0,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "all-runs 1"
+    ],
+    "deltas": [
+     -4,
+     4,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 1,
+    "moves": 42,
+    "winner": 3,
+    "from": 2,
+    "also": [],
+    "total": 2,
+    "patterns": [
+     "seat-wind 1",
+     "seat-flower 1"
+    ],
+    "deltas": [
+     0,
+     0,
+     -8,
+     8
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 1,
+    "moves": 124,
+    "winner": 2,
+    "from": null,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "self-draw 1"
+    ],
+    "deltas": [
+     -2,
+     -2,
+     6,
+     -2
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 1,
+    "round": 1,
+    "moves": 96,
+    "winner": 2,
+    "from": 3,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "seat-flower 1"
+    ],
+    "deltas": [
+     0,
+     0,
+     4,
+     -4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 2,
+    "round": 1,
+    "moves": 86,
+    "winner": 0,
+    "from": 2,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "no-flowers 1"
+    ],
+    "deltas": [
+     4,
+     0,
+     -4,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 1,
+    "moves": 172,
+    "winner": 1,
+    "from": 2,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "seat-flower 1"
+    ],
+    "deltas": [
+     0,
+     4,
+     -4,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 2,
+    "moves": 120,
+    "winner": 2,
+    "from": 3,
+    "also": [],
+    "total": 2,
+    "patterns": [
+     "dragon 1",
+     "seat-flower 1"
+    ],
+    "deltas": [
+     0,
+     0,
+     8,
+     -8
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 2,
+    "moves": 81,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 3,
+    "patterns": [
+     "all-runs 1",
+     "self-draw 1",
+     "seat-flower 1"
+    ],
+    "deltas": [
+     24,
+     -8,
+     -8,
+     -8
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 2,
+    "moves": 71,
+    "winner": 2,
+    "from": 0,
+    "also": [],
+    "total": 2,
+    "patterns": [
+     "seat-flower 2"
+    ],
+    "deltas": [
+     -8,
+     0,
+     8,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 1,
+    "round": 2,
+    "moves": 71,
+    "winner": 3,
+    "from": 2,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "all-runs 1"
+    ],
+    "deltas": [
+     0,
+     0,
+     -4,
+     4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 2,
+    "moves": 70,
+    "winner": 2,
+    "from": 3,
+    "also": [],
+    "total": 2,
+    "patterns": [
+     "all-runs 1",
+     "no-flowers 1"
+    ],
+    "deltas": [
+     0,
+     0,
+     8,
+     -8
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 3,
+    "moves": 44,
+    "winner": 1,
+    "from": 3,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "no-flowers 1"
+    ],
+    "deltas": [
+     0,
+     4,
+     0,
+     -4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   }
+  ],
+  "ledger": {
+   "A": 14,
+   "B": 2,
+   "C": 6,
+   "D": -22
+  }
+ },
+ {
+  "opts": {
+   "hands": 12,
+   "seed": 27,
+   "style": "hk",
+   "styleRules": {
+    "flowers": false,
+    "minFan": 0
+   }
+  },
+  "totals": [
+   6,
+   -18,
+   2,
+   10
+  ],
+  "hands": [
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 1,
+    "moves": 84,
+    "winner": 2,
+    "from": 1,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "all-runs 1"
+    ],
+    "deltas": [
+     0,
+     -4,
+     4,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 1,
+    "moves": 132,
+    "winner": 0,
+    "from": 3,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "all-runs 1"
+    ],
+    "deltas": [
+     4,
+     0,
+     0,
+     -4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 1,
+    "moves": 186,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 1,
+    "moves": 125,
+    "winner": 2,
+    "from": 3,
+    "also": [],
+    "total": 0,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     4,
+     -4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 2,
+    "moves": 80,
+    "winner": 2,
+    "from": 3,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "all-runs 1"
+    ],
+    "deltas": [
+     0,
+     0,
+     4,
+     -4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 2,
+    "moves": 122,
+    "winner": 0,
+    "from": 3,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "dragon 1"
+    ],
+    "deltas": [
+     4,
+     0,
+     0,
+     -4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 2,
+    "moves": 62,
+    "winner": 3,
+    "from": 1,
+    "also": [],
+    "total": 0,
+    "patterns": [],
+    "deltas": [
+     0,
+     -4,
+     0,
+     4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 2,
+    "moves": 99,
+    "winner": 3,
+    "from": 1,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "dragon 1"
+    ],
+    "deltas": [
+     0,
+     -4,
+     0,
+     4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 1,
+    "round": 2,
+    "moves": 110,
+    "winner": 3,
+    "from": 1,
+    "also": [],
+    "total": 0,
+    "patterns": [],
+    "deltas": [
+     0,
+     -4,
+     0,
+     4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 2,
+    "round": 2,
+    "moves": 172,
+    "winner": 3,
+    "from": 2,
+    "also": [],
+    "total": 0,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     -4,
+     4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 3,
+    "round": 2,
+    "moves": 102,
+    "winner": 3,
+    "from": null,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "self-draw 1"
+    ],
+    "deltas": [
+     -2,
+     -2,
+     -2,
+     6
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 4,
+    "round": 2,
+    "moves": 80,
+    "winner": 3,
+    "from": 2,
+    "also": [],
+    "total": 1,
+    "patterns": [
+     "all-runs 1"
+    ],
+    "deltas": [
+     0,
+     0,
+     -4,
+     4
+    ],
+    "tableBonuses": [],
+    "lahs": [],
+    "surrendered": []
+   }
+  ],
+  "ledger": {
+   "A": 6,
+   "B": -18,
+   "C": 2,
+   "D": 10
+  }
+ }
+]

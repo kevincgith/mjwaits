@@ -179,6 +179,21 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
   lobby shows by its own feature.
 - **UI** (`src/styles/`): `STYLE_UI` per style - its situation chips, 設定 sheet, rules summary,
   points note. Names and units on `STYLE_LABEL`.
+- **Rules read once**: `rulesFor(style, saved)` caches what `rulesOf` makes of a saved object
+  (HKTW's normalizes its whole 台 rule set: ~0.13 ms a call). Hot paths - bots, waits, a
+  ledger's replay - use it, never `rulesOf` directly.
+- **Safety net** (tests, for changing any of this):
+  - `shared/engine/baseline.test.ts` - a fixed set of Play tables, keyed-in Ledger games and
+    both exports (the JSON backup and each game's CSV), snapshotted byte for byte in
+    `shared/engine/__baseline__/`. Its HKTW half was checked identical to main's code (Dec 2026).
+    A diff there is a change a player would see; if it's meant, rewrite with
+    `npx vitest run shared/engine/baseline.test.ts -u`.
+  - `shared/engine/styleKit.test.ts` - every registered style, no style named: random hands
+    (complete / waits / shanten / score agree), money sums to zero and the limit holds, whole
+    games with the kit's player and with the bots, Ledger games and the backup round trip.
+  - `worker/test/table.test.ts` "every style online" - three hands per style over real sockets.
+  - `shared/engine/testkit.ts` - the seeded player and table runner behind them (not bots.ts,
+    so retuning the bots never moves the baseline).
 - **Not yet there for JP**: a hook for a hand that ends with no winner (noten payments), riichi
   with a deposit (not 叮), furiten (not 過水), dora / a 14-tile dead wall, honba, abortive draws,
   and three-player tables (the app assumes four seats). Expect PlayFeatures to grow into rule
