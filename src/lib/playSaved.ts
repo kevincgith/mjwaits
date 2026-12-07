@@ -1,7 +1,7 @@
 // The game Play left on this phone, as the Play tab's page and start
 // screen show it (Continue) - read here, without loading Play itself.
 import type { GameState } from "@mjwaits/shared/engine/game";
-import { DEFAULT_STYLE, STYLE_LABEL, STYLE_SHAPE, type MjStyle } from "@mjwaits/shared/engine/styles/index";
+import { DEFAULT_STYLE, STYLE_LABEL, STYLE_SHAPE, isStyle, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 
 export const PLAY_SAVE_KEY = "mjwaits.play";
 
@@ -19,7 +19,8 @@ export function styleTagline(style: MjStyle = DEFAULT_STYLE): string {
 }
 
 // A game's style, when it isn't HKTW.
-const styleOfGame = (g: GameState) => (g.style && g.style !== DEFAULT_STYLE ? { style: g.style } : {});
+// (A style this build doesn't know - a newer build's save - shows as HKTW, not a crash.)
+const styleOfGame = (g: GameState) => (g.style && isStyle(g.style) && g.style !== DEFAULT_STYLE ? { style: g.style } : {});
 
 const WIND_CHARS = ["", "東", "南", "西", "北"];
 

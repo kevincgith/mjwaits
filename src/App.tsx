@@ -5070,6 +5070,8 @@ function dropDrafts() {
 
 // Scoring's hand and Situation card, as Back to Scoring brings them back.
 type ScoringSnapshot = {
+  // A style's own situation chips (HK's 槓上開花, 海底…); absent in older snapshots.
+  styleSituation?: Record<string, unknown> & { selfDraw: boolean };
   concealed: HandTile[];
   declared: DeclaredMeldTile[];
   bonus: BonusTile[];
@@ -7408,6 +7410,7 @@ function ScoringPanel({
   // The hand and the Situation card as they stand, kept with a hand sent to
   // the Ledger so its 食胡 sheet can bring them back (Back to Scoring).
   const snapshot = (): ScoringSnapshot => ({
+    styleSituation,
     concealed: concealedTiles,
     declared: declaredMelds,
     bonus: bonusTiles,
@@ -7457,6 +7460,7 @@ function ScoringPanel({
     setRobKong(snap.robKong);
     setDealerStreak(snap.dealerStreak);
     setManualVisibleExhaust(snap.manualVisibleExhaust);
+    if (snap.styleSituation) setStyleSituation(snap.styleSituation);
   };
 
   // The hand being entered is kept when the tab's left (this panel is only
@@ -7504,7 +7508,10 @@ function ScoringPanel({
     handleReset();
     setSeatWind(forScores.seatWind);
     setRoundWind(forScores.roundWind);
-    if (forScores.from === null) setSelfDraw(true);
+    if (forScores.from === null) {
+      setSelfDraw(true);
+      setStyleSituation((s) => ({ ...s, selfDraw: true }));
+    }
     const winners = forScores.draft?.entries.length ?? 1;
     if (winners > 1) setMultiWin(winners === 2 ? "double" : "triple");
     if (forScores.scan) handScannerRef.current?.trigger();
@@ -11309,7 +11316,8 @@ function App() {
     setAppStyleState(style);
     saveAppStyle(style);
   };
-  const [styleRules, setStyleRulesState] = useState<Partial<Record<MjStyle, unknown>>>({});
+  // (Each read once: the same object every render, so memos keyed on it hold.)
+  const [styleRules, setStyleRulesState] = useState<Partial<Record<MjStyle, unknown>>>(() => Object.fromEntries(shownStyles.map((s) => [s, loadStyleRules(s)])));
   const rulesFor = (style: MjStyle) => (style in styleRules ? styleRules[style] : loadStyleRules(style));
   const setRulesFor = (style: MjStyle, rules: unknown) => {
     setStyleRulesState((all) => ({ ...all, [style]: rules }));

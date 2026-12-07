@@ -904,7 +904,11 @@ export function botClaimFor(s: GameState, seat: number, own: BotProfile, rng: Rn
     // 叮 declared (that hand couldn't win again), nor off someone it has a
     // score to settle with.
     // (A 拉 or 踢 on the discarder counts toward it.)
-    if (profile.minTai > 0 && !p.riichi && !bearsGrudge(s, seat, from, profile) && liveTilesLeft(s) > 36 && winTai(s, seat) + lahAddOn(s.lahs, seat, from).amount < profile.minTai) return null;
+    // (minTai is in HKTW's 台, where 10 makes a big win: another style's
+    // unit scaled to it - never past that style's big win, where a limit's near.)
+    const engine = engineFor(gameStyle(s));
+    const bar = engine.builtIn ? profile.minTai : Math.min((profile.minTai * engine.bigWin) / 10, engine.bigWin);
+    if (profile.minTai > 0 && !p.riichi && !bearsGrudge(s, seat, from, profile) && liveTilesLeft(s) > 36 && winTai(s, seat) + lahAddOn(s.lahs, seat, from).amount < bar) return null;
     return { kind: "win" };
   }
   const melds = meldsNeeded(p, s);

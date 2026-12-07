@@ -326,6 +326,20 @@ describe("HK at Play's table", () => {
     expect(nextHand(won).dealer).toBe(s.dealer);
   });
 
+  it("搶槓 of an added kong at an HK table: shown to the table, robbed, scored with 搶槓", () => {
+    const s = hk();
+    const t: GameState = { ...s, players: s.players.map((p) => ({ ...p, melds: [], flowers: [] })), firstGoAround: false, discardsMade: 8 };
+    t.players[0] = { ...t.players[0], hand: parseHand("1m234567t2345b"), melds: [{ kind: "triplet", tiles: parseHand("111m"), concealed: false, from: 2 }] };
+    t.players[1] = { ...t.players[1], hand: parseHand("23m456789t234b55b") };
+    t.phase = { kind: "turn", seat: 0, drawn: { suit: "m", rank: 1 }, replacement: null };
+    const shown = applyTurnMove(t, { kind: "addedKong", tile: { suit: "m", rank: 1 } });
+    expect(shown.phase.kind === "claims" && shown.phase.robKong).toBe(true);
+    expect(claimOptions(shown, 1)).toEqual([{ kind: "win" }]);
+    const robbed = resolveClaims(shown, [null, { kind: "win" }, null, null]);
+    if (robbed.phase.kind !== "over") throw new Error("not over");
+    expect(robbed.phase.result.styleScore?.lines.map((l) => l.id)).toContain("rob-kong");
+  });
+
   it("搶槓 of a concealed kong: 十三么 only (HKMA: 暗槓不可以搶槓, 十三么除外)", () => {
     const s = hk();
     const base: GameState = { ...s, players: s.players.map((p) => ({ ...p, melds: [], flowers: [] })), firstGoAround: false, discardsMade: 8 };

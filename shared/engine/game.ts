@@ -1089,7 +1089,7 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
       p.hand = removeTiles(p.hand, [move.tile]);
       s.firstGoAround = false;
       // 搶槓: anyone who'd win on the added tile may take it first.
-      if (s.players.some((pl, i) => i !== seat && canWin(pl, move.tile))) {
+      if (s.players.some((pl, i) => i !== seat && canWin(pl, move.tile, s) && winWorthIt(s, i, seat, move.tile, null, true))) {
         s.phase = { kind: "claims", from: seat, tile: move.tile, robKong: true, ...(chain ? { chain: { ...chain } } : {}) };
         return s;
       }
