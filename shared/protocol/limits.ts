@@ -4,7 +4,7 @@
 
 // Bumped whenever a message changes shape. The server answers a `hello` with
 // a different version with an error asking the page to reload.
-export const PROTOCOL_VERSION = 8; // 8: tables and Scores games carry a style (港式 HK: `style`, `styleRules`), and HK's moves (`flowerWin`); 2: the room shares a whole Scores-tab game; 3: tables play 換牌 and 獎池; 4: codes are 4 characters, a table asks if anyone's still watching (`here`); 5: a table's time chip (`extend`, `chips`); 6: a table's view carries how the game's going (`feel`); 7: someone watching asks the host to see every hand (`askSeeAll`, `answerSeeAll`), and talks on the walkie-talkie (`talking` names its talker)
+export const PROTOCOL_VERSION = 8; // 8: tables and Scores games carry a style (港式 HK: `style`, `styleRules`), and HK's moves (`flowerWin`, `draw`: 補花); 2: the room shares a whole Scores-tab game; 3: tables play 換牌 and 獎池; 4: codes are 4 characters, a table asks if anyone's still watching (`here`); 5: a table's time chip (`extend`, `chips`); 6: a table's view carries how the game's going (`feel`); 7: someone watching asks the host to see every hand (`askSeeAll`, `answerSeeAll`), and talks on the walkie-talkie (`talking` names its talker)
 
 export const SEATS = 4;
 

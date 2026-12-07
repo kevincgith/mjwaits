@@ -75,23 +75,18 @@ export function hkBao(melds: readonly BaoMeld[]): Bao | null {
 }
 
 /**
- * 詐糊 (HKMA): the false winner loses what a limit hand off their discard
- * would cost them; the hand is then played again with the same dealer.
- * The rulebook gives that to no one (a tournament's points); a table's
- * money has to balance, so here it's shared out among the other three.
+ * 詐糊: the false winner pays each of the other three what one player pays
+ * on a limit 自摸 (the house's rule; HKMA's has them lose a limit off their
+ * own discard to no one, which a table's money can't do). The hand is
+ * then played again with the same dealer.
  */
-export function hkFalseWin(offender: number, rules: Pick<HkRules, "payScale" | "discardPays" | "limitFan">, seats = 4): number[] {
-  const other = (offender + 1) % seats;
-  const cost = -hkPayments({ winner: other, fan: rules.limitFan, discarder: offender }, rules, seats)[offender];
+export function hkFalseWin(offender: number, rules: Pick<HkRules, "payScale" | "limitFan">, seats = 4): number[] {
+  const each = 2 * hkPoints(rules.limitFan, rules.payScale);
   const out = Array<number>(seats).fill(0);
-  const others = Array.from({ length: seats - 1 }, (_, i) => (offender + 1 + i) % seats);
-  const each = Math.floor(cost / others.length);
-  let left = cost - each * others.length;
-  for (const s of others) {
-    const share = each + (left > 0 ? 1 : 0);
-    if (left > 0) left--;
-    out[s] += share;
-    out[offender] -= share;
+  for (let s = 0; s < seats; s++) {
+    if (s === offender) continue;
+    out[s] += each;
+    out[offender] -= each;
   }
   return out;
 }

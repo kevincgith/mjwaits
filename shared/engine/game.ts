@@ -145,9 +145,12 @@ export type Phase =
   // pung (see swapDiscardBan). Optional so games saved before it load as "none".
   // `chain`: the kongs and bonus tiles replaced so far this turn, for 槓摸 /
   // 花摸 on a win at the end of it.
-  // `flowerWin`: 花糊 may be declared now - this draw brought the 7th or 8th
-  // bonus tile (or a hand dealt seven is at its first turn); see bonusWinOpen.
-  | { kind: "turn"; seat: number; drawn: Tile | null; replacement: "flower" | "kong" | null; forbidden?: Tile[]; chain?: Chain; flowerWin?: true }
+  // `flowerWin`: 花糊 may be declared now (see canFlowerWin).
+  // `owed`: the turn waits on that choice before its draw - the bonus tile
+  // that opened 花糊 not yet replaced ("back", from the wall's end), or a
+  // hand dealt seven at its first draw ("front"). 補花 (the `draw` move)
+  // passes 花糊 up and draws; nothing else can be done till then.
+  | { kind: "turn"; seat: number; drawn: Tile | null; replacement: "flower" | "kong" | null; forbidden?: Tile[]; chain?: Chain; flowerWin?: true; owed?: "front" | "back" }
   // `seat` just discarded `tile`; the others may claim it. `robKong`: `seat`
   // is adding `tile` to a pung instead - the others may only win on it (搶槓),
   // and it's in no one's pond; `chain` is that turn's, carried on if the kong
@@ -464,7 +467,17 @@ export const liveTilesLeft = (s: GameState) => Math.max(0, s.wall.length - DEAD_
 // replacement), setting aside any bonus tiles and replacing them from the
 // back. Returns the ordinary tile that ends up in hand, or null if the live
 // wall ran out first. Mutates `s`.
-function drawInto(s: GameState, seat: number, fromBack: boolean): { tile: Tile | null; flowered: boolean; flowers: number } {
+interface Drawn {
+  tile: Tile | null;
+  flowered: boolean;
+  flowers: number;
+  // 花糊: stopped on the bonus tile that opened it, before its replacement.
+  paused?: true;
+}
+
+// `pause`: a draw in play (not the deal) - it stops on a bonus tile that
+// opens 花糊 (see flowerWinOpens).
+function drawInto(s: GameState, seat: number, fromBack: boolean, pause = false): Drawn {
   let back = fromBack;
   let flowers = 0;
   // 神之手: the lucky seat's own draw (not a tile of the deal) may be one
@@ -489,6 +502,7 @@ function drawInto(s: GameState, seat: number, fromBack: boolean): { tile: Tile |
       if (rob) (s.tableBonuses ??= []).push({ seat: rob.seat, name: rob.name, deltas: collectFromOne(rob.seat, rob.from, FLOWER_ROBBERY), paid: false });
       flowers++;
       back = true;
+      if (pause && flowerWinOpens(s, seat)) return { tile: null, flowered: true, flowers, paused: true };
       continue;
     }
     s.players[seat].hand.push(w.tile);
@@ -736,9 +750,7 @@ export function dealHand(
     return s;
   }
   // The dealer's 17th tile: their first draw.
-  const { tile, flowered, flowers } = drawInto(s, opts.dealer, false);
-  s.phase = { kind: "turn", seat: opts.dealer, drawn: tile, replacement: flowered ? "flower" : null, ...extendChain(undefined, 0, flowers), ...bonusWinOpen(s, opts.dealer, 0) };
-  return s;
+  return dealerFirstDraw(s);
 }
 
 // ---- What a seat can do ---------------------------------------------------
@@ -748,18 +760,47 @@ export const meldsNeeded = (p: Player, t?: TableStyle) => styleEngine(t).shape.m
 // Past its first turn (a game saved before `played` was kept goes by its pond).
 const hasPlayed = (p: Player) => !!p.played || p.discards.length > 0;
 
-// 花糊 (where the style plays it): open at a turn whose draw brought `seat`
-// its 7th or 8th bonus tile (`before`: how many it had), or at the first
-// turn of a hand dealt seven or more - nothing called, nothing thrown.
-// Discarding, konging or a 自摸 instead passes it up.
-function bonusWinOpen(s: GameState, seat: number, before: number): { flowerWin?: true } {
-  if (!playFeatures(s).bonusWin) return {};
+// 花糊 (where the style plays it, HKMA rules): declared on the bonus tile
+// that makes 7 or 8, before it's replaced - replacing it (補花) passes it
+// up. A hand dealt seven declares at its first draw instead of drawing -
+// nothing called first; the dealer, whose deal is its draw, at its first
+// turn. Only where 花糊 is worth a win at this table.
+const bonusWinWorth = (s: GameState, seat: number) => {
   const p = s.players[seat];
-  const n = p.flowers.length;
-  const drewIt = (n >= 7 && before < 7) || (n >= 8 && before < 8);
-  const dealtIt = n >= 7 && !hasPlayed(p) && p.melds.length === 0;
-  if (!drewIt && !dealtIt) return {};
-  return winWorthIt(s, seat, null, p.hand[p.hand.length - 1], null, false, true) ? { flowerWin: true } : {};
+  return playFeatures(s).bonusWin && winWorthIt(s, seat, null, p.hand[p.hand.length - 1], null, false, true);
+};
+// The bonus tile just drawn makes 7 or 8.
+function flowerWinOpens(s: GameState, seat: number): boolean {
+  const n = s.players[seat].flowers.length;
+  return (n === 7 || n === 8) && bonusWinWorth(s, seat);
+}
+// Dealt seven or more, at the first turn, nothing called.
+function dealtFlowerWin(s: GameState, seat: number): boolean {
+  const p = s.players[seat];
+  return p.flowers.length >= 7 && !hasPlayed(p) && p.melds.length === 0 && bonusWinWorth(s, seat);
+}
+
+// The turn after a draw (`d`), or - stopped on a bonus tile that opens 花糊
+// - the pause before its replacement. `chain`, `kongs`: as extendChain;
+// `carried`: bonus tiles drawn this turn before `d` (a 補花 after a pause).
+// (The bonus tile a pause stopped on isn't in its chain: the 花糊 is won on
+// it, so a kong's replacement that brought it stays 槓上.)
+function afterDraw(s: GameState, seat: number, d: Drawn, chain: Chain | undefined, kongs: number, replacement: "kong" | null, carried = 0): GameState {
+  if (d.paused) {
+    s.phase = { kind: "turn", seat, drawn: null, replacement: "flower", ...extendChain(chain, kongs, carried + d.flowers - 1), flowerWin: true, owed: "back" };
+    return s;
+  }
+  if (!d.tile) return endInDraw(s);
+  s.phase = { kind: "turn", seat, drawn: d.tile, replacement: d.flowered || carried ? "flower" : replacement, ...extendChain(chain, kongs, carried + d.flowers) };
+  return s;
+}
+
+// The dealer's first draw, ending the deal.
+function dealerFirstDraw(s: GameState): GameState {
+  const seat = s.dealer;
+  afterDraw(s, seat, drawInto(s, seat, false, true), undefined, 0, null);
+  if (s.phase.kind === "turn" && !s.phase.owed && dealtFlowerWin(s, seat)) s.phase.flowerWin = true;
+  return s;
 }
 
 /** 花糊: whether `seat` may win on its bonus tiles now. */
@@ -782,7 +823,7 @@ export const canWin = (p: Player, extra?: Tile, t?: TableStyle) =>
 
 // Whether `seat` may 自摸 now: a winning hand, not passed up, worth a win.
 export function canSelfDraw(s: GameState, seat: number): boolean {
-  if (s.phase.kind !== "turn" || s.phase.seat !== seat) return false;
+  if (s.phase.kind !== "turn" || s.phase.seat !== seat || s.phase.owed) return false;
   const p = s.players[seat];
   if (!canWin(p, undefined, s)) return false;
   return winWorthIt(s, seat, null, s.phase.drawn ?? p.hand[p.hand.length - 1], s.phase.chain ?? null, false);
@@ -817,6 +858,8 @@ export type TurnMove =
   | { kind: "selfDraw" }
   // 花糊: win on the bonus tiles alone (see canFlowerWin).
   | { kind: "flowerWin" }
+  // 補花: pass 花糊 up and draw (only while the turn owes its draw).
+  | { kind: "draw" }
   | { kind: "concealedKong"; tile: Tile }
   | { kind: "addedKong"; tile: Tile };
 
@@ -839,8 +882,8 @@ const claimedPungTile = (p: Player) => {
 // claimed (see claimedPungTile).
 export function kongOptions(p: Player, phase?: GameState["phase"]): KongMove[] {
   const moves: KongMove[] = [];
-  // A locked 叮 hand can't kong.
-  if (p.riichi) return moves;
+  // A locked 叮 hand can't kong; nor a turn still owing its draw (花糊).
+  if (p.riichi || (phase?.kind === "turn" && phase.owed)) return moves;
   if (phase && justClaimed(phase)) {
     const t = claimedPungTile(p);
     return t ? [{ kind: "addedKong", tile: t }] : moves;
@@ -982,11 +1025,12 @@ export function riichiForcedDiscard(s: GameState): Tile | null {
 // ---- Transitions ----------------------------------------------------------
 
 function nextTurn(s: GameState, seat: number): GameState {
-  const flowersBefore = s.players[seat].flowers.length;
-  const { tile, flowered, flowers } = drawInto(s, seat, false);
-  if (!tile) return endInDraw(s);
-  s.phase = { kind: "turn", seat, drawn: tile, replacement: flowered ? "flower" : null, ...extendChain(undefined, 0, flowers), ...bonusWinOpen(s, seat, flowersBefore) };
-  return s;
+  // 花糊 on a hand dealt seven: declared instead of the first draw.
+  if (liveTilesLeft(s) > 0 && dealtFlowerWin(s, seat)) {
+    s.phase = { kind: "turn", seat, drawn: null, replacement: null, flowerWin: true, owed: "front" };
+    return s;
+  }
+  return afterDraw(s, seat, drawInto(s, seat, false, true), undefined, 0, null);
 }
 
 function endInDraw(s: GameState): GameState {
@@ -1004,8 +1048,17 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
   const phase = state.phase;
   const seat = phase.seat;
   const p = s.players[seat];
+  if (phase.owed && move.kind !== "flowerWin" && move.kind !== "draw") throw new Error("花糊 or 補花 first");
 
   switch (move.kind) {
+    case "draw": {
+      if (!phase.owed) throw new Error("補花: only while 花糊 waits");
+      const { chain } = phase;
+      // (A bonus tile the pause stopped on joins the chain now: see afterDraw.)
+      return phase.owed === "back"
+        ? afterDraw(s, seat, drawInto(s, seat, true, true), chain, 0, null, 1)
+        : afterDraw(s, seat, drawInto(s, seat, false, true), chain, 0, null);
+    }
     case "discard": {
       if (forbiddenDiscards(state).some((t) => sameTile(t, move.tile))) throw new Error("食替: can't discard that now");
       if (p.riichi) {
@@ -1055,7 +1108,7 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
       return finishWin(s, seat, null, phase.drawn ?? p.hand[p.hand.length - 1], phase.chain ?? null);
     }
     case "flowerWin": {
-      if (!phase.flowerWin) throw new Error("花糊: only on the draw that brings your 7th or 8th flower");
+      if (!phase.flowerWin) throw new Error("花糊: only on the bonus tile that makes your 7th or 8th flower");
       return finishStyleWins(s, [seat], null, phase.drawn ?? p.hand[p.hand.length - 1], phase.chain ?? null, false, true);
     }
     case "concealedKong":
@@ -1141,11 +1194,7 @@ function completeAddedKong(s: GameState, seat: number, tile: Tile): GameState {
 function kongReplacement(s: GameState, seat: number): GameState {
   // The turn's chain so far (an added kong passes it through 搶槓's claims).
   const before = s.phase.kind === "turn" || s.phase.kind === "claims" ? s.phase.chain : undefined;
-  const flowersBefore = s.players[seat].flowers.length;
-  const { tile, flowered, flowers } = drawInto(s, seat, true);
-  if (!tile) return endInDraw(s);
-  s.phase = { kind: "turn", seat, drawn: tile, replacement: flowered ? "flower" : "kong", ...extendChain(before, 1, flowers), ...bonusWinOpen(s, seat, flowersBefore) };
-  return s;
+  return afterDraw(s, seat, drawInto(s, seat, true, true), before, 1, "kong");
 }
 
 // Resolves a discard: `decisions[seat]` is that seat's claim, or null to pass
@@ -1398,12 +1447,8 @@ export function resolveClaims(state: GameState, decisions: (Claim | null)[]): Ga
   if (p.overWater && !isWinningHand(state.players[best], tile, s)) delete p.overWater;
   p.hand = removeTiles(p.hand, [tile, tile, tile]);
   p.melds.push({ kind: "kong", tiles: [tile, tile, tile, tile], concealed: false, from });
-  const flowersBefore = s.players[best].flowers.length;
-  const { tile: drawn, flowered, flowers } = drawInto(s, best, true);
-  if (!drawn) return endInDraw(s);
   // (包自摸: the chain remembers whose discard it began with.)
-  s.phase = { kind: "turn", seat: best, drawn, replacement: flowered ? "flower" : "kong", ...extendChain(kongBaoOn(s) ? { kongs: 0, flowers: 0, bao: from } : undefined, 1, flowers), ...bonusWinOpen(s, best, flowersBefore) };
-  return s;
+  return afterDraw(s, best, drawInto(s, best, true, true), kongBaoOn(s) ? { kongs: 0, flowers: 0, bao: from } : undefined, 1, "kong");
 }
 
 export function scoreWin(
@@ -1727,9 +1772,7 @@ export function swapTake(state: GameState, seat: number, picks: number[][]): Gam
     s.phase = { ...ph, round: ph.round + 1, stage: "give", piles: [null, null, null, null], took: [], takenBy: undefined, taker: s.dealer };
     return s;
   }
-  const { tile, flowered, flowers } = drawInto(s, s.dealer, false);
-  s.phase = { kind: "turn", seat: s.dealer, drawn: tile, replacement: flowered ? "flower" : null, ...extendChain(undefined, 0, flowers), ...bonusWinOpen(s, s.dealer, 0) };
-  return s;
+  return dealerFirstDraw(s);
 }
 
 // ---- Bots -------------------------------------------------------------------

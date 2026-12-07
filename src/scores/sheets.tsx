@@ -670,7 +670,7 @@ export function ZhaHuSheet({
 }) {
   const others = state.seats.map((_, s2) => s2).filter((s2) => s2 !== seat);
   const each = state.settings.zhaHu ?? DEFAULT_SETTINGS.zhaHu ?? 40;
-  // (A style may say what a 詐胡 costs: HK a limit discard, shared out.)
+  // (A style may say what a 詐胡 costs: HK a limit 自摸's share to each.)
   const styled = zhaHuDefaults(state, seat);
   const [amounts, setAmounts] = useState<string[]>(() =>
     others.map((s2) => String(initial?.find((x) => x.player === state.seats[s2])?.amount ?? styled?.[s2] ?? each)),
@@ -745,7 +745,7 @@ export function ZhaHuSheet({
           onPick={pick}
           onSelfLongPress={onWin}
           tagFor={(s2) => (s2 !== seat ? { text: "收", tone: "win" } : undefined)}
-          center={{ label: "詐胡", sub: `${fmt(each)} each`, on: true, tone: "lose" }}
+          center={{ label: "詐胡", sub: `${fmt(styled ? Math.max(...others.map((s2) => styled[s2])) : each)} each`, on: true, tone: "lose" }}
         />
       </div>
       <div className="sc-tai-row">

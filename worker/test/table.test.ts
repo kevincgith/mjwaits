@@ -1749,7 +1749,38 @@ describe("HK's own moves at an online table: 花糊 and 十三么 robbing a conc
     });
   const F = (kind: "flower" | "season", rank: 1 | 2 | 3 | 4) => ({ kind, rank });
 
-  it("花糊: the draw that brings your 7th flower offers it; sent over the wire, it wins and pays as a 自摸", { timeout: 60_000 }, async () => {
+  // You (seat 1, past your first turn) holding six flowers; seat 0 has just
+  // thrown 東 and nobody calls it; your draw is the 7th flower.
+  const seventhNext = (g: GameState) => {
+    g.players.forEach((p) => (p.flowers = []));
+    g.players[1].flowers = [F("flower", 1), F("flower", 2), F("flower", 3), F("flower", 4), F("season", 1), F("season", 2)];
+    g.players[1].played = true;
+    g.players[1].hand = g.players[1].hand.slice(0, 13);
+    g.players[0].hand = g.players[0].hand.slice(0, 13);
+    g.players[0].discards.push({ suit: "z", rank: 1 });
+    g.phase = { kind: "claims", from: 0, tile: { suit: "z", rank: 1 } };
+    g.firstGoAround = false;
+    g.discardsMade = 4;
+    g.wall = [{ bonus: F("season", 3) }, ...g.wall.filter((w) => "tile" in w)];
+    return resolveClaims(g, [null, null, null, null]);
+  };
+
+  it("補花 over the wire: passes 花糊 up, draws the replacement, and the turn goes on", { timeout: 60_000 }, async () => {
+    const { code, host } = await hkTable();
+    await plant(code, seventhNext);
+    const offered = await host.table((s) => s.view?.phase.kind === "turn" && s.view.phase.seat === 1);
+    host.send({ t: "move", step: offered.step, move: { kind: "draw" } });
+    const drew = await host.table((s) => s.step > offered.step && s.view?.phase.kind === "turn" && s.view.phase.seat === 1);
+    expect(host.errors).toEqual([]);
+    const ph = drew.view!.phase;
+    expect(ph.kind === "turn" && !ph.owed && !ph.flowerWin && !!ph.drawn && ph.replacement === "flower").toBe(true);
+    expect(drew.view!.players[1].hand).toHaveLength(14);
+    host.send({ t: "move", step: drew.step, move: { kind: "discard", tile: drew.view!.players[1].hand![0] } });
+    await host.table((s) => s.step > drew.step);
+    expect(host.errors).toEqual([]);
+  });
+
+  it("花糊: the bonus tile that makes your 7th stops your draw and offers it; sent over the wire, it wins and pays as a 自摸", { timeout: 60_000 }, async () => {
     const { code, host } = await hkTable();
     await plant(code, (g) => {
       g.players.forEach((p) => (p.flowers = []));
@@ -1766,8 +1797,10 @@ describe("HK's own moves at an online table: 花糊 and 十三么 robbing a conc
     });
     const offered = await host.table((s) => s.view?.phase.kind === "turn" && s.view.phase.seat === 1);
     const ph = offered.view!.phase;
-    expect(ph.kind === "turn" && ph.flowerWin).toBe(true);
+    expect(ph.kind === "turn" && ph.flowerWin && ph.owed === "back" && ph.drawn === null).toBe(true);
     expect(offered.view!.players[1].flowers).toHaveLength(7);
+    // (Its replacement not drawn: still 13 in hand.)
+    expect(offered.view!.players[1].hand).toHaveLength(13);
     host.send({ t: "move", step: offered.step, move: { kind: "flowerWin" } });
     const over = await host.table((s) => s.view?.phase.kind === "over");
     expect(host.errors).toEqual([]);

@@ -219,13 +219,13 @@ describe("HK 包 (HKMA rules)", () => {
 });
 
 describe("HK 詐糊", () => {
-  it("costs a limit hand off your discard, shared out among the other three", () => {
-    // 10番 at 半辣 = 64 points; 全銃: 256 off the discarder.
-    const d = hkFalseWin(2, DEFAULT_HK_RULES);
-    expect(d[2]).toBe(-256);
-    expect(d.reduce((a, b) => a + b, 0)).toBe(0);
-    expect([d[3], d[0], d[1]]).toEqual([86, 85, 85]);
-    // 半銃: what a limit off your discard costs you there, 2×.
-    expect(hkFalseWin(0, { ...DEFAULT_HK_RULES, discardPays: "half" })[0]).toBe(-128);
+  it("pays each of the other three a limit 自摸's share", () => {
+    // 10番 at 半辣 = 64 points; a 自摸 share is 2×: 128 to each.
+    expect(hkFalseWin(2, DEFAULT_HK_RULES)).toEqual([128, 128, -384, 128]);
+    // 半銃 / 全銃 don't change it; the points scale and the limit do.
+    const halfShot = { ...DEFAULT_HK_RULES, discardPays: "half" as const };
+    expect(hkFalseWin(0, halfShot)).toEqual([-384, 128, 128, 128]);
+    expect(hkFalseWin(0, { ...DEFAULT_HK_RULES, payScale: "full" })[1]).toBe(2 * 2 ** 9);
+    expect(hkFalseWin(0, { ...DEFAULT_HK_RULES, limitFan: 8 })[1]).toBe(2 * hkPoints(8, "half"));
   });
 });

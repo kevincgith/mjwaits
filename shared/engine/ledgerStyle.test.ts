@@ -15,7 +15,7 @@ describe("ledger - HK games", () => {
   });
 
   it("詐胡's default amounts: HK's from its engine, HKTW's from the 設定", () => {
-    expect(zhaHuDefaults(replay(newGame(seats, 0, DEFAULT_SETTINGS, "hk")), 1)).toEqual([85, -256, 86, 85]);
+    expect(zhaHuDefaults(replay(newGame(seats, 0, DEFAULT_SETTINGS, "hk")), 1)).toEqual([128, -384, 128, 128]);
     expect(zhaHuDefaults(replay(newGame(seats, 0, DEFAULT_SETTINGS)), 1)).toBeNull();
   });
 

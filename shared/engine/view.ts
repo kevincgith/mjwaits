@@ -78,8 +78,9 @@ export type PhaseView =
   // everyone - that they're holding a tile just drawn (not which: whether a
   // player drew or called is seen by all), so it can stand apart.
   // `chain` (the kongs and bonus tiles replaced this turn) for everyone: all were seen.
-  // `flowerWin` (花糊 may be declared) for everyone: the flowers are in sight.
-  | { kind: "turn"; seat: number; drawn: Tile | null; drew?: true; replacement: "flower" | "kong" | null; forbidden?: Tile[]; chain?: Chain; flowerWin?: true }
+  // `flowerWin` (花糊 may be declared) and `owed` (it waits on that before
+  // its draw) for everyone: the flowers are in sight.
+  | { kind: "turn"; seat: number; drawn: Tile | null; drew?: true; replacement: "flower" | "kong" | null; forbidden?: Tile[]; chain?: Chain; flowerWin?: true; owed?: "front" | "back" }
   | { kind: "claims"; from: number; tile: Tile; robKong?: true; concealedKong?: true } // robKong: a kong shown for 搶槓, not a discard (concealedKong: a 暗槓, robbed by 十三么 only)
   // 換牌: every pile laid face down - your own you see, the others' only as
   // backs ("back"); a place taken, empty (null); and who took each.
@@ -195,6 +196,7 @@ export function viewFor(s: GameState, you: number, shown: (seat: number) => bool
       ...(mine && s.phase.forbidden ? { forbidden: copyTiles(s.phase.forbidden) } : {}),
       ...(s.phase.chain ? { chain: { ...s.phase.chain } } : {}),
       ...(s.phase.flowerWin ? { flowerWin: true as const } : {}),
+      ...(s.phase.owed ? { owed: s.phase.owed } : {}),
     };
   } else if (s.phase.kind === "claims") {
     phase = { kind: "claims", from: s.phase.from, tile: { ...s.phase.tile }, ...(s.phase.robKong ? { robKong: true as const } : {}), ...(s.phase.concealedKong ? { concealedKong: true as const } : {}) };

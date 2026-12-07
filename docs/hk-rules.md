@@ -88,7 +88,7 @@ Each rule below is marked:
 | 槓上開花 | 1 | win on a kong replacement draw; a flower drawn since the kong makes it a plain 自摸 (HKMA: 摸花等於狀態重設) |
 | 槓上槓自摸 | limit | two kongs in a row, then win on the second replacement draw (HKMA; replaces 槓上開花) |
 | 海底撈月 | 1 | win on the last tile |
-| 小花糊 | 3 | 花牌 tables: win on 7 bonus tiles, whatever the hand - declared at the turn whose draw brought the 7th (or the first turn of a hand dealt 7); no 自摸 番, 海底 / 槓上 may add; paid as a 自摸, no 包. Discarding, konging or a 自摸 passes it up. At Play's table the replacement tile has already been drawn when you choose |
+| 小花糊 | 3 | 花牌 tables: win on 7 bonus tiles, whatever the hand - declared on the bonus tile that makes 7, before its replacement: the draw stops there and the turn offers 花糊 or 補花 (the `draw` move), nothing else; 補花 passes it up. A non-dealer dealt 7 declares instead of its first draw (nothing called first); the dealer dealt 7, at its first turn. No 自摸 番; 海底 / 槓上 may add (a kong's replacement that's the 7th stays 槓上); paid as a 自摸, no 包. Only where it's worth 起糊 |
 | 大花糊 | limit | the same on all 8 |
 | 搶槓 | 1 | paid as a discard by the kong player (HKMA pays it as a 自摸 by them alone - kept as a discard by choice, 2026-12-07) |
 
@@ -105,7 +105,7 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 | 拉/踢, 反雪 | ≠ | none in HK |
 | Jackpot | ? | off |
 | 包 (responsibility) | HK | HKMA rules, 自摸 only (off a discard the discarder pays): 十二章包 - whoever gave the 4th shown set; 大三元包 - whoever gave the 3rd dragon set. A concealed kong as that set: no 包. 包後不包先: with both, the later. No kong 包自摸 (槓後自摸不用包). `hkBao` |
-| 詐糊 (false win) | HK | HKMA: the false winner loses a limit hand off their own discard (全銃: 4× the limit points) and the hand is replayed, same dealer. The rulebook gives it to no one; the app shares it out among the other three so the money balances (`hkFalseWin`, the Scores 詐胡 sheet's default amounts) |
+| 詐糊 (false win) | ≠ | House rule (Kevin): the false winner pays each of the other three a limit 自摸's share (10番 at 半辣: 128 each, 384 in all), and the hand is replayed, same dealer. HKMA has them lose a limit off their own discard to no one - points a cash table can't take (`hkFalseWin`, the Scores 詐胡 sheet's default amounts) |
 | Minimum check | HK | a hand under 起糊 can't be entered as a win (it's a 詐糊) |
 
 ## 5. Impact on the app

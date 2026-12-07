@@ -151,7 +151,7 @@ export const enginePays = (style: MjStyle | undefined): boolean => !engineFor(st
 
 /**
  * 詐胡: what each other seat gets by default when `seat` calls a false win -
- * the style's (HK: a limit discard shared out), else null (the 設定 amount).
+ * the style's (HK: a limit 自摸's share each), else null (the 設定 amount).
  */
 export function zhaHuDefaults(state: Partial<Pick<ReplayState, "style" | "styleRules">>, seat: number): number[] | null {
   const engine = engineFor(styleOf(state.style));

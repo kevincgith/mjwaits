@@ -2831,7 +2831,11 @@ export function PlayPanel({
   // hand is drawn without the tiles still flying to it.
   const incoming = (seat: number) => flights.filter((f) => f.to === seat).map((f) => f.real);
   const comingToMe = useMemo(() => incoming(HUMAN), [flights]); // eslint-disable-line react-hooks/exhaustive-deps
-  const myTurn = seated && waitedOn && game.phase.kind === "turn" && game.phase.seat === HUMAN && !swapSettling;
+  const myMove = seated && waitedOn && game.phase.kind === "turn" && game.phase.seat === HUMAN && !swapSettling;
+  // 花糊 open on a bonus tile not yet replaced: 花糊 or 補花, nothing else
+  // (no throw, no kong) till then.
+  const myFlowerPause = myMove && game.phase.kind === "turn" && !!game.phase.owed;
+  const myTurn = myMove && !myFlowerPause;
   // The dealer's first draw, kept out of sight while the swap settles.
   const heldDraw = (seat: number) => (swapSettling && game.phase.kind === "turn" && game.phase.seat === seat && game.phase.drawn ? game.phase.drawn : null);
   const swapDeal = swapPhase && dealFresh && swapPhase.round === 1 && swapPhase.stage === "give" && swapPhase.piles.every((p) => !p) ? JSON.stringify([game.dealer, game.dealerStreak, game.roundWind, game.dice, swapPhase.dice]) : null;
@@ -3180,6 +3184,8 @@ export function PlayPanel({
   // advisor's discard.
   const turnTimeout = useRef(() => {});
   turnTimeout.current = () => {
+    // (Out of time on 花糊: it's declared, as the table does for you online.)
+    if (myFlowerPause) return doTurn({ kind: "flowerWin" });
     if (riichiArmed && riichiTiles.length) {
       const ready = (t: Tile | null | undefined): t is Tile => !!t && riichiTiles.some((r) => sameTile(r, t));
       const pick = selected !== null ? handTiles[selected] : null;
@@ -3208,7 +3214,7 @@ export function PlayPanel({
     if (move.kind === "selfDraw") showBurst(HUMAN, "自摸");
     else if (move.kind === "flowerWin") showBurst(HUMAN, "花糊");
     else if (move.kind === "discard" && move.riichi) showBurst(HUMAN, "叮");
-    else if (move.kind !== "discard") showBurst(HUMAN, "槓");
+    else if (move.kind !== "discard" && move.kind !== "draw") showBurst(HUMAN, "槓");
     advance(applyTurnMove(game, move));
   };
 
@@ -3288,7 +3294,7 @@ export function PlayPanel({
             } else if (m.kind === "discard" && m.riichi) {
               showBurst(seat, "叮");
               sayRiichi(seat);
-            } else if (m.kind !== "discard") showBurst(seat, "槓");
+            } else if (m.kind !== "discard" && m.kind !== "draw") showBurst(seat, "槓");
             advance(applyTurnMove(game, m));
           }, botDelay(0.4, phase.drawn === null) * SPEEDS[speed].factor);
         });
@@ -3312,7 +3318,7 @@ export function PlayPanel({
           } else if (m.kind === "discard" && m.riichi) {
             showBurst(phase.seat, "叮");
             sayRiichi(phase.seat);
-          } else if (m.kind !== "discard") showBurst(phase.seat, "槓");
+          } else if (m.kind !== "discard" && m.kind !== "draw") showBurst(phase.seat, "槓");
           advance(applyTurnMove(game, m));
         }, Math.max(0, botDelay(difficulty, phase.drawn === null) * factor - waited));
       }, BOT_THINK_AFTER_MS * factor);
@@ -3346,7 +3352,7 @@ export function PlayPanel({
   // decide, and on running out passes on a call or throws the drawn tile.
   // (Not while the deal's dice are rolling: no tap is taken then, so the
   // dealer's first turn isn't timed until they've landed.)
-  const deciding = !autoplay && !setupOpen && !rolling && (myTurn || humanClaims.length > 0 || swapGiving || myTake);
+  const deciding = !autoplay && !setupOpen && !rolling && (myTurn || myFlowerPause || humanClaims.length > 0 || swapGiving || myTake);
   // What the timer runs for: a move - or, on 換牌, your give or take (the
   // bots giving alongside you don't restart it).
   const timerFor: unknown = swapPhase ? [game.dealer, game.dealerStreak, game.roundWind, swapPhase.round, swapPhase.stage, swapPhase.taker].join() : game;
@@ -3556,8 +3562,9 @@ export function PlayPanel({
   // (A winning hand worth a win at this table - HK's 起糊 too. Online the
   // view carries the style and its rules, and the server checks again.)
   const canSelfDraw = myTurn && seatCanSelfDraw(game, HUMAN);
-  // 花糊: on the draw that brought your 7th or 8th flower.
-  const canFlowerWin = myTurn && seatCanFlowerWin(game, HUMAN);
+  // 花糊: on the bonus tile that makes your 7th or 8th flower, before it's
+  // replaced (or a hand dealt seven, at its first draw).
+  const canFlowerWin = (myTurn || myFlowerPause) && seatCanFlowerWin(game, HUMAN);
   const selfDrawGrey = myTurn && !autoplay && selfDrawBarred(me, game);
   const myKongs = myTurn && liveTilesLeft(game) > 0 ? kongOptions(me, game.phase) : [];
 
@@ -4715,6 +4722,11 @@ export function PlayPanel({
                   {canFlowerWin && (
                     <button type="button" className="play-call is-win is-long" onClick={() => doTurn({ kind: "flowerWin" })} title="花糊 - win on your flowers, whatever your hand">
                       花糊
+                    </button>
+                  )}
+                  {myFlowerPause && !autoplay && (
+                    <button type="button" className="play-call is-pass is-long" onClick={() => doTurn({ kind: "draw" })} title="補花 - pass 花糊 up and draw">
+                      補花
                     </button>
                   )}
                   {canSelfDraw && (

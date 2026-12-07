@@ -271,6 +271,8 @@ function claimAction(s: GameState, c: Claim): number {
 // or a person did).
 export function turnMoveAction(move: TurnMove): number {
   if (move.kind === "selfDraw" || move.kind === "flowerWin") return A_SELF_DRAW;
+  // (補花: 花糊 passed up - HK only, where no network plays.)
+  if (move.kind === "draw") return A_PASS;
   if (move.kind === "discard") return (move.riichi ? A_RIICHI : A_DISCARD) + kindIndex(move.tile);
   return A_KONG;
 }

@@ -246,21 +246,31 @@ describe("HK at Play's table", () => {
     const F = (kind: "flower" | "season", rank: 1 | 2 | 3 | 4) => ({ kind, rank });
     const SIX = [F("flower", 1), F("flower", 2), F("flower", 3), F("flower", 4), F("season", 1), F("season", 2)];
     // `seat` holding `flowers`, to draw next: the wall's front a bonus tile, a plain tile behind it.
-    function drawingFlower(flowers: { kind: "flower" | "season"; rank: 1 | 2 | 3 | 4 }[], next: { kind: "flower" | "season"; rank: 1 | 2 | 3 | 4 }, styleRules: unknown = DEFAULT_HK_RULES) {
+    // `played`: past its first turn (false: a hand dealt `flowers`).
+    function drawingFlower(flowers: { kind: "flower" | "season"; rank: 1 | 2 | 3 | 4 }[], next: { kind: "flower" | "season"; rank: 1 | 2 | 3 | 4 }, styleRules: unknown = DEFAULT_HK_RULES, played = true) {
       const s = hk(styleRules);
       const from = s.dealer;
       const seat = (from + 1) % 4;
       const t = onDiscard(s, seat, "123456m789t2b", from, { suit: "z", rank: 1 });
-      t.players[seat] = { ...t.players[seat], flowers: flowers.map((f) => ({ ...f })) };
+      t.players[seat] = { ...t.players[seat], flowers: flowers.map((f) => ({ ...f })), ...(played ? { played: true } : {}) };
       t.wall = [{ bonus: next }, { tile: { suit: "z", rank: 7 } }, ...t.wall.filter((w) => "tile" in w)];
       return { s: resolveClaims(t, [null, null, null, null]), seat };
     }
 
-    it("小花糊: the draw that brings the 7th flower may win on them - 3番, no 自摸 番, paid as a 自摸", () => {
+    const turnOf = (s: GameState) => (s.phase.kind === "turn" ? s.phase : null);
+
+    it("小花糊: the bonus tile that makes 7 stops the draw - 花糊 before its replacement, 3番, no 自摸 番, paid as a 自摸", () => {
       const { s, seat } = drawingFlower(SIX, F("season", 3));
-      expect(s.phase.kind === "turn" && s.phase.seat === seat && s.phase.flowerWin).toBe(true);
+      // (Marked as having played, so it isn't a hand dealt seven.)
+      expect(turnOf(s)).toMatchObject({ seat, drawn: null, flowerWin: true, owed: "back" });
+      // (Nothing added to the hand: the replacement isn't drawn.)
+      expect(s.players[seat].hand).toHaveLength(10);
       expect(canFlowerWin(s, seat)).toBe(true);
+      // Nothing else till it's chosen: no throw, no 自摸.
+      expect(canSelfDraw(s, seat)).toBe(false);
+      expect(() => applyTurnMove(s, { kind: "discard", tile: s.players[seat].hand[0] })).toThrow(/花糊 or 補花/);
       expect(botTurnMove(s)).toEqual({ kind: "flowerWin" });
+      expect(botTurnFor(s, profileById("veteran")).move).toEqual({ kind: "flowerWin" });
       const after = applyTurnMove(s, { kind: "flowerWin" });
       if (after.phase.kind !== "over") throw new Error("not over");
       const r = after.phase.result;
@@ -273,20 +283,65 @@ describe("HK at Play's table", () => {
     });
 
     it("大花糊: all eight, a limit hand", () => {
-      const { s, seat } = drawingFlower([...SIX, F("season", 3)], F("season", 4));
-      expect(canFlowerWin(s, seat)).toBe(true);
+      const { s } = drawingFlower([...SIX, F("season", 3)], F("season", 4), DEFAULT_HK_RULES, true);
+      expect(turnOf(s)?.owed).toBe("back");
       const after = applyTurnMove(s, { kind: "flowerWin" });
       if (after.phase.kind !== "over") throw new Error("not over");
       expect(after.phase.result.styleScore?.lines.map((l) => l.id)).toEqual(["big-flower-win"]);
       expect(after.phase.result.styleScore?.limit).toBe(true);
     });
 
-    it("passed up by a discard; not open on a draw that brings no flower, nor without flowers in play", () => {
+    it("補花 passes it up and draws the replacement - the turn goes on as a draw", () => {
       const { s, seat } = drawingFlower(SIX, F("season", 3));
-      const tile = s.phase.kind === "turn" ? s.phase.drawn! : null;
-      const thrown = applyTurnMove(s, { kind: "discard", tile: tile! });
-      expect(canFlowerWin(thrown, seat)).toBe(false);
-      expect(() => applyTurnMove({ ...s, phase: { ...(s.phase as Extract<GameState["phase"], { kind: "turn" }>), flowerWin: undefined } }, { kind: "flowerWin" })).toThrow(/花糊/);
+      const back = s.wall[s.wall.length - 1];
+      const drew = applyTurnMove(s, { kind: "draw" });
+      const t = turnOf(drew)!;
+      expect(t).toMatchObject({ seat, replacement: "flower" });
+      expect(t.owed).toBeUndefined();
+      expect(t.flowerWin).toBeUndefined();
+      expect(t.chain?.flowers).toBe(1);
+      expect(canFlowerWin(drew, seat)).toBe(false);
+      expect(drew.players[seat].hand).toHaveLength(s.players[seat].hand.length + 1);
+      if ("tile" in back) expect(t.drawn).toEqual(back.tile);
+      // 補花 only while 花糊 waits.
+      expect(() => applyTurnMove(drew, { kind: "draw" })).toThrow(/補花/);
+      // A replacement that's the 8th: 大花糊 open again, on that one.
+      const { s: s2 } = drawingFlower(SIX, F("season", 3));
+      s2.wall = [...s2.wall, { bonus: F("season", 4) }];
+      const eighth = applyTurnMove(s2, { kind: "draw" });
+      expect(turnOf(eighth)).toMatchObject({ drawn: null, owed: "back", flowerWin: true });
+      expect(eighth.players[seat].flowers).toHaveLength(8);
+    });
+
+    it("a hand dealt seven: 花糊 instead of its first draw; drawing passes it up", () => {
+      const { s, seat } = drawingFlower([...SIX, F("season", 3)], F("season", 4), DEFAULT_HK_RULES, false);
+      expect(turnOf(s)).toMatchObject({ seat, drawn: null, owed: "front", flowerWin: true });
+      // Nothing drawn yet: the 8th is still on the wall.
+      expect(s.players[seat].flowers).toHaveLength(7);
+      const won = applyTurnMove(s, { kind: "flowerWin" });
+      expect(won.phase.kind === "over" && won.phase.result.styleScore?.lines.map((l) => l.id)).toEqual(["small-flower-win"]);
+      // 補花 / draw: the front tile, the 8th - 大花糊 open on it.
+      const drew = applyTurnMove(s, { kind: "draw" });
+      expect(turnOf(drew)).toMatchObject({ owed: "back", flowerWin: true });
+    });
+
+    it("the 7th as a kong's replacement: 花糊 counts 槓上自摸", () => {
+      const s = hk();
+      const seat = (s.dealer + 1) % 4;
+      s.players = s.players.map((p) => ({ ...p, melds: [], flowers: [] }));
+      s.players[seat] = { ...s.players[seat], hand: parseHand("1111m23456m789t2b"), flowers: SIX.map((f) => ({ ...f })), played: true };
+      s.wall = [...s.wall.filter((w) => "tile" in w), { bonus: F("season", 3) }];
+      s.phase = { kind: "turn", seat, drawn: null, replacement: null };
+      s.firstGoAround = false;
+      s.discardsMade = 8;
+      const konged = applyTurnMove(s, { kind: "concealedKong", tile: { suit: "m", rank: 1 } });
+      expect(turnOf(konged)).toMatchObject({ owed: "back", flowerWin: true, replacement: "flower" });
+      const won = applyTurnMove(konged, { kind: "flowerWin" });
+      if (won.phase.kind !== "over") throw new Error("not over");
+      expect(won.phase.result.styleScore?.lines.map((l) => l.id)).toEqual(expect.arrayContaining(["small-flower-win", "kong-draw"]));
+    });
+
+    it("not open on a draw that brings no flower, nor without flowers in play", () => {
       const noFlowers = drawingFlower(SIX, F("season", 3), { ...DEFAULT_HK_RULES, flowers: false });
       expect(canFlowerWin(noFlowers.s, noFlowers.seat)).toBe(false);
       // Already at seven before this draw, and a plain tile drawn: nothing new.

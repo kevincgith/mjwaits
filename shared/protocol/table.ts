@@ -44,6 +44,7 @@ export const MoveSchema = tagged({
   discard: object({ kind: literal("discard"), tile: TileSchema, riichi: optional(bool) }),
   selfDraw: object({ kind: literal("selfDraw") }),
   flowerWin: object({ kind: literal("flowerWin") }),
+  draw: object({ kind: literal("draw") }),
   concealedKong: object({ kind: literal("concealedKong"), tile: TileSchema }),
   addedKong: object({ kind: literal("addedKong"), tile: TileSchema }),
 }, "kind");
