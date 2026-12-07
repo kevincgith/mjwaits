@@ -19,15 +19,15 @@ describe("ledger - HK games", () => {
     expect(g.styleRules).toMatchObject({ minFan: 1, discardPays: "full", limitFan: 10 });
   });
 
-  it("pays 半銃 off a discard: the discarder double, the others their share", () => {
+  it("pays 全銃 off a discard: the discarder pays it all", () => {
     const g = win(newGame(seats, 0, DEFAULT_SETTINGS, "hk"), 1, 3, 2);
-    // 3番 = 4 points: C pays 8, A and D pay 4 each.
-    expect(replay(g).totals).toEqual({ A: -4, B: 16, C: -8, D: -4 });
+    expect(replay(g).totals).toEqual({ A: 0, B: 16, C: -16, D: 0 });
   });
 
-  it("pays 全銃 when the game's rules say so", () => {
-    const g = win(newGame(seats, 0, DEFAULT_SETTINGS, "hk", { discardPays: "full" }), 1, 3, 2);
-    expect(replay(g).totals).toEqual({ A: 0, B: 16, C: -16, D: 0 });
+  it("pays 半銃 when the game's rules say so: the discarder double, the others their share", () => {
+    const g = win(newGame(seats, 0, DEFAULT_SETTINGS, "hk", { discardPays: "half" }), 1, 3, 2);
+    // 3番 = 4 points: C pays 8, A and D pay 4 each.
+    expect(replay(g).totals).toEqual({ A: -4, B: 16, C: -8, D: -4 });
   });
 
   it("pays 自摸 from all three, with no 莊 or 底 on top", () => {

@@ -41,7 +41,7 @@ describe("style registry", () => {
   });
 
   it("HK pays from its engine; HKTW's money stays in the ledger", () => {
-    expect(engineFor("hk").payments?.({ winner: 0, value: 3, discarder: 1 }, engineFor("hk").defaultRules, 4)).toEqual([16, -8, -4, -4]);
+    expect(engineFor("hk").payments?.({ winner: 0, value: 3, discarder: 1 }, engineFor("hk").defaultRules, 4)).toEqual([16, -16, 0, 0]);
     expect(engineFor("hktw").payments).toBeUndefined();
   });
 

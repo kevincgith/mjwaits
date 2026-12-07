@@ -93,7 +93,7 @@ describe("HK at Play's table", () => {
     expect(claimOptions(four, 1).map((c) => c.kind)).not.toContain("win");
   });
 
-  it("scores and pays a win off a discard by HK's rules (半銃)", () => {
+  it("scores and pays a win off a discard by HK's rules (全銃)", () => {
     const s = onDiscard(hk(), 1, "123456m789t234b5b", 3, { suit: "b", rank: 5 });
     const decisions: (Claim | null)[] = [null, { kind: "win" }, null, null];
     const after = resolveClaims(s, decisions);
@@ -103,8 +103,8 @@ describe("HK at Play's table", () => {
     expect(r.score).toBeNull();
     expect(r.styleScore?.total).toBe(3);
     expect(r.pairs).toEqual([]);
-    // 3番 = 4 points: 半銃, the discarder 8, the other two 4 each.
-    expect(r.deltas).toEqual([-4, 16, -4, -8]);
+    // 3番 = 4 points: 全銃, the discarder pays all 16.
+    expect(r.deltas).toEqual([0, 16, 0, -16]);
     expect(after.lahs ?? []).toEqual([]);
   });
 

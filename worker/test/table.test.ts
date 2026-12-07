@@ -1703,7 +1703,7 @@ describe("a table in another style (港式 HK)", () => {
     const set = host.latest!;
     expect(host.errors).toEqual([]);
     expect(set.settings.style).toBe("hk");
-    expect(set.settings.styleRules).toMatchObject({ minFan: 4, limitFan: 10, payScale: "half", discardPays: "half" });
+    expect(set.settings.styleRules).toMatchObject({ minFan: 4, limitFan: 10, payScale: "half", discardPays: "full" });
     expect(set.settings.styleRules).not.toHaveProperty("junk");
     await runInDurableObject(stubFor(code), (t: Table) => {
       (t as unknown as { pause: number }).pause = 20;

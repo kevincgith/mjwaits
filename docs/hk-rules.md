@@ -96,7 +96,7 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 | Rule | | HK |
 |---|---|---|
 | 番 → points | opt | **半辣**: 1:1 2:2 3:4 4:8 5:12 6:16 7:24 8:32 9:48 10:64. 全辣 doubles every 番 |
-| Off a discard | opt | **半銃**: the discarder pays 2× points, the other two pay 1× each. 全銃: the discarder pays for all three (4×) |
+| Off a discard | opt | **全銃** (HKMA rulebook): the discarder pays for all three (4×). 半銃: the discarder pays 2× points, the other two pay 1× each |
 | 自摸 | ? | each of the three pays 2× points |
 | Dealer extra | ≠ | none (no 莊 台) |
 | 拉/踢, 反雪 | ≠ | none in HK |
@@ -188,7 +188,7 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 
 ## 7. Decided, and still open
 
-Decided (2026-12-07), all kept as options: 3番起糊, 10番爆棚, 半辣, 半銃, no 七對, 截糊.
+Decided (2026-12-07), all kept as options: 3番起糊, 10番爆棚, 半辣, 全銃 (半銃 until the rulebook review), no 七對, 截糊.
 
 Still open (the **?** above):
 
