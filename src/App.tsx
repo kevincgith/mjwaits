@@ -4902,7 +4902,9 @@ function NumpadPicker({
   // With 花 (Scoring) the tabs split like the add-to row above them - 花 字
   // under 手牌, 萬 筒 索 under 門前's four - so the three bars line up.
   const tabGroups: NumpadGroup[][] = renderBonus ? [["bonus", "z"], ["m", "t", "b"]] : [["z", "m", "t", "b"]];
-  const [group, setGroup] = useState<NumpadGroup>("m");
+  const [picked, setGroup] = useState<NumpadGroup>("m");
+  // (花 picked, then flowers taken out of play - the table's rules changed: 字 instead.)
+  const group: NumpadGroup = picked === "bonus" && !renderBonus ? "z" : picked;
   const cells: ReactNode[] =
     group === "bonus"
       ? BONUS_TILES.map((t) => renderBonus?.(t))

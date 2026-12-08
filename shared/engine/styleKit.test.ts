@@ -137,14 +137,15 @@ describe.each(STYLES)("style %s", (style) => {
     }
   });
 
-  it("keeps its dead wall back (留底), never drawn", () => {
+  it("keeps its dead wall back (留底): a 流局 leaves exactly those tiles, never drawn", () => {
     const g = newGame({ style, styleRules: rules });
-    const dead = playFeatures(g).deadWall;
-    expect(liveTilesLeft(g)).toBe(Math.max(0, g.wall.length - dead));
-    // Wall less the dead wall runs out: the live count reaches 0 with the dead tiles still there.
-    const left = { ...g, wall: g.wall.slice(0, dead) };
-    expect(liveTilesLeft(left)).toBe(0);
-  });
+    expect(liveTilesLeft(g)).toBe(g.wall.length - playFeatures(g).deadWall);
+    // (playTable throws if a hand is drawn with any other count left, or a
+    // draw ever reaches into the dead wall. Few calls, so hands run out.)
+    let drawn = 0;
+    for (const seed of [1, 2, 3]) drawn += playTable({ style, hands: 10, seed: 5500 + seed, appetite: 0.1 }).seen.drawn ?? 0;
+    expect(drawn).toBeGreaterThan(0);
+  }, 120_000);
 
   it("plays whole games with the kit's player: legal, tiles all there, money and ledger agreeing", () => {
     for (const seed of [1, 2, 3, 4]) {
@@ -169,4 +170,23 @@ describe.each(STYLES)("style %s", (style) => {
     const store: ScoreStore = { active: games[0], history: games.slice(1), roster: [], settings: DEFAULT_SETTINGS };
     expect(parseBackup(exportScores(store, 0))).toEqual(store);
   });
+});
+
+// A dead wall beside bonus tiles: a flower's replacement comes from the
+// wall's end and must stop at the dead wall too (測試 with its flowers in -
+// neither HKTW nor HK keeps tiles back).
+describe("a dead wall with bonus tiles in play", () => {
+  it("replaces flowers without drawing into the dead wall, to the last live tile", () => {
+    const style = registerTestStyle();
+    const styleRules = { flowers: true };
+    const g = newGame({ style, styleRules });
+    expect(playFeatures(g).deadWall).toBeGreaterThan(0);
+    expect(playFeatures(g).bonusTiles).toBe(true);
+    // (Seeds where the last live tile drawn is a flower: nothing is left to
+    // replace it with - a table that reached into the dead wall fails here.)
+    let drawn = 0;
+    for (const seed of [5642, 5643, 5681]) drawn += playTable({ style, styleRules, hands: 6, seed, appetite: 0.1 }).seen.drawn ?? 0;
+    expect(drawn).toBeGreaterThan(0);
+    for (const seed of [1, 2]) playTable({ style, styleRules, hands: 8, seed: 5700 + seed, bots: true });
+  }, 120_000);
 });

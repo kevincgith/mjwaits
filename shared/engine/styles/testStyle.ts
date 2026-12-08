@@ -1,5 +1,6 @@
 // TESTS ONLY - never registered in the app. 測試 (zz): a third style as unlike
-// HKTW and HK as can be - 10 tiles (3 sets + a pair), no flowers, a 14-tile
+// HKTW and HK as can be - 10 tiles (3 sets + a pair), no flowers (unless its
+// rules bring them in: bonus tiles replaced beside a dead wall), a 14-tile
 // dead wall, scored in 點, flat money, no 包, no special hands, no UI of its
 // own. A test file calls registerTestStyle() before it lists STYLES, and then
 // every per-style check runs on it too: a place where "not HKTW" quietly
@@ -15,16 +16,18 @@ export const TEST_STYLE = "zz" as MjStyle;
 interface ZzRules {
   minPoints: number;
   maxPoints: number;
+  /** Flowers and seasons in play (worth nothing; replaced from the wall's end). */
+  flowers: boolean;
 }
 
-const DEFAULT_ZZ_RULES: ZzRules = { minPoints: 2, maxPoints: 8 };
+const DEFAULT_ZZ_RULES: ZzRules = { minPoints: 2, maxPoints: 8, flowers: false };
 const ZZ_SHAPE: StyleShape = { melds: 3, handSize: 10, completeSize: 11 };
 const ZZ_LABEL: StyleLabel = { zh: "測試", en: "ZZ", name: "測試", fullName: "測試牌", unit: "點", limit: "滿點" };
 
 const zzRulesOf = (saved: unknown): ZzRules => {
   const s = (saved && typeof saved === "object" ? saved : {}) as Partial<ZzRules>;
   const n = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
-  return { minPoints: n(s.minPoints, DEFAULT_ZZ_RULES.minPoints), maxPoints: n(s.maxPoints, DEFAULT_ZZ_RULES.maxPoints) };
+  return { minPoints: n(s.minPoints, DEFAULT_ZZ_RULES.minPoints), maxPoints: n(s.maxPoints, DEFAULT_ZZ_RULES.maxPoints), flowers: s.flowers === true };
 };
 
 const ZZ_ENGINE: StyleEngine<ZzRules, object> = {
@@ -76,8 +79,8 @@ const ZZ_ENGINE: StyleEngine<ZzRules, object> = {
     return out;
   },
 
-  play: () => ({
-    bonusTiles: false,
+  play: (rules) => ({
+    bonusTiles: rules.flowers,
     riichi: false,
     swap: false,
     passedWinBar: "none",

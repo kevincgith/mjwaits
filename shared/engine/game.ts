@@ -10,7 +10,7 @@
 // player on your left only), pung, exposed / concealed / added kong with a
 // replacement draw, win off a discard or by self-draw, and an exhaustive draw
 // once the wall is used up - every tile is played (HKTW keeps no dead wall;
-// see DEAD_WALL_SIZE). Claim priority
+// see deadWallSize). Claim priority
 // is win > pung/kong > chow; two wins off one discard go to the first winner
 // in turn order (截胡) - or, at a table that plays 一炮多響 (GameState
 // multiWin), every one of them wins and is paid (雙響 / 三響). 叮 (riichi): a ready player may declare with a

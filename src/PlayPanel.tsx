@@ -118,6 +118,7 @@ import {
   isComeback,
   LineCounter,
   MYSTERY_CHATTINESS,
+  forUnit,
   forWin,
   NAME,
   named,
@@ -1946,7 +1947,7 @@ export function PlayPanel({
     const againAt = rand();
     const speech = speechOf(bot);
     const name = opts.target === undefined ? null : nickOf(opts.target);
-    const pool = opts.pool ?? (opts.call ? callLines(speech, opts.call, speech[kind]) : speech[kind]);
+    const pool = forUnit(opts.pool ?? (opts.call ? callLines(speech, opts.call, speech[kind]) : speech[kind]), unit);
     const fits = named(opts.tai === undefined ? pool : forWin(pool, opts.tai, opts.own), name);
     if (!online) {
       // (Offline, a line let go by quiet talk isn't counted as said.)

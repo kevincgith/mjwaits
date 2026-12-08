@@ -17,6 +17,8 @@ import { sheetCsv } from "../../src/lib/scoreViews";
 
 const json = (v: unknown) => JSON.stringify(v, null, 1) + "\n";
 
+const SWAP_ALL = { winds: [1, 2, 3, 4] as (1 | 2 | 3 | 4)[], rounds: [1, 1, 2, 2, 3, 3], tiles: [3, 3, 3, 4, 5, 6], quick: true };
+
 const PLAY_HKTW: TableOpts[] = [
   ...[1, 2, 3, 4, 5, 6].map((seed) => ({ hands: 16, seed })),
   ...[7, 8, 9, 10].map((seed) => ({ hands: 24, seed, multiWin: true, appetite: 0.3 })),
@@ -32,6 +34,13 @@ const PLAY_HKTW: TableOpts[] = [
   { hands: 16, seed: 300, appetite: 0.9 },
   { hands: 16, seed: 331, appetite: 0.9 },
   { hands: 16, seed: 377, appetite: 0.9 },
+  // (Added at the end - the exports below take the first three. 換牌 on every
+  // round, the kit's player giving and taking; then 神之手 at each level.)
+  { hands: 12, seed: 500, swapRules: SWAP_ALL },
+  { hands: 12, seed: 502, swapRules: SWAP_ALL, multiWin: true, appetite: 0.8 },
+  { hands: 12, seed: 503, fun: "lucky" },
+  { hands: 12, seed: 504, fun: "veryLucky" },
+  { hands: 12, seed: 505, fun: "blessed" },
 ];
 
 const PLAY_HK: TableOpts[] = [
@@ -39,6 +48,12 @@ const PLAY_HK: TableOpts[] = [
   ...[24, 25].map((seed) => ({ hands: 12, seed, style: "hk" as const, styleRules: { minFan: 0, multiWin: "all" } })),
   { hands: 12, seed: 26, style: "hk" as const, styleRules: { minFan: 1, payScale: "full", discardPays: "full" }, appetite: 0.8 },
   { hands: 12, seed: 27, style: "hk" as const, styleRules: { flowers: false, minFan: 0 } },
+  // (Rare corners, each pinned by a seed that reaches it: 十二章包 and 花糊;
+  // 搶槓; a 自摸 off a kong's replacement; 包 beside 一炮多響.)
+  { hands: 12, seed: 678, style: "hk" as const, appetite: 0.9 },
+  { hands: 12, seed: 486, style: "hk" as const, appetite: 0.9 },
+  { hands: 12, seed: 426, style: "hk" as const, appetite: 0.9 },
+  { hands: 12, seed: 861, style: "hk" as const, styleRules: { minFan: 0, multiWin: "all" }, appetite: 0.9 },
 ];
 
 const tableRecord = (o: TableOpts, run: TableRun) => ({ opts: o, totals: run.totals, hands: run.hands, ledger: replay(run.ledger).totals });
@@ -80,7 +95,7 @@ describe("baseline: Play tables", () => {
     await expect(json(PLAY_HKTW.map((o, i) => tableRecord(o, runs[i])))).toMatchFileSnapshot("./__baseline__/play-hktw.json");
     // The set really walks the money's corners.
     const seen = covered(runs);
-    for (const k of ["won:selfDraw", "won:discard", "won:multi", "drawn", "fanXue", "bao:包自摸", "robKong", "surrender", "discard+riichi", "concealedKong", "addedKong", "claim:kong"]) {
+    for (const k of ["won:selfDraw", "won:discard", "won:multi", "drawn", "fanXue", "bao:包自摸", "robKong", "surrender", "discard+riichi", "concealedKong", "addedKong", "claim:kong", "swap:give", "swap:take"]) {
       expect(seen[k] ?? 0, k).toBeGreaterThan(0);
     }
   }, 120_000);
@@ -89,7 +104,7 @@ describe("baseline: Play tables", () => {
     const runs = PLAY_HK.map((o) => playTable(o));
     await expect(json(PLAY_HK.map((o, i) => tableRecord(o, runs[i])))).toMatchFileSnapshot("./__baseline__/play-hk.json");
     const seen = covered(runs);
-    for (const k of ["won:selfDraw", "won:discard", "drawn"]) expect(seen[k] ?? 0, k).toBeGreaterThan(0);
+    for (const k of ["won:selfDraw", "won:discard", "won:multi", "drawn", "bao:十二章包", "flowerWin", "robKong", "won:afterKong"]) expect(seen[k] ?? 0, k).toBeGreaterThan(0);
   }, 120_000);
 });
 

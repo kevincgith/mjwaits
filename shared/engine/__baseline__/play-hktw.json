@@ -11680,5 +11680,2149 @@
    "C": -293,
    "D": 217
   }
+ },
+ {
+  "opts": {
+   "hands": 12,
+   "seed": 500,
+   "swapRules": {
+    "winds": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "rounds": [
+     1,
+     1,
+     2,
+     2,
+     3,
+     3
+    ],
+    "tiles": [
+     3,
+     3,
+     3,
+     4,
+     5,
+     6
+    ],
+    "quick": true
+   }
+  },
+  "totals": [
+   -14,
+   86,
+   -45,
+   -27
+  ],
+  "hands": [
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 1,
+    "moves": 144,
+    "winner": 3,
+    "from": 0,
+    "also": [],
+    "total": 37,
+    "patterns": [
+     "base-tai 5",
+     "all-runs-no-honors-no-flowers 20",
+     "identical-sequences-hidden 8",
+     "cross-suit-same-run 3",
+     "dealer-streak 1"
+    ],
+    "deltas": [
+     -37,
+     0,
+     0,
+     37
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "3>0:37x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 1,
+    "moves": 129,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 34,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 4",
+     "no-honors 2",
+     "middle-tile-pair 2",
+     "pure-straight-open 10",
+     "cross-suit-same-run 3",
+     "genuine-single-wait 2",
+     "self-draw 1",
+     "riichi 5"
+    ],
+    "deltas": [
+     122,
+     -35,
+     -34,
+     -53
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:35x1",
+     "0>2:34x1",
+     "0>3:34x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 1,
+    "moves": 110,
+    "winner": 1,
+    "from": 3,
+    "also": [],
+    "total": 21,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 2",
+     "wrong-seat-wind 2",
+     "three-color-step-up-open 5",
+     "genuine-single-wait 2",
+     "riichi 5"
+    ],
+    "deltas": [
+     0,
+     21,
+     0,
+     -21
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "1>3:21x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 1,
+    "moves": 132,
+    "winner": 1,
+    "from": 0,
+    "also": [],
+    "total": 58,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 8",
+     "no-honors 2",
+     "all-runs 5",
+     "missing-one-suit 10",
+     "pure-straight-open 10",
+     "cross-suit-same-run 6",
+     "twin-cross-suit-runs 5",
+     "genuine-single-wait 2",
+     "riichi 5"
+    ],
+    "deltas": [
+     -58,
+     58,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "1>0:58x1",
+     "1>3:21x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 2,
+    "moves": 107,
+    "winner": 1,
+    "from": null,
+    "also": [],
+    "total": 20,
+    "patterns": [
+     "base-tai 5",
+     "no-honors-no-flowers 10",
+     "middle-tile-pair 2",
+     "shanpon-wait 2",
+     "self-draw 1"
+    ],
+    "deltas": [
+     -50,
+     101,
+     -20,
+     -31
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "1>0:108x2",
+     "1>2:20x1",
+     "1>3:52x2"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 2,
+    "moves": 80,
+    "winner": 2,
+    "from": 0,
+    "also": [],
+    "total": 24,
+    "patterns": [
+     "base-tai 5",
+     "no-flowers 2",
+     "wrong-seat-wind 2",
+     "old-young-run 3",
+     "genuine-single-wait 2",
+     "riichi 5",
+     "riichi-instant-win 5"
+    ],
+    "deltas": [
+     -24,
+     0,
+     24,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "2>0:24x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 2,
+    "moves": 126,
+    "winner": 3,
+    "from": 2,
+    "also": [],
+    "total": 31,
+    "patterns": [
+     "base-tai 5",
+     "correct-flower 2",
+     "wrong-flower 4",
+     "no-honors 2",
+     "missing-one-suit 10",
+     "consecutive-triplet-pair 5",
+     "shanpon-wait 2",
+     "dealer-streak 1"
+    ],
+    "deltas": [
+     0,
+     0,
+     -31,
+     31
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "3>2:31x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 2,
+    "moves": 171,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "3>2:31x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 1,
+    "round": 2,
+    "moves": 119,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 22,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 2",
+     "dragon-tile 2",
+     "four-returns-to-one-open 5",
+     "genuine-single-wait 2",
+     "self-draw 1",
+     "riichi 5"
+    ],
+    "deltas": [
+     69,
+     -22,
+     -22,
+     -25
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:22x1",
+     "0>2:22x1",
+     "0>3:25x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 3,
+    "moves": 96,
+    "winner": 2,
+    "from": 3,
+    "also": [],
+    "total": 18,
+    "patterns": [
+     "base-tai 5",
+     "correct-flower 4",
+     "correct-seat-wind 2",
+     "shanpon-wait 2",
+     "riichi 5"
+    ],
+    "deltas": [
+     0,
+     0,
+     18,
+     -18
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "2>3:18x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 3,
+    "moves": 157,
+    "winner": 3,
+    "from": null,
+    "also": [],
+    "total": 26,
+    "patterns": [
+     "base-tai 5",
+     "correct-flower 2",
+     "wrong-flower 6",
+     "dragon-tile 2",
+     "visible-triple-win 5",
+     "self-draw 1",
+     "riichi 5"
+    ],
+    "deltas": [
+     -26,
+     -27,
+     -35,
+     88
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "3>0:26x1",
+     "3>1:27x1",
+     "3>2:26x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 3,
+    "moves": 90,
+    "winner": 2,
+    "from": 3,
+    "also": [],
+    "total": 12,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 2",
+     "no-honors 2",
+     "middle-tile-pair 2",
+     "dealer-streak 1"
+    ],
+    "deltas": [
+     0,
+     0,
+     25,
+     -25
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "2>3:12x1"
+    ],
+    "surrendered": []
+   }
+  ],
+  "ledger": {
+   "A": -14,
+   "B": 86,
+   "C": -45,
+   "D": -27
+  }
+ },
+ {
+  "opts": {
+   "hands": 12,
+   "seed": 502,
+   "swapRules": {
+    "winds": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "rounds": [
+     1,
+     1,
+     2,
+     2,
+     3,
+     3
+    ],
+    "tiles": [
+     3,
+     3,
+     3,
+     4,
+     5,
+     6
+    ],
+    "quick": true
+   },
+   "multiWin": true,
+   "appetite": 0.8
+  },
+  "totals": [
+   161,
+   -87,
+   -115,
+   41
+  ],
+  "hands": [
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 1,
+    "moves": 144,
+    "winner": 3,
+    "from": 1,
+    "also": [],
+    "total": 16,
+    "patterns": [
+     "base-tai 5",
+     "correct-flower 2",
+     "dragon-tile 2",
+     "two-hidden-triplets 5",
+     "genuine-single-wait 2"
+    ],
+    "deltas": [
+     0,
+     -16,
+     0,
+     16
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "3>1:16x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 1,
+    "moves": 142,
+    "winner": 3,
+    "from": 1,
+    "also": [],
+    "total": 23,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 2",
+     "wrong-seat-wind 2",
+     "old-young-run 3",
+     "cross-suit-same-run 3",
+     "genuine-single-wait 2",
+     "riichi 5",
+     "dealer-streak 1"
+    ],
+    "deltas": [
+     0,
+     -31,
+     0,
+     31
+    ],
+    "tableBonuses": [
+     15,
+     -5,
+     -5,
+     -5
+    ],
+    "lahs": [
+     "3>1:47x2"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 1,
+    "moves": 92,
+    "winner": 0,
+    "from": 1,
+    "also": [],
+    "total": 18,
+    "patterns": [
+     "base-tai 5",
+     "correct-flower 2",
+     "wrong-flower 2",
+     "no-honors 2",
+     "genuine-single-wait 2",
+     "riichi 5"
+    ],
+    "deltas": [
+     18,
+     -18,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:18x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 1,
+    "moves": 57,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 63,
+    "patterns": [
+     "base-tai 5",
+     "all-runs-no-honors-no-flowers 20",
+     "staircase 20",
+     "three-color-step-up-open 5",
+     "genuine-single-wait 2",
+     "self-draw 1",
+     "riichi 5",
+     "riichi-instant-win 5"
+    ],
+    "deltas": [
+     199,
+     -72,
+     -63,
+     -64
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:90x2",
+     "0>2:63x1",
+     "0>3:64x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 2,
+    "moves": 109,
+    "winner": 3,
+    "from": 0,
+    "also": [],
+    "total": 36,
+    "patterns": [
+     "base-tai 5",
+     "kong 2",
+     "wrong-flower 4",
+     "wrong-seat-wind 2",
+     "two-hidden-triplets 5",
+     "consecutive-triplet-pair 5",
+     "genuine-single-wait 2",
+     "visible-triple-win 5",
+     "riichi 5",
+     "dealer-streak 1"
+    ],
+    "deltas": [
+     -68,
+     0,
+     0,
+     68
+    ],
+    "tableBonuses": [
+     -5,
+     -5,
+     -5,
+     15
+    ],
+    "lahs": [
+     "3>0:36x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 2,
+    "moves": 105,
+    "winner": 1,
+    "from": null,
+    "also": [],
+    "total": 20,
+    "patterns": [
+     "base-tai 5",
+     "no-flowers 2",
+     "correct-seat-wind 2",
+     "middle-tile-pair 2",
+     "shanpon-wait 2",
+     "self-draw 1",
+     "riichi 5",
+     "dealer-streak 1"
+    ],
+    "deltas": [
+     -20,
+     60,
+     -20,
+     -20
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "1>0:20x1",
+     "1>2:20x1",
+     "1>3:20x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 1,
+    "round": 2,
+    "moves": 138,
+    "winner": 3,
+    "from": null,
+    "also": [],
+    "total": 25,
+    "patterns": [
+     "base-tai 5",
+     "correct-flower 4",
+     "wrong-flower 4",
+     "dragon-tile 2",
+     "middle-tile-pair 2",
+     "shanpon-wait 2",
+     "self-draw 1",
+     "riichi 5"
+    ],
+    "deltas": [
+     -25,
+     -38,
+     -25,
+     88
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "3>0:25x1",
+     "3>1:28x1",
+     "3>2:25x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 2,
+    "moves": 52,
+    "winner": 0,
+    "from": 3,
+    "also": [],
+    "total": 23,
+    "patterns": [
+     "base-tai 5",
+     "correct-flower 2",
+     "wrong-flower 4",
+     "dragon-tile 2",
+     "cross-suit-same-run 3",
+     "genuine-single-wait 2",
+     "riichi 5"
+    ],
+    "deltas": [
+     36,
+     0,
+     0,
+     -36
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>3:23x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 2,
+    "moves": 172,
+    "winner": 0,
+    "from": 1,
+    "also": [],
+    "total": 25,
+    "patterns": [
+     "base-tai 5",
+     "kong 2",
+     "correct-flower 2",
+     "wrong-flower 4",
+     "two-hidden-triplets 5",
+     "genuine-single-wait 2",
+     "riichi 5"
+    ],
+    "deltas": [
+     25,
+     -25,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:25x1",
+     "0>3:23x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 3,
+    "moves": 110,
+    "winner": 1,
+    "from": null,
+    "also": [],
+    "total": 18,
+    "patterns": [
+     "base-tai 5",
+     "correct-flower 2",
+     "wrong-flower 2",
+     "cross-suit-same-run 3",
+     "self-draw 1",
+     "riichi 5"
+    ],
+    "deltas": [
+     -32,
+     68,
+     -18,
+     -18
+    ],
+    "tableBonuses": [
+     -5,
+     -5,
+     -5,
+     15
+    ],
+    "lahs": [
+     "1>0:19x1",
+     "1>2:18x1",
+     "1>3:18x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 3,
+    "moves": 136,
+    "winner": 2,
+    "from": 3,
+    "also": [],
+    "total": 26,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 2",
+     "no-honors 2",
+     "all-runs 5",
+     "middle-tile-pair 2",
+     "cross-suit-same-run 3",
+     "genuine-single-wait 2",
+     "riichi 5"
+    ],
+    "deltas": [
+     0,
+     0,
+     26,
+     -26
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "2>3:26x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 3,
+    "moves": 144,
+    "winner": 0,
+    "from": 3,
+    "also": [],
+    "total": 23,
+    "patterns": [
+     "base-tai 5",
+     "correct-flower 2",
+     "wrong-flower 4",
+     "shanpon-wait 2",
+     "riichi 5",
+     "riichi-instant-win 5"
+    ],
+    "deltas": [
+     23,
+     0,
+     0,
+     -23
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>3:23x1"
+    ],
+    "surrendered": []
+   }
+  ],
+  "ledger": {
+   "A": 161,
+   "B": -87,
+   "C": -115,
+   "D": 41
+  }
+ },
+ {
+  "opts": {
+   "hands": 12,
+   "seed": 503,
+   "fun": "lucky"
+  },
+  "totals": [
+   154,
+   110,
+   -175,
+   -89
+  ],
+  "hands": [
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 1,
+    "moves": 144,
+    "winner": 1,
+    "from": 2,
+    "also": [],
+    "total": 42,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 8",
+     "no-honors 2",
+     "missing-one-suit 10",
+     "middle-tile-pair 2",
+     "identical-sequences-open 5",
+     "cross-suit-same-run 3",
+     "genuine-single-wait 2",
+     "riichi 5"
+    ],
+    "deltas": [
+     0,
+     42,
+     -42,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "1>2:42x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 1,
+    "moves": 88,
+    "winner": 0,
+    "from": 1,
+    "also": [],
+    "total": 17,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 2",
+     "dragon-tile 2",
+     "shanpon-wait 2",
+     "riichi 5",
+     "dealer-streak 1"
+    ],
+    "deltas": [
+     17,
+     -17,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:17x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 1,
+    "moves": 86,
+    "winner": 0,
+    "from": 2,
+    "also": [],
+    "total": 29,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 6",
+     "wrong-seat-wind 4",
+     "two-hidden-triplets 5",
+     "cross-suit-same-run 3",
+     "riichi 5",
+     "dealer-streak 1"
+    ],
+    "deltas": [
+     29,
+     0,
+     -29,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:17x1",
+     "0>2:29x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 1,
+    "moves": 144,
+    "winner": 2,
+    "from": null,
+    "also": [],
+    "total": 48,
+    "patterns": [
+     "base-tai 5",
+     "correct-flower 2",
+     "wrong-flower 2",
+     "no-honors 2",
+     "missing-one-suit 10",
+     "middle-tile-pair 2",
+     "four-returns-to-one-open 5",
+     "cross-suit-same-triplet 5",
+     "genuine-single-wait 2",
+     "visible-triple-win 5",
+     "self-draw 1",
+     "riichi 5",
+     "flower-draw 2"
+    ],
+    "deltas": [
+     -63,
+     -48,
+     160,
+     -49
+    ],
+    "tableBonuses": [
+     -3,
+     9,
+     -3,
+     -3
+    ],
+    "lahs": [
+     "2>0:48x1",
+     "2>1:48x1",
+     "2>3:49x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 2,
+    "moves": 104,
+    "winner": 0,
+    "from": 2,
+    "also": [],
+    "total": 43,
+    "patterns": [
+     "base-tai 5",
+     "concealed-except-kongs 5",
+     "correct-flower 2",
+     "wrong-flower 4",
+     "dragon-tile 2",
+     "middle-tile-pair 2",
+     "three-hidden-triplets 15",
+     "consecutive-triplet-pair 5",
+     "shanpon-wait 2",
+     "dealer-streak 1"
+    ],
+    "deltas": [
+     67,
+     0,
+     -67,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>2:43x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 1,
+    "round": 2,
+    "moves": 65,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 54,
+    "patterns": [
+     "base-tai 5",
+     "concealed-except-kongs 5",
+     "wrong-flower 4",
+     "dragon-tile 2",
+     "small-seven-suits 15",
+     "two-hidden-triplets 5",
+     "genuine-single-wait 2",
+     "concealed-riichi 10",
+     "dealer-streak 3",
+     "concealed-self-draw 3"
+    ],
+    "deltas": [
+     184,
+     -54,
+     -76,
+     -54
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:54x1",
+     "0>2:119x2",
+     "0>3:54x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 2,
+    "round": 2,
+    "moves": 158,
+    "winner": null,
+    "from": null,
+    "also": [],
+    "total": null,
+    "patterns": [],
+    "deltas": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:54x1",
+     "0>2:119x2",
+     "0>3:54x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 3,
+    "round": 2,
+    "moves": 67,
+    "winner": 1,
+    "from": null,
+    "also": [],
+    "total": 37,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 2",
+     "no-honors 2",
+     "no-fives 10",
+     "identical-sequences-open 5",
+     "shanpon-wait 2",
+     "self-draw 1",
+     "riichi 5",
+     "riichi-instant-win 5"
+    ],
+    "deltas": [
+     -71,
+     145,
+     -37,
+     -37
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "1>0:44x1",
+     "1>2:37x1",
+     "1>3:37x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 2,
+    "moves": 80,
+    "winner": 3,
+    "from": 1,
+    "also": [],
+    "total": 39,
+    "patterns": [
+     "base-tai 5",
+     "concealed-except-kongs 5",
+     "kong 2",
+     "wrong-flower 2",
+     "correct-seat-wind 2",
+     "dragon-tile 2",
+     "big-five-suits 15",
+     "two-hidden-triplets 5",
+     "dealer-streak 1"
+    ],
+    "deltas": [
+     0,
+     -58,
+     0,
+     58
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "3>1:39x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 2,
+    "moves": 67,
+    "winner": 3,
+    "from": null,
+    "also": [],
+    "total": 40,
+    "patterns": [
+     "base-tai 5",
+     "no-honors-no-flowers 10",
+     "middle-tile-pair 2",
+     "two-hidden-triplets 5",
+     "consecutive-triplet-pair 5",
+     "cross-suit-same-triplet 5",
+     "shanpon-wait 2",
+     "self-draw 1",
+     "riichi 5"
+    ],
+    "deltas": [
+     -40,
+     -60,
+     -41,
+     141
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "3>0:40x1",
+     "3>1:99x2",
+     "3>2:41x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 2,
+    "moves": 73,
+    "winner": 1,
+    "from": null,
+    "also": [],
+    "total": 40,
+    "patterns": [
+     "base-tai 5",
+     "no-flowers 2",
+     "wrong-seat-wind 2",
+     "dragon-tile 2",
+     "big-five-suits 15",
+     "cross-suit-same-run 3",
+     "self-draw 1",
+     "riichi 5",
+     "riichi-instant-win 5"
+    ],
+    "deltas": [
+     -40,
+     171,
+     -40,
+     -91
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "1>0:40x1",
+     "1>2:40x1",
+     "1>3:41x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 3,
+    "moves": 145,
+    "winner": 0,
+    "from": 3,
+    "also": [],
+    "total": 54,
+    "patterns": [
+     "base-tai 5",
+     "concealed-except-kongs 5",
+     "kong 2",
+     "correct-flower 2",
+     "wrong-flower 2",
+     "no-honors 2",
+     "no-fives 10",
+     "old-young-run 3",
+     "three-suit-same-run-open 10",
+     "genuine-single-wait 2",
+     "concealed-riichi 10",
+     "dealer-streak 1"
+    ],
+    "deltas": [
+     54,
+     0,
+     0,
+     -54
+    ],
+    "tableBonuses": [
+     15,
+     -5,
+     -5,
+     -5
+    ],
+    "lahs": [
+     "0>3:54x1"
+    ],
+    "surrendered": []
+   }
+  ],
+  "ledger": {
+   "A": 154,
+   "B": 110,
+   "C": -175,
+   "D": -89
+  }
+ },
+ {
+  "opts": {
+   "hands": 12,
+   "seed": 504,
+   "fun": "veryLucky"
+  },
+  "totals": [
+   2073,
+   -577,
+   -567,
+   -929
+  ],
+  "hands": [
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 1,
+    "moves": 85,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 62,
+    "patterns": [
+     "base-tai 5",
+     "no-honors-no-flowers 10",
+     "missing-one-suit 10",
+     "middle-tile-pair 2",
+     "no-fives 10",
+     "old-young-run 3",
+     "four-returns-to-one-open 5",
+     "cross-suit-same-run 3",
+     "genuine-single-wait 2",
+     "self-draw 1",
+     "riichi 5",
+     "riichi-instant-win 5",
+     "dealer-streak 1"
+    ],
+    "deltas": [
+     186,
+     -62,
+     -62,
+     -62
+    ],
+    "tableBonuses": [
+     -3,
+     9,
+     -3,
+     -3
+    ],
+    "lahs": [
+     "0>1:62x1",
+     "0>2:62x1",
+     "0>3:62x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 1,
+    "round": 1,
+    "moves": 29,
+    "winner": 0,
+    "from": 3,
+    "also": [],
+    "total": 221,
+    "patterns": [
+     "base-tai 5",
+     "concealed-except-kongs 5",
+     "kong 2",
+     "correct-flower 2",
+     "wrong-flower 2",
+     "big-three-dragons 80",
+     "two-hidden-triplets 5",
+     "mixed-common-rank-pair 50",
+     "half-flush 40",
+     "shanpon-wait 2",
+     "concealed-riichi 10",
+     "early-win-ten 15",
+     "dealer-streak 3"
+    ],
+    "deltas": [
+     252,
+     0,
+     0,
+     -252
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:62x1",
+     "0>2:62x1",
+     "0>3:314x2"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 2,
+    "round": 1,
+    "moves": 52,
+    "winner": 0,
+    "from": 1,
+    "also": [],
+    "total": 42,
+    "patterns": [
+     "base-tai 5",
+     "no-honors-no-flowers 10",
+     "all-simples 10",
+     "shanpon-wait 2",
+     "riichi 5",
+     "riichi-instant-win 5",
+     "dealer-streak 5"
+    ],
+    "deltas": [
+     73,
+     -73,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:135x2",
+     "0>2:62x1",
+     "0>3:314x2"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 3,
+    "round": 1,
+    "moves": 25,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 76,
+    "patterns": [
+     "base-tai 5",
+     "eight-pairs 50",
+     "wrong-flower 4",
+     "middle-tile-pair 2",
+     "self-draw 1",
+     "riichi 5",
+     "dealer-streak 7",
+     "genuine-single-wait 2"
+    ],
+    "deltas": [
+     484,
+     -144,
+     -107,
+     -233
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:279x3",
+     "0>2:169x2",
+     "0>3:547x3"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 4,
+    "round": 1,
+    "moves": 75,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 51,
+    "patterns": [
+     "base-tai 5",
+     "no-flowers 2",
+     "wrong-seat-wind 2",
+     "dragon-tile 2",
+     "big-five-suits 15",
+     "cross-suit-same-run 3",
+     "genuine-single-wait 2",
+     "self-draw 1",
+     "riichi 5",
+     "riichi-instant-win 5",
+     "dealer-streak 9"
+    ],
+    "deltas": [
+     652,
+     -191,
+     -136,
+     -325
+    ],
+    "tableBonuses": [
+     -5,
+     -5,
+     15,
+     -5
+    ],
+    "lahs": [
+     "0>2:305x3"
+    ],
+    "surrendered": [
+     "0>1",
+     "0>3"
+    ]
+   },
+   {
+    "dealer": 0,
+    "streak": 5,
+    "round": 1,
+    "moves": 12,
+    "winner": 0,
+    "from": 1,
+    "also": [],
+    "total": 137,
+    "patterns": [
+     "base-tai 5",
+     "concealed-except-kongs 5",
+     "wrong-flower 2",
+     "no-honors 2",
+     "all-runs 5",
+     "missing-one-suit 10",
+     "middle-tile-pair 2",
+     "pure-straight-hidden 20",
+     "concealed-riichi 10",
+     "riichi-instant-win 5",
+     "early-win-four 60",
+     "dealer-streak 11"
+    ],
+    "deltas": [
+     137,
+     -137,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:137x1",
+     "0>2:305x3"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 6,
+    "round": 1,
+    "moves": 90,
+    "winner": 0,
+    "from": 2,
+    "also": [],
+    "total": 35,
+    "patterns": [
+     "base-tai 5",
+     "correct-flower 2",
+     "wrong-flower 2",
+     "cross-suit-same-run 6",
+     "twin-cross-suit-runs 5",
+     "genuine-single-wait 2",
+     "dealer-streak 13"
+    ],
+    "deltas": [
+     188,
+     0,
+     -188,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:137x1"
+    ],
+    "surrendered": [
+     "0>2"
+    ]
+   },
+   {
+    "dealer": 0,
+    "streak": 7,
+    "round": 1,
+    "moves": 56,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 54,
+    "patterns": [
+     "base-tai 5",
+     "kong 2",
+     "wrong-flower 2",
+     "no-honors 2",
+     "middle-tile-pair 2",
+     "small-three-brothers 20",
+     "self-draw 1",
+     "riichi 5",
+     "dealer-streak 15"
+    ],
+    "deltas": [
+     231,
+     -123,
+     -54,
+     -54
+    ],
+    "tableBonuses": [
+     15,
+     -5,
+     -5,
+     -5
+    ],
+    "lahs": [
+     "0>1:260x2",
+     "0>2:54x1",
+     "0>3:54x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 8,
+    "round": 1,
+    "moves": 30,
+    "winner": 1,
+    "from": 0,
+    "also": [],
+    "total": 53,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 4",
+     "no-honors 2",
+     "all-runs 5",
+     "riichi-eat 5",
+     "early-win-ten 15",
+     "dealer-streak 17"
+    ],
+    "deltas": [
+     -183,
+     183,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "1>0:53x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 1,
+    "moves": 48,
+    "winner": 3,
+    "from": 2,
+    "also": [],
+    "total": 27,
+    "patterns": [
+     "base-tai 5",
+     "no-honors-no-flowers 10",
+     "middle-tile-pair 2",
+     "four-returns-to-one-open 5",
+     "cross-suit-same-run 3",
+     "genuine-single-wait 2"
+    ],
+    "deltas": [
+     0,
+     0,
+     -27,
+     27
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "3>2:27x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 1,
+    "moves": 140,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 26,
+    "patterns": [
+     "base-tai 5",
+     "kong 2",
+     "correct-flower 2",
+     "wrong-flower 4",
+     "dragon-tile 2",
+     "middle-tile-pair 2",
+     "old-young-run 3",
+     "self-draw 1",
+     "riichi 5"
+    ],
+    "deltas": [
+     79,
+     -26,
+     -27,
+     -26
+    ],
+    "tableBonuses": [
+     15,
+     -5,
+     -5,
+     -5
+    ],
+    "lahs": [
+     "0>1:26x1",
+     "0>2:27x1",
+     "0>3:26x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 1,
+    "moves": 144,
+    "winner": 2,
+    "from": 0,
+    "also": [],
+    "total": 16,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 2",
+     "wrong-seat-wind 2",
+     "genuine-single-wait 2",
+     "riichi 5"
+    ],
+    "deltas": [
+     -30,
+     0,
+     30,
+     0
+    ],
+    "tableBonuses": [
+     -3,
+     -3,
+     -3,
+     9
+    ],
+    "lahs": [
+     "2>0:16x1"
+    ],
+    "surrendered": []
+   }
+  ],
+  "ledger": {
+   "A": 2073,
+   "B": -577,
+   "C": -567,
+   "D": -929
+  }
+ },
+ {
+  "opts": {
+   "hands": 12,
+   "seed": 505,
+   "fun": "blessed"
+  },
+  "totals": [
+   5246,
+   -1873,
+   -1495,
+   -1878
+  ],
+  "hands": [
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 1,
+    "moves": 59,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 258,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 2",
+     "small-three-winds 30",
+     "dragon-tile 2",
+     "all-triplets 40",
+     "four-hidden-triplets 30",
+     "mixed-common-rank 30",
+     "mixed-terminal-honor-triplets 100",
+     "cross-suit-same-triplet 5",
+     "shanpon-wait 2",
+     "self-draw 1",
+     "riichi 5",
+     "riichi-instant-win 5",
+     "dealer-streak 1"
+    ],
+    "deltas": [
+     774,
+     -258,
+     -258,
+     -258
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:258x1",
+     "0>2:258x1",
+     "0>3:258x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 1,
+    "round": 1,
+    "moves": 25,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 69,
+    "patterns": [
+     "base-tai 5",
+     "concealed-except-kongs 5",
+     "correct-flower 2",
+     "wrong-flower 2",
+     "no-honors 2",
+     "middle-tile-pair 2",
+     "all-simples 10",
+     "small-twin-identical-sequences-hidden 15",
+     "cross-suit-same-run 3",
+     "fake-single-wait 2",
+     "early-win-ten 15",
+     "dealer-streak 3",
+     "concealed-self-draw 3"
+    ],
+    "deltas": [
+     594,
+     -198,
+     -198,
+     -198
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:456x2",
+     "0>2:456x2",
+     "0>3:456x2"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 2,
+    "round": 1,
+    "moves": 41,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 132,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 2",
+     "small-three-winds 30",
+     "dragon-tile 2",
+     "three-hidden-triplets 15",
+     "mixed-common-rank 30",
+     "half-flush 40",
+     "shanpon-wait 2",
+     "self-draw 1",
+     "dealer-streak 5"
+    ],
+    "deltas": [
+     1080,
+     -360,
+     -360,
+     -360
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>2:816x3",
+     "0>3:816x3"
+    ],
+    "surrendered": [
+     "0>1"
+    ]
+   },
+   {
+    "dealer": 0,
+    "streak": 3,
+    "round": 1,
+    "moves": 133,
+    "winner": 2,
+    "from": null,
+    "also": [],
+    "total": 23,
+    "patterns": [
+     "base-tai 5",
+     "correct-flower 2",
+     "no-honors 2",
+     "middle-tile-pair 2",
+     "identical-sequences-open 5",
+     "cross-suit-same-run 6",
+     "self-draw 1"
+    ],
+    "deltas": [
+     -438,
+     -23,
+     484,
+     -23
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "2>0:30x1",
+     "2>1:23x1",
+     "2>3:23x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 1,
+    "streak": 0,
+    "round": 1,
+    "moves": 78,
+    "winner": 2,
+    "from": 3,
+    "also": [],
+    "total": 21,
+    "patterns": [
+     "base-tai 5",
+     "wrong-flower 2",
+     "dragon-tile 4",
+     "riichi 5",
+     "riichi-instant-win 5"
+    ],
+    "deltas": [
+     0,
+     0,
+     33,
+     -33
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "2>0:30x1",
+     "2>1:23x1",
+     "2>3:56x2"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 2,
+    "streak": 0,
+    "round": 1,
+    "moves": 41,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 22,
+    "patterns": [
+     "base-tai 5",
+     "no-flowers 2",
+     "dragon-tile 2",
+     "two-hidden-triplets 5",
+     "shanpon-wait 2",
+     "self-draw 1",
+     "riichi 5"
+    ],
+    "deltas": [
+     82,
+     -22,
+     -38,
+     -22
+    ],
+    "tableBonuses": [
+     -3,
+     -3,
+     9,
+     -3
+    ],
+    "lahs": [
+     "0>1:22x1",
+     "0>2:23x1",
+     "0>3:22x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 3,
+    "streak": 0,
+    "round": 1,
+    "moves": 25,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 95,
+    "patterns": [
+     "base-tai 5",
+     "no-flowers 2",
+     "small-three-winds 30",
+     "half-flush 40",
+     "genuine-single-wait 2",
+     "self-draw 1",
+     "early-win-ten 15"
+    ],
+    "deltas": [
+     320,
+     -106,
+     -107,
+     -107
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:128x2",
+     "0>2:130x2",
+     "0>3:129x2"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 0,
+    "round": 2,
+    "moves": 1,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 235,
+    "patterns": [
+     "base-tai 5",
+     "eight-pairs-flying 60",
+     "correct-flower 2",
+     "middle-tile-pair 6",
+     "self-draw 1",
+     "heavenly-win 160",
+     "dealer-streak 1"
+    ],
+    "deltas": [
+     899,
+     -299,
+     -300,
+     -300
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:427x3"
+    ],
+    "surrendered": [
+     "0>2",
+     "0>3"
+    ]
+   },
+   {
+    "dealer": 0,
+    "streak": 1,
+    "round": 2,
+    "moves": 54,
+    "winner": 0,
+    "from": 2,
+    "also": [],
+    "total": 339,
+    "patterns": [
+     "base-tai 5",
+     "thirteen-orphans 160",
+     "orphans-four-return-open 5",
+     "mixed-terminal-honor-triplets 100",
+     "wrong-seat-wind 2",
+     "no-flowers 2",
+     "heavenly-riichi 60",
+     "dealer-streak 3",
+     "genuine-single-wait 2"
+    ],
+    "deltas": [
+     339,
+     0,
+     -339,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:427x3",
+     "0>2:339x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 2,
+    "round": 2,
+    "moves": 72,
+    "winner": 0,
+    "from": 1,
+    "also": [],
+    "total": 139,
+    "patterns": [
+     "base-tai 5",
+     "concealed-except-kongs 5",
+     "no-flowers 2",
+     "big-three-winds 60",
+     "middle-tile-pair 2",
+     "two-hidden-triplets 5",
+     "old-young-run 3",
+     "half-flush 40",
+     "shanpon-wait 2",
+     "concealed-riichi 10",
+     "dealer-streak 5"
+    ],
+    "deltas": [
+     353,
+     -353,
+     0,
+     0
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>2:339x1"
+    ],
+    "surrendered": [
+     "0>1"
+    ]
+   },
+   {
+    "dealer": 0,
+    "streak": 3,
+    "round": 2,
+    "moves": 16,
+    "winner": 0,
+    "from": 3,
+    "also": [],
+    "total": 215,
+    "patterns": [
+     "base-tai 5",
+     "concealed-except-kongs 5",
+     "correct-flower 2",
+     "wrong-flower 2",
+     "no-honors 2",
+     "three-hidden-triplets 15",
+     "identical-sequences-open 5",
+     "consecutive-triplet-pair 5",
+     "full-flush 120",
+     "genuine-single-wait 2",
+     "concealed-riichi 10",
+     "riichi-instant-win 5",
+     "early-win-seven 30",
+     "dealer-streak 7"
+    ],
+    "deltas": [
+     215,
+     0,
+     0,
+     -215
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>2:339x1",
+     "0>3:215x1"
+    ],
+    "surrendered": []
+   },
+   {
+    "dealer": 0,
+    "streak": 4,
+    "round": 2,
+    "moves": 1,
+    "winner": 0,
+    "from": null,
+    "also": [],
+    "total": 251,
+    "patterns": [
+     "base-tai 5",
+     "eight-pairs-flying 60",
+     "small-five-suits 10",
+     "no-flowers 2",
+     "middle-tile-pair 4",
+     "self-draw 1",
+     "heavenly-win 160",
+     "dealer-streak 9"
+    ],
+    "deltas": [
+     1031,
+     -251,
+     -421,
+     -359
+    ],
+    "tableBonuses": [],
+    "lahs": [
+     "0>1:251x1",
+     "0>2:760x2",
+     "0>3:574x2"
+    ],
+    "surrendered": []
+   }
+  ],
+  "ledger": {
+   "A": 5246,
+   "B": -1873,
+   "C": -1495,
+   "D": -1878
+  }
  }
 ]

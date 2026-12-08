@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { seededRng } from "./bots";
 import { RIVALS } from "./lines/rivals";
-import { callLines, forkDice, isComeback, lineId, LineCounter, MYSTERY_SPEECH, named, pickSituation, situations, SPEECH, spokenText, talkDice, type CallKind, type Outcome } from "./speech";
+import { callLines, forUnit, forkDice, isComeback, lineId, LineCounter, MYSTERY_SPEECH, named, pickSituation, situations, SPEECH, spokenText, talkDice, type CallKind, type Outcome } from "./speech";
 
 describe("call bubbles", () => {
   const all = [...Object.values(SPEECH), MYSTERY_SPEECH];
@@ -154,5 +154,15 @@ describe("talkDice", () => {
     const one = forkDice(talkDice("k"));
     const two = forkDice(talkDice("k"));
     expect([one(), one()]).toEqual([two(), two()]);
+  });
+});
+
+describe("lines that name the unit", () => {
+  it("are kept for a style counted in 番, and left out for another unit", () => {
+    const lines = ["番數夠晒", "好牌", "十番!"];
+    expect(forUnit(lines, "番")).toBe(lines);
+    expect(forUnit(lines, "點")).toEqual(["好牌"]);
+    // (Never an empty pool.)
+    expect(forUnit(["十番!"], "點")).toEqual(["十番!"]);
   });
 });

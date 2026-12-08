@@ -159,6 +159,14 @@ export function forWin(lines: string[], tai: number, own = false): string[] {
   return fit.length > 2 ? fit : lines;
 }
 
+// Lines that name 番 fit only a style that counts in 番 (HKTW, HK): the
+// voices are recorded, so the word can't be swapped for another unit.
+export function forUnit(lines: string[], unit: string): string[] {
+  if (unit === "番") return lines;
+  const fit = lines.filter((l) => !l.includes("番"));
+  return fit.length ? fit : lines;
+}
+
 // What a bot knows of the table when it opens its mouth.
 export interface TableMood {
   seat: number;

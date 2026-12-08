@@ -186,6 +186,7 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
   - `shared/engine/baseline.test.ts` - a fixed set of Play tables, keyed-in Ledger games and
     both exports (the JSON backup and each game's CSV), snapshotted byte for byte in
     `shared/engine/__baseline__/`. Its HKTW half was checked identical to main's code (Dec 2026).
+    HKTW's tables include 換牌 and 神之手; HK's, seeds pinned to 十二章包, 花糊, 搶槓 and a 槓上自摸.
     A diff there is a change a player would see; if it's meant, rewrite with
     `npx vitest run shared/engine/baseline.test.ts -u`.
   - `shared/engine/styleKit.test.ts` - every registered style, no style named: random hands
@@ -193,7 +194,8 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
     games with the kit's player and with the bots, Ledger games and the backup round trip.
   - `worker/test/table.test.ts` "every style online" - three hands per style over real sockets.
   - `shared/engine/testkit.ts` - the seeded player and table runner behind them (not bots.ts,
-    so retuning the bots never moves the baseline).
+    so retuning the bots never moves the baseline). It throws if a 流局 leaves anything but the
+    dead wall, or a draw reaches into it (測試 with flowers in walks that edge).
 - **Not yet there for JP**: a hook for a hand that ends with no winner (noten payments), riichi
   with a deposit (not 叮), furiten (not 過水), dora / a 14-tile dead wall, honba, abortive draws,
   and three-player tables (the app assumes four seats). Expect PlayFeatures to grow into rule

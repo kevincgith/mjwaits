@@ -16,6 +16,7 @@ import {
   canSelfDraw,
   claimOptions,
   dealHand,
+  deadWallSize,
   forbiddenDiscards,
   handShanten,
   kongOptions,
@@ -28,6 +29,9 @@ import {
   sameTile,
   surrender,
   surrenderable,
+  swapGive,
+  swapTake,
+  takersAfter,
   tileCensus,
   SEATS,
   type Claim,
@@ -38,6 +42,8 @@ import { DEFAULT_SETTINGS, enginePays, newGame as newLedgerGame, replay, withEve
 import { tileKey, type Tile } from "./mahjong";
 import { newPlayLedger, playEvents } from "./playLedger";
 import { engineFor, type MjStyle } from "./styles/index";
+import { blindPicks, botGive, botSplit, checkTake, pileLeft, splitsFor, type SwapRules } from "./swap";
+import type { FunLevel } from "./luck";
 
 type Rng = () => number;
 
@@ -48,6 +54,10 @@ export interface TableOpts {
   noFanXue?: boolean;
   noBaoZimo?: boolean;
   noSecondChance?: boolean;
+  /** 換牌 on these rounds (the kit's player gives and takes at random, within the rules). */
+  swapRules?: SwapRules;
+  /** 神之手: seat 0 dealt and drawn lucky. */
+  fun?: FunLevel;
   /** Each draw everyone puts this in the pot, and a 自摸 takes it (Play's jackpot). */
   jackpot?: number;
   hands: number;
@@ -148,6 +158,29 @@ export function kitClaim(s: GameState, seat: number, r: Rng, appetite = 0.5): Cl
   return pick(r, calls);
 }
 
+// 換牌, one step: the next seat lays its pile down, or the taker takes. The
+// kit's player gives any tiles and takes any split the rules allow; the
+// app's bots (`bots`) give and take as they do at Play.
+export function kitSwap(s: GameState, r: Rng, bots = false): GameState {
+  const ph = s.phase;
+  if (ph.kind !== "swap") throw new Error("not swapping");
+  if (ph.stage === "give") {
+    const seat = [0, 1, 2, 3].find((i) => !ph.piles[i])!;
+    const hand = s.players[seat].hand;
+    if (bots) return swapGive(s, seat, botGive(hand, ph.count, r), r);
+    const at = hand.map((_, i) => i);
+    for (let i = at.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [at[i], at[j]] = [at[j], at[i]];
+    }
+    return swapGive(s, seat, at.slice(0, ph.count).map((i) => hand[i]), r);
+  }
+  const sizes = ph.piles.map(pileLeft);
+  const after = takersAfter(ph, s.dealer);
+  const split = bots ? botSplit(sizes, ph.taker, after, ph.count, r) : pick(r, splitsFor(sizes, ph.taker, ph.count).filter((sp) => checkTake(sizes, ph.taker, after, ph.count, sp).ok));
+  return swapTake(s, ph.taker, ph.piles.map((pile, g) => (pile ? blindPicks(pile, split[g], r) : [])));
+}
+
 // ---- The table ----------------------------------------------------------------
 
 // The app's bots draw on Math.random: seeded for the call, so a run repeats.
@@ -172,12 +205,18 @@ function checkCensus(s: GameState, where: string) {
  * ends, payments that don't sum to zero, a ledger that disagrees with the table.
  */
 export function playTable(opts: TableOpts): TableRun {
+  // (神之手's lucky draws draw on Math.random: seeded, from a stream of its
+  // own, so a run repeats.)
+  return opts.fun ? withRandom(seededRng(opts.seed * 2 + 3), () => runTable(opts)) : runTable(opts);
+}
+
+function runTable(opts: TableOpts): TableRun {
   const deal = seededRng(opts.seed * 2 + 1);
   const choose = seededRng(opts.seed * 2 + 2);
   const appetite = opts.appetite ?? 0.5;
   const table = { style: opts.style, styleRules: opts.styleRules };
   let s = dealHand(
-    { dealer: 0, roundWind: 1, dealerStreak: 0, multiWin: opts.multiWin, noFanXue: opts.noFanXue, noBaoZimo: opts.noBaoZimo, noSecondChance: opts.noSecondChance, ...table },
+    { dealer: 0, roundWind: 1, dealerStreak: 0, multiWin: opts.multiWin, noFanXue: opts.noFanXue, noBaoZimo: opts.noBaoZimo, noSecondChance: opts.noSecondChance, swapRules: opts.swapRules, fun: opts.fun, ...table },
     undefined,
     deal
   );
@@ -222,6 +261,7 @@ export function playTable(opts: TableOpts): TableRun {
       if (s.phase.kind === "turn") {
         const move = opts.bots ? withRandom(choose, () => botTurnMove(s)) : kitTurnMove(s, choose, appetite);
         note(move.kind + ("riichi" in move && move.riichi ? "+riichi" : ""));
+        if (move.kind === "selfDraw" && s.phase.chain?.kongs) note("won:afterKong");
         try {
           next = applyTurnMove(s, move);
         } catch (e) {
@@ -232,14 +272,21 @@ export function playTable(opts: TableOpts): TableRun {
         claims.forEach((c) => c && note(`claim:${c.kind}`));
         if (s.phase.robKong) note("robKong-chance");
         next = resolveClaims(s, claims);
+      } else if (s.phase.kind === "swap") {
+        note(`swap:${s.phase.stage}`);
+        next = kitSwap(s, choose, opts.bots);
       } else {
-        throw new Error(`hand ${hand}: phase ${s.phase.kind} - not played by the kit`);
+        throw new Error(`hand ${hand}: phase ${(s.phase as { kind: string }).kind} - not played by the kit`);
       }
       step(next);
       bonusesFrom(s, had);
       checkCensus(s, `hand ${hand} move ${moves}`);
+      // 留底: the dead wall is never drawn from.
+      if (s.wall.length < deadWallSize(s)) throw new Error(`hand ${hand} move ${moves}: drew into the dead wall (${s.wall.length} left of ${deadWallSize(s)})`);
     }
     const r = s.phase.result;
+    // A 流局 is the live wall run out: exactly the dead wall is left.
+    if (r.winner === null && s.wall.length !== deadWallSize(s)) throw new Error(`hand ${hand}: drawn with ${s.wall.length} in the wall, dead wall ${deadWallSize(s)}`);
     if (sum(r.deltas) !== 0) throw new Error(`hand ${hand}: deltas ${r.deltas} don't sum to zero`);
     add(totals, r.deltas);
     note(r.winner === null ? "drawn" : r.from === null ? "won:selfDraw" : r.alsoWon?.length ? "won:multi" : "won:discard");
