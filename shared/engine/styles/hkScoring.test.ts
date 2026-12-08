@@ -166,7 +166,7 @@ describe("HK rules are options", () => {
   it("reads saved rules safely over the defaults", () => {
     expect(hkRulesOf(undefined)).toEqual(DEFAULT_HK_RULES);
     const r = hkRulesOf({ minFan: 1, limitFan: 13, payScale: "full", discardPays: "full", sevenPairs: true, multiWin: "all", fan: { "big-dragons": "limit", bogus: 3, "all-runs": -1 } });
-    expect(r).toEqual({ minFan: 1, limitFan: 13, payScale: "full", discardPays: "full", sevenPairs: true, flowers: true, concealedWithFlowers: false, multiWin: "all", fan: { "big-dragons": "limit" } });
+    expect(r).toEqual({ minFan: 1, limitFan: 13, payScale: "full", discardPays: "full", sevenPairs: true, flowers: true, concealedWithFlowers: false, multiWin: "all", dealerStays: true, fan: { "big-dragons": "limit" } });
     expect(hkRulesOf({ minFan: 20, limitFan: 10 }).minFan).toBe(10);
   });
 });

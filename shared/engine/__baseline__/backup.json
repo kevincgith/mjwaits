@@ -6165,6 +6165,7 @@
      "flowers": true,
      "concealedWithFlowers": false,
      "multiWin": "first",
+     "dealerStays": true,
      "fan": {}
     },
     "undone": [],
@@ -6564,6 +6565,7 @@
      "flowers": true,
      "concealedWithFlowers": false,
      "multiWin": "first",
+     "dealerStays": true,
      "fan": {}
     },
     "undone": [
@@ -7134,6 +7136,7 @@
      "flowers": true,
      "concealedWithFlowers": false,
      "multiWin": "first",
+     "dealerStays": true,
      "fan": {}
     },
     "undone": [],

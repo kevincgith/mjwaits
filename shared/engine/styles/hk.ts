@@ -78,6 +78,7 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
     multiWin: rules.multiWin === "all",
     // HKMA: 流局時莊家不會連莊.
     drawKeepsDealer: false,
+    winKeepsDealer: rules.dealerStays,
     // HKMA: 暗槓不可以搶槓, 十三么除外.
     concealedKongRobbedBy: "thirteen-orphans",
     // HKMA: 上/碰了牌後不能開槓.

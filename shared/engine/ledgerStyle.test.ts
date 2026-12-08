@@ -14,6 +14,15 @@ describe("ledger - HK games", () => {
     expect(hktw.dealer).toBe(0);
   });
 
+  it("連莊 in HK by its 設定: the dealer's win keeps the deal, or (不設連莊) passes it", () => {
+    const on = replay(win(newGame(seats, 0, DEFAULT_SETTINGS, "hk"), 0, 3, null));
+    expect([on.dealer, on.streak]).toEqual([0, 1]);
+    const off = replay(win(newGame(seats, 0, DEFAULT_SETTINGS, "hk", { dealerStays: false }), 0, 3, null));
+    expect([off.dealer, off.streak]).toEqual([1, 0]);
+    // Its own label moves on with it.
+    expect(off.label).not.toBe(on.label);
+  });
+
   it("詐胡's default amounts: HK's from its engine, HKTW's from the 設定", () => {
     expect(zhaHuDefaults(replay(newGame(seats, 0, DEFAULT_SETTINGS, "hk")), 1)).toEqual([128, -384, 128, 128]);
     expect(zhaHuDefaults(replay(newGame(seats, 0, DEFAULT_SETTINGS)), 1)).toBeNull();

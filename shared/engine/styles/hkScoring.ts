@@ -178,6 +178,12 @@ export interface HkRules {
   concealedWithFlowers: boolean;
   /** Two wins off one discard: 截糊 (the first in turn order wins) or 一炮多響 (all win). */
   multiWin: "first" | "all";
+  /**
+   * 連莊: the dealer stays on its own win. HKMA plays it in finals; its
+   * heats don't (不設連莊 - one go round each, 16 hands). A 流局 passes the
+   * deal either way.
+   */
+  dealerStays: boolean;
   /** 番 per pattern; a missing entry is the default. 0 turns a pattern off. */
   fan: Partial<Record<HkPatternId, HkFan>>;
 }
@@ -191,6 +197,7 @@ export const DEFAULT_HK_RULES: HkRules = {
   flowers: true,
   concealedWithFlowers: false,
   multiWin: "first",
+  dealerStays: true,
   fan: {},
 };
 
@@ -216,6 +223,7 @@ export function hkRulesOf(saved: unknown): HkRules {
     flowers: s.flowers !== false,
     concealedWithFlowers: s.concealedWithFlowers === true,
     multiWin: s.multiWin === "all" ? "all" : "first",
+    dealerStays: s.dealerStays !== false,
     fan,
   };
 }

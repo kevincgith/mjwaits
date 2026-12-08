@@ -390,6 +390,18 @@ describe("HK at Play's table", () => {
     expect(nextHand(drawn).dealer).toBe((s.dealer + 1) % 4);
     const won: GameState = { ...s, phase: { kind: "over", result: { winner: s.dealer, from: null, tile: null, score: null, scoreError: null, deltas: [0, 0, 0, 0] } } };
     expect(nextHand(won).dealer).toBe(s.dealer);
+    expect(nextHand(won).dealerStreak).toBe(s.dealerStreak + 1);
+  });
+
+  it("不設連莊 (HK 設定, HKMA's heats): the dealer's own win passes the deal too", () => {
+    const s = hk({ ...COUNTS_CONCEALED, dealerStays: false });
+    const won: GameState = { ...s, phase: { kind: "over", result: { winner: s.dealer, from: null, tile: null, score: null, scoreError: null, deltas: [0, 0, 0, 0] } } };
+    const next = nextHand(won);
+    expect(next.dealer).toBe((s.dealer + 1) % 4);
+    expect(next.dealerStreak).toBe(0);
+    // (HKTW keeps 連莊 - it has no such 設定.)
+    const tw = newGame();
+    expect(nextHand({ ...tw, phase: { kind: "over", result: { winner: tw.dealer, from: null, tile: null, score: null, scoreError: null, deltas: [0, 0, 0, 0] } } }).dealer).toBe(tw.dealer);
   });
 
   it("搶槓 of an added kong at an HK table: shown to the table, robbed, scored with 搶槓", () => {

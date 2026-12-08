@@ -44,7 +44,7 @@ Each rule below is marked:
 | Calling back | HK | HKMA: a passed-up pung's 跟張 may still be 碰'd, and the tile you just threw called back (上 its 諸張 too), unless the call would set up 包 against its thrower (its 4th shown set, or 3rd dragon set) - then barred till your next draw. HKTW's house rule bars them always. PlayFeatures.callBack "unless-bao" |
 | 食換 (偷張) | = | no discarding the pung's tile straight after a 碰, nor the swap tile after a 上 |
 | 換牌 swap round | ≠ | none in HK |
-| Dealer | HK | dealer wins → 連莊; draw (流局) → the deal passes (HKMA: 流局時莊家不會連莊); anyone else wins → deal passes. No extra 番 for the dealer. PlayFeatures.drawKeepsDealer false |
+| Dealer | HK | dealer wins → 連莊 (設定 連莊 / 過莊: HKMA plays 連莊 in finals, its heats don't - 不設連莊, 16 hands a game); draw (流局) → the deal passes (HKMA: 流局時莊家不會連莊); anyone else wins → deal passes. No extra 番 for the dealer. PlayFeatures.drawKeepsDealer false, winKeepsDealer from HkRules.dealerStays |
 | Minimum to win (起糊) | opt | **3番** |
 | Limit (爆棚 / 滿糊) | opt | **10番** |
 

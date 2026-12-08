@@ -145,6 +145,10 @@ function HkRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<HkRules
             <Choice label="Two wins off one tile" value={rules.multiWin} options={[["first", "截糊"], ["all", "一炮多響"]]} onChange={(multiWin) => set({ multiWin })} />
           </div>
           <div className="hk-rule-row">
+            <span>連莊 Dealer wins</span>
+            <Choice label="Dealer wins" value={rules.dealerStays ? "on" : "off"} options={[["on", "連莊"], ["off", "過莊"]]} onChange={(v) => set({ dealerStays: v === "on" })} />
+          </div>
+          <div className="hk-rule-row">
             <span>花牌 Flowers</span>
             <Choice label="Flowers" value={rules.flowers ? "on" : "off"} options={[["on", "144 tiles"], ["off", "136, none"]]} onChange={(v) => set({ flowers: v === "on" })} />
           </div>
@@ -203,6 +207,6 @@ export const HK_UI: StyleUi<HkRules, HkSituation> = {
   situationLabels,
   RulesSheet: HkRulesSheet,
   rulesSummary: (r: HkRules) =>
-    [`${r.minFan}番起糊`, `${r.limitFan}番爆棚`, r.payScale === "half" ? "半辣" : "全辣", r.discardPays === "half" ? "半銃" : "全銃", r.multiWin === "first" ? "截糊" : "一炮多響", ...(r.flowers ? [] : ["無花牌"])].join(" · "),
+    [`${r.minFan}番起糊`, `${r.limitFan}番爆棚`, r.payScale === "half" ? "半辣" : "全辣", r.discardPays === "half" ? "半銃" : "全銃", r.multiWin === "first" ? "截糊" : "一炮多響", ...(r.dealerStays ? [] : ["不設連莊"]), ...(r.flowers ? [] : ["無花牌"])].join(" · "),
   pointsNote: (score: StyleScore, rules: HkRules) => (score.isWin ? `${hkPoints(score.total, rules.payScale)} points (${rules.payScale === "half" ? "半辣" : "全辣"})` : null),
 };

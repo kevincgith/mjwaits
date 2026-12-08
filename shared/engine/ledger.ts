@@ -165,6 +165,13 @@ export function drawKeepsDealer(state: Pick<ReplayState, "settings"> & Partial<P
   return engine.play(rulesFor(styleOf(state.style), state.styleRules)).drawKeepsDealer ?? state.settings.drawKeepsDealer;
 }
 
+// Whether the dealer's own win keeps the deal (連莊): yes, unless the style
+// says not (HK's 設定 can).
+export function winKeepsDealer(state: Partial<Pick<ReplayState, "style" | "styleRules">>): boolean {
+  const engine = engineFor(styleOf(state.style));
+  return engine.play(rulesFor(styleOf(state.style), state.styleRules)).winKeepsDealer !== false;
+}
+
 /** A game's settings as its style plays them. */
 export function settingsForStyle(style: MjStyle | undefined, settings: ScoreSettings): ScoreSettings {
   return enginePays(style) ? { ...settings, ...ENGINE_PAYS_OFF } : settings;
@@ -639,7 +646,7 @@ export function replay(game: ScoreGame): ReplayState {
           totalsAfter: { ...state.totals },
           seatsAfter: state.seats.slice(),
         });
-        if (ev.winners.some((w) => w.seat === state.dealer)) state.streak++;
+        if (ev.winners.some((w) => w.seat === state.dealer) && winKeepsDealer(state)) state.streak++;
         else passDeal();
         break;
       }

@@ -121,6 +121,11 @@ export interface PlayFeatures {
    */
   drawKeepsDealer?: boolean;
   /**
+   * 連莊: whether the dealer stays on its own win; undefined means yes. HK's
+   * 設定 can turn it off (HKMA: 初賽及複賽不設連莊 - the deal always passes).
+   */
+  winKeepsDealer?: boolean;
+  /**
    * A concealed kong may be robbed (搶槓) only by a win that scores this
    * pattern (HK: 十三么); undefined: a concealed kong can't be robbed.
    */
