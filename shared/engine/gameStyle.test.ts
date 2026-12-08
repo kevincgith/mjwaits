@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   gameStyle,
   applyTurnMove,
+  barredClaims,
   botClaim,
   botTurnMove,
   canFlowerWin,
@@ -560,5 +561,71 @@ describe("HK rules from the second review", () => {
 describe("HK fixes from the third review", () => {
   it("a save with a style this build doesn't know plays as HKTW, not a crash", () => {
     expect(gameStyle({ style: "jp" as never })).toBe("hktw");
+  });
+});
+
+describe("calling back a passed or thrown tile (HKMA: 碰 / 上 the 跟張 is legal, unless 包)", () => {
+  const ON: Claim[] = [{ kind: "pung" }];
+  const kinds = (cs: Claim[]) => cs.map((c) => c.kind).filter((k) => k !== "win");
+
+  it("HK: a tile just thrown, or a pung passed up, may be called again; HKTW keeps its bar", () => {
+    for (const g of [hk(), newGame()]) {
+      const seat = (g.dealer + 1) % 4;
+      const hand = g.style === "hk" ? "55m123t456t789b1z2z" : "55m123t456t789b1z2z3z4z5z";
+      const threw = onDiscard(g, seat, hand, g.dealer, { suit: "m", rank: 5 });
+      threw.players[seat] = { ...threw.players[seat], threw: { suit: "m", rank: 5 } };
+      const passed = onDiscard(g, seat, hand, g.dealer, { suit: "m", rank: 5 });
+      passed.players[seat] = { ...passed.players[seat], passedPung: { suit: "m", rank: 5 } };
+      for (const t of [threw, passed]) {
+        if (g.style === "hk") {
+          expect(kinds(claimOptions(t, seat))).toEqual(["pung"]);
+          expect(barredClaims(t, seat)).toEqual([]);
+        } else {
+          expect(kinds(claimOptions(t, seat))).toEqual([]);
+          expect(barredClaims(t, seat)).toEqual(ON);
+        }
+      }
+    }
+  });
+
+  it("HK: a run with the thrown tile's partners is fine too", () => {
+    const g = hk();
+    const seat = (g.dealer + 1) % 4;
+    // Threw 1m from 123m: 234m off a 4m was barred in HKTW.
+    const t = onDiscard(g, seat, "23m567t456t789b1z2z", g.dealer, { suit: "m", rank: 4 });
+    t.players[seat] = { ...t.players[seat], threw: { suit: "m", rank: 1 } };
+    expect(claimOptions(t, seat)).toContainEqual({ kind: "chow", tiles: [{ suit: "m", rank: 2 }, { suit: "m", rank: 3 }] });
+  });
+
+  it("HK: still barred where the call would make its thrower answer for 包 (十二章包, 大三元包)", () => {
+    const g = hk();
+    const seat = (g.dealer + 1) % 4;
+    const from = g.dealer;
+    const shown = (from_: number) => [
+      { kind: "triplet" as const, tiles: parseHand("111t"), concealed: false, from: from_ },
+      { kind: "run" as const, tiles: parseHand("123b"), concealed: false, from: from_ },
+      { kind: "run" as const, tiles: parseHand("456b"), concealed: false, from: from_ },
+    ];
+    // Three sets shown: a 4th off `from` would be its 十二章包.
+    const t = onDiscard(g, seat, "55m1z2z3z", from, { suit: "m", rank: 5 });
+    t.players[seat] = { ...t.players[seat], melds: shown((from + 2) % 4), passedPung: { suit: "m", rank: 5 } };
+    expect(kinds(claimOptions(t, seat))).toEqual([]);
+    expect(barredClaims(t, seat)).toEqual(ON);
+    // Not passed up: a plain pung, 包 or not.
+    const fresh = onDiscard(g, seat, "55m1z2z3z", from, { suit: "m", rank: 5 });
+    fresh.players[seat] = { ...fresh.players[seat], melds: shown((from + 2) % 4) };
+    expect(kinds(claimOptions(fresh, seat))).toEqual(["pung"]);
+    // Two dragon sets shown: the third off `from` would be its 大三元包.
+    const d = onDiscard(g, seat, "77z123m45t", from, { suit: "z", rank: 7 });
+    d.players[seat] = {
+      ...d.players[seat],
+      melds: [
+        { kind: "triplet", tiles: parseHand("555z"), concealed: false, from: (from + 2) % 4 },
+        { kind: "triplet", tiles: parseHand("666z"), concealed: false, from: (from + 3) % 4 },
+      ],
+      threw: { suit: "z", rank: 7 },
+    };
+    expect(kinds(claimOptions(d, seat))).toEqual([]);
+    expect(barredClaims(d, seat)).toEqual(ON);
   });
 });

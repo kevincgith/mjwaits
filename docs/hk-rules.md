@@ -41,6 +41,8 @@ Each rule below is marked:
 | 搶槓 | = | an added kong; a concealed kong only by 十三么 (HKMA: 暗槓不可以搶槓, 十三么除外 - PlayFeatures.concealedKongRobbedBy) |
 | 叮 (riichi) | ≠ | none in HK |
 | 過水 (passed a win) | HK | 蘇州過後無艇搭 (HKMA): a win passed up off a discard bars that tile (跟張) till your next draw; pung / chow unaffected. PlayFeatures.passedWinBar "same-tile" (HKTW: "until-discard") |
+| Calling back | HK | HKMA: a passed-up pung's 跟張 may still be 碰'd, and the tile you just threw called back (上 its 諸張 too), unless the call would set up 包 against its thrower (its 4th shown set, or 3rd dragon set) - then barred till your next draw. HKTW's house rule bars them always. PlayFeatures.callBack "unless-bao" |
+| 食換 (偷張) | = | no discarding the pung's tile straight after a 碰, nor the swap tile after a 上 |
 | 換牌 swap round | ≠ | none in HK |
 | Dealer | HK | dealer wins → 連莊; draw (流局) → the deal passes (HKMA: 流局時莊家不會連莊); anyone else wins → deal passes. No extra 番 for the dealer. PlayFeatures.drawKeepsDealer false |
 | Minimum to win (起糊) | opt | **3番** |

@@ -132,6 +132,14 @@ export interface PlayFeatures {
    */
   kongAfterClaim?: boolean;
   /**
+   * A pung passed up, or the tile just thrown, called back before the next
+   * draw (and a run made with the thrown tile's partners): "barred" -
+   * HKTW's house rule, never (undefined means this); "unless-bao" - HK
+   * (HKMA: 碰 / 上 the 跟張 and 鳴取與上一回合捨牌相同的牌 are legal) unless
+   * the call would set up 包 against its discarder.
+   */
+  callBack?: "barred" | "unless-bao";
+  /**
    * 包自摸 off a kong: a 自摸 off the replacement of a kong claimed off a
    * discard is paid by that discarder alone (the table's 包自摸 setting).
    */

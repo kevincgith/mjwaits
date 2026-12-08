@@ -132,7 +132,7 @@ import {
 import { RIVALS } from "@mjwaits/shared/engine/lines/rivals";
 import { getTalk, getYourVoice, isAloud, sayAloud, sayLineAloud, setAloud, setTalk, setYourVoice, tableVoices, warmVoices, type Talk, type VoiceCall, type YourVoice } from "./lib/voice";
 import { winScoreView, type ResultView, type ScoreView } from "@mjwaits/shared/engine/view";
-import { DEFAULT_STYLE, STYLE_LABEL, STYLE_SHAPE, engineFor, type MjStyle } from "@mjwaits/shared/engine/styles/index";
+import { DEFAULT_STYLE, STYLE_LABEL, STYLE_SHAPE, engineFor, type MjStyle, type PlayFeatures } from "@mjwaits/shared/engine/styles/index";
 import { enabledStyles, loadPlayStyle, loadStyleRules, savePlayStyle, saveStyleRules } from "./lib/appStyle";
 import { STYLE_UI } from "./styles/index";
 import { MYSTERY_BOT, REACTIONS, type Reaction, type TableClientMessage, type TableState } from "@mjwaits/shared/protocol/table";
@@ -432,12 +432,19 @@ function WaitsCard({ tile, waits, anchorX, unit }: { tile: Tile; waits: WaitValu
   );
 }
 
-const barredWhy = (c: Claim, p: { riichi?: { passed?: boolean }; passedPung?: Tile; passedPungs?: Tile[] }, tile?: Tile | null) =>
-  c.kind === "chow"
-    ? "you just threw this run's tile - not back till you draw"
-    : c.kind !== "win"
-      ? tile && hasPassedPung(p, tile) ? "passed this pung - not again till you draw" : "you just threw this tile - not back till you draw"
-      : p.riichi?.passed ? "叮: passed a win - no more this hand" : "過水 - no win till you throw or kong a tile that doesn't win";
+// Why a call is greyed out, in the table's own rules (PlayFeatures).
+const barredWhy = (c: Claim, p: { riichi?: { passed?: boolean }; passedPung?: Tile; passedPungs?: Tile[] }, f: Pick<PlayFeatures, "callBack" | "passedWinBar">, tile?: Tile | null) =>
+  c.kind !== "win" && f.callBack === "unless-bao"
+    ? "包: this call would make its thrower answer for your 自摸 - not after passing it up or throwing it"
+    : c.kind === "chow"
+      ? "you just threw this run's tile - not back till you draw"
+      : c.kind !== "win"
+        ? tile && hasPassedPung(p, tile) ? "passed this pung - not again till you draw" : "you just threw this tile - not back till you draw"
+        : p.riichi?.passed
+          ? "叮: passed a win - no more this hand"
+          : f.passedWinBar === "same-tile"
+            ? "蘇州過後無艇搭 - passed a win on this tile: not again till you draw"
+            : "過水 - no win till you throw or kong a tile that doesn't win";
 const claimLabel = (c: Claim) => (c.kind === "win" ? "胡" : c.kind === "kong" ? "槓" : c.kind === "pung" ? "碰" : "上");
 
 // ---- Pieces of the table ----------------------------------------------------
@@ -1404,7 +1411,9 @@ export function PlayPanel({
   const feats = playFeatures({ style: playStyle, styleRules: playStyleRules });
   const builtInMoney = engineFor(playStyle).builtIn;
   // What the game in progress pays at the table: a style's own money has no 獎池.
-  const tableJackpot = playFeatures(game).tableBonuses ? jackpot : 0;
+  // The game's own features (the setup's `feats` are for the next game).
+  const gameFeats = playFeatures(game);
+  const tableJackpot = gameFeats.tableBonuses ? jackpot : 0;
   useEffect(() => {
     // (A style that sets 一炮多響 by its rules keeps it.)
     if (!online && !setupOpen && playFeatures(game).multiWin === undefined && !!game.multiWin !== multiWin) setGame((g) => ({ ...g, multiWin }));
@@ -4750,7 +4759,7 @@ export function PlayPanel({
                     </button>
                   )}
                   {selfDrawGrey && (
-                    <button type="button" className="play-call is-win is-long is-barred" disabled title={barredWhy({ kind: "win" }, me)} aria-label={`自摸 - ${barredWhy({ kind: "win" }, me)}`}>
+                    <button type="button" className="play-call is-win is-long is-barred" disabled title={barredWhy({ kind: "win" }, me, gameFeats)} aria-label={`自摸 - ${barredWhy({ kind: "win" }, me, gameFeats)}`}>
                       自摸
                     </button>
                   )}
@@ -4806,7 +4815,7 @@ export function PlayPanel({
                     </button>
                   ))}
                   {barredCalls.filter((c) => c.kind !== "chow").map((c) => (
-                    <button key={`barred-${c.kind}`} type="button" className={`play-call is-barred${c.kind === "win" ? " is-win" : ""}`} disabled title={barredWhy(c, me, claimTile)} aria-label={`${claimLabel(c)} - ${barredWhy(c, me, claimTile)}`}>
+                    <button key={`barred-${c.kind}`} type="button" className={`play-call is-barred${c.kind === "win" ? " is-win" : ""}`} disabled title={barredWhy(c, me, gameFeats, claimTile)} aria-label={`${claimLabel(c)} - ${barredWhy(c, me, gameFeats, claimTile)}`}>
                       {claimLabel(c)}
                     </button>
                   ))}
@@ -4816,7 +4825,7 @@ export function PlayPanel({
                     </button>
                   )}
                   {chows.length === 0 && barredCalls.some((c) => c.kind === "chow") && (
-                    <button type="button" className="play-call is-barred" disabled title={barredWhy(barredCalls.find((c) => c.kind === "chow")!, me)} aria-label={`上 - ${barredWhy(barredCalls.find((c) => c.kind === "chow")!, me)}`}>
+                    <button type="button" className="play-call is-barred" disabled title={barredWhy(barredCalls.find((c) => c.kind === "chow")!, me, gameFeats)} aria-label={`上 - ${barredWhy(barredCalls.find((c) => c.kind === "chow")!, me, gameFeats)}`}>
                       上
                     </button>
                   )}

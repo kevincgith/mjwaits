@@ -52,7 +52,7 @@ const PLAY_HK: TableOpts[] = [
   // 搶槓; a 自摸 off a kong's replacement; 包 beside 一炮多響.)
   { hands: 12, seed: 678, style: "hk" as const, appetite: 0.9 },
   { hands: 12, seed: 486, style: "hk" as const, appetite: 0.9 },
-  { hands: 12, seed: 426, style: "hk" as const, appetite: 0.9 },
+  { hands: 12, seed: 401, style: "hk" as const, appetite: 0.9 },
   { hands: 12, seed: 861, style: "hk" as const, styleRules: { minFan: 0, multiWin: "all" }, appetite: 0.9 },
 ];
 

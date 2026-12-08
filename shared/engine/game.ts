@@ -901,6 +901,18 @@ export type Claim =
 export const hasPassedPung = (p: Pick<Player, "passedPung" | "passedPungs">, tile: Tile) =>
   (!!p.passedPung && sameTile(p.passedPung, tile)) || !!p.passedPungs?.some((t) => sameTile(t, tile));
 
+// A call back (a passed pung, or the tile just thrown - see
+// PlayFeatures.callBack) that stays barred: always (HKTW), or where the call
+// would set up a new 包 against the discarder (HK).
+function callBackBarred(s: GameState, seat: number, from: number, kind: "run" | "triplet" | "kong", tiles: Tile[]): boolean {
+  const engine = styleEngine(s);
+  if (engine.builtIn || playFeatures(s).callBack !== "unless-bao") return true;
+  const melds = s.players[seat].melds;
+  const before = engine.bao(melds);
+  const after = engine.bao([...melds, { kind, tiles, concealed: false, from }]);
+  return !!after && after.seat === from && (before?.seat !== after.seat || before?.rule !== after.rule);
+}
+
 export function claimOptions(s: GameState, seat: number): Claim[] {
   if (s.phase.kind !== "claims" || seat === s.phase.from) return [];
   const { from, tile } = s.phase;
@@ -912,10 +924,10 @@ export function claimOptions(s: GameState, seat: number): Claim[] {
   // locked 叮 hand can only win - as can anyone robbing a kong.
   if (liveTilesLeft(s) === 0 || p.riichi || s.phase.robKong) return opts;
   const held = tileCount(p.hand, tile);
-  // A passed pung, or the tile just thrown (no claim back).
+  // A passed pung, or the tile just thrown (no claim back - see callBackBarred).
   const passed = hasPassedPung(p, tile) || (!!p.threw && sameTile(p.threw, tile));
-  if (held >= 3 && !passed) opts.push({ kind: "kong" });
-  if (held >= 2 && !passed) opts.push({ kind: "pung" });
+  if (held >= 3 && !(passed && callBackBarred(s, seat, from, "kong", [tile, tile, tile, tile]))) opts.push({ kind: "kong" });
+  if (held >= 2 && !(passed && callBackBarred(s, seat, from, "triplet", [tile, tile, tile]))) opts.push({ kind: "pung" });
   if (seat === (from + 1) % SEATS && tile.suit !== "z") {
     const has = (r: number) => r >= 1 && r <= 9 && p.hand.some((h) => h.suit === tile.suit && h.rank === r);
     const t = (r: number): Tile => ({ suit: tile.suit, rank: r });
@@ -924,7 +936,7 @@ export function claimOptions(s: GameState, seat: number): Claim[] {
       [tile.rank - 1, tile.rank + 1],
       [tile.rank + 1, tile.rank + 2],
     ]) {
-      if (has(a) && has(b) && !runBarred(p.threw, tile, a, b)) opts.push({ kind: "chow", tiles: [t(a), t(b)] });
+      if (has(a) && has(b) && !(runBarred(p.threw, tile, a, b) && callBackBarred(s, seat, from, "run", [t(a), tile, t(b)]))) opts.push({ kind: "chow", tiles: [t(a), t(b)] });
     }
   }
   return opts;
@@ -940,12 +952,13 @@ export function barredClaims(s: GameState, seat: number): Claim[] {
   const out: Claim[] = [];
   if (!canWin(p, tile, s) && isWinningHand(p, tile, s)) out.push({ kind: "win" });
   if (liveTilesLeft(s) === 0 || p.riichi || s.phase.robKong) return out;
+  const from = s.phase.from;
   if (hasPassedPung(p, tile) || (p.threw && sameTile(p.threw, tile))) {
     const held = tileCount(p.hand, tile);
-    if (held >= 3) out.push({ kind: "kong" });
-    if (held >= 2) out.push({ kind: "pung" });
+    if (held >= 3 && callBackBarred(s, seat, from, "kong", [tile, tile, tile, tile])) out.push({ kind: "kong" });
+    if (held >= 2 && callBackBarred(s, seat, from, "triplet", [tile, tile, tile])) out.push({ kind: "pung" });
   }
-  if (seat === (s.phase.from + 1) % SEATS && tile.suit !== "z") {
+  if (seat === (from + 1) % SEATS && tile.suit !== "z") {
     const has = (r: number) => r >= 1 && r <= 9 && p.hand.some((h) => h.suit === tile.suit && h.rank === r);
     const t = (r: number): Tile => ({ suit: tile.suit, rank: r });
     for (const [a, b] of [
@@ -953,7 +966,7 @@ export function barredClaims(s: GameState, seat: number): Claim[] {
       [tile.rank - 1, tile.rank + 1],
       [tile.rank + 1, tile.rank + 2],
     ]) {
-      if (has(a) && has(b) && runBarred(p.threw, tile, a, b)) out.push({ kind: "chow", tiles: [t(a), t(b)] });
+      if (has(a) && has(b) && runBarred(p.threw, tile, a, b) && callBackBarred(s, seat, from, "run", [t(a), tile, t(b)])) out.push({ kind: "chow", tiles: [t(a), t(b)] });
     }
   }
   return out;

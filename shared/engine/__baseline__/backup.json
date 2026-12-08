@@ -10095,10 +10095,43 @@
      },
      {
       "t": "win",
-      "at": 1462,
+      "at": 1463,
       "winners": [
        {
         "seat": 1,
+        "tai": 4,
+        "patterns": [
+         {
+          "id": "dragon",
+          "name": "三元牌",
+          "tai": 1
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         },
+         {
+          "id": "seat-flower",
+          "name": "正花 ×2",
+          "tai": 2
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "draw",
+      "at": 1649
+     },
+     {
+      "t": "win",
+      "at": 1802,
+      "winners": [
+       {
+        "seat": 0,
         "tai": 3,
         "patterns": [
          {
@@ -10124,15 +10157,15 @@
      },
      {
       "t": "win",
-      "at": 1641,
+      "at": 1896,
       "winners": [
        {
-        "seat": 3,
+        "seat": 0,
         "tai": 3,
         "patterns": [
          {
-          "id": "all-runs",
-          "name": "平糊",
+          "id": "dragon",
+          "name": "三元牌",
           "tai": 1
          },
          {
@@ -10150,14 +10183,6 @@
       ],
       "from": null,
       "source": "scoring"
-     },
-     {
-      "t": "draw",
-      "at": 1833
-     },
-     {
-      "t": "draw",
-      "at": 2021
      }
     ],
     "updatedAt": 0,

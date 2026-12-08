@@ -82,6 +82,9 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
     concealedKongRobbedBy: "thirteen-orphans",
     // HKMA: 上/碰了牌後不能開槓.
     kongAfterClaim: false,
+    // HKMA: a passed-up pung's 跟張, or the tile you just threw, may be
+    // called - unless the call would make its thrower answer for 包.
+    callBack: "unless-bao",
     kongBao: false,
     // HKMA rule 14: 槓後自摸不用包 - no 十二章包 / 大三元包 on a 槓上自摸.
     baoOnKongDraw: false,
