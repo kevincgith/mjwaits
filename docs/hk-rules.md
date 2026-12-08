@@ -34,7 +34,7 @@ Each rule below is marked:
 | Hand size | ≠ | 13 each, dealer starts on 14 |
 | Win shape | ≠ | 4 melds + 1 pair (14), or a special hand (§2) |
 | Bonus tiles | = | set aside and replaced from the back of the wall |
-| Wall end (留尾) | ? | 0 kept back, like HKTW |
+| Wall end (留尾) | = | 0 kept back, like HKTW (HKMA: a 流局 once the last tile is drawn and its discard isn't won) |
 | Calls | = | 上 from the left only; 碰 / 明槓 / 暗槓 / 加槓 from anyone |
 | Claim priority | = | 食糊 > 碰/槓 > 上 |
 | Two wins off one discard | opt | **截糊** (first in turn order wins), or 一炮多響 |
@@ -68,18 +68,18 @@ Each rule below is marked:
 | 無花 | 1 | no flowers or seasons |
 | 正花 | 1 each | flower or season matching your seat |
 | 一台花 | 2 | all 4 flowers, or all 4 seasons (instead of their 正花) |
-| 平糊 | 1 | four runs and a non-scoring pair ? (some tables also require no flowers) |
+| 平糊 | 1 | four runs, no triplet; any pair (an honour too) and any wait, 單吊 included (HKMA) |
 | 對對糊 | 3 | four triplets/kongs |
 | 混一色 | 3 | one suit + honors |
 | 清一色 | 7 | one suit only |
-| 混么九 | 1 | terminals + honors only (counts with 對對糊) ? |
+| 混么九 | 1 | terminals + honors only, counted with 對對糊 (HKMA 花么) |
 | 清么九 | limit | terminals only |
 | 字一色 | limit | honors only |
 | 三元牌 | 1 each | triplet of 中 / 發 / 白 |
 | 門風 | 1 | triplet of your seat wind |
 | 圈風 | 1 | triplet of the round wind |
 | 小三元 | 5 | two dragon triplets + dragon pair (instead of 三元牌) |
-| 大三元 | 8 | three dragon triplets ? (some tables: limit) |
+| 大三元 | 8 | three dragon triplets (HKMA: 5番 plus its three 三元牌) |
 | 小四喜 | limit | three wind triplets + wind pair (HKMA: limit; was 6 before the rulebook review) |
 | 大四喜 | limit | four wind triplets |
 | 坎坎糊 (四暗刻) | limit | four concealed triplets, no kong (HKMA: 不可有槓); off a discard only on the pair |
@@ -102,10 +102,10 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 |---|---|---|
 | 番 → points | opt | **半辣**: 1:1 2:2 3:4 4:8 5:12 6:16 7:24 8:32 9:48 10:64. 全辣 doubles every 番 |
 | Off a discard | opt | **全銃** (HKMA rulebook): the discarder pays for all three (4×). 半銃: the discarder pays 2× points, the other two pay 1× each |
-| 自摸 | ? | each of the three pays 2× points |
+| 自摸 | HK | each of the three pays 2× points - half what a discarder pays under 全銃 (HKMA's 分數換算表: 3番 32 off a discard, 16 × 3 on a 自摸) |
 | Dealer extra | ≠ | none (no 莊 台) |
 | 拉/踢, 反雪 | ≠ | none in HK |
-| Jackpot | ? | off |
+| Jackpot | ≠ | none (HKTW's house jackpot isn't in HK) |
 | 包 (responsibility) | HK | HKMA rules, 自摸 only (off a discard the discarder pays): 十二章包 - whoever gave the 4th shown set; 大三元包 - whoever gave the 3rd dragon set. A concealed kong as that set: no 包. 包後不包先: with both, the later. 槓後自摸不用包 (HKMA rule 14): no 包 of any kind on a 槓上自摸 (a win on a kong's replacement, no bonus tile drawn since) - not HKTW's kong 包自摸, nor 十二章包 / 大三元包. `hkBao`, `baoOnKongDraw` |
 | 詐糊 (false win) | ≠ | House rule (Kevin): the false winner pays each of the other three a limit 自摸's share (10番 at 半辣: 128 each, 384 in all), and the hand is replayed, same dealer. HKMA has them lose a limit off their own discard to no one - points a cash table can't take (`hkFalseWin`, the Scores 詐胡 sheet's default amounts) |
 | Minimum check | HK | a hand under 起糊 can't be entered as a win (it's a 詐糊) |
@@ -217,13 +217,16 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 
 Decided (2026-12-07), all kept as options: 3番起糊, 10番爆棚, 半辣, 全銃 (半銃 until the rulebook review), no 七對, 截糊.
 
-Still open (the **?** above):
+Settled by the HKMA rulebook (2026-12-07/08): 自摸 at 2× from each (its points table); 大三元 8
+(5 + 三元牌), 小四喜 / 坎坎糊 / 槓上槓 limit hands; 平糊 with any pair and wait; 花糊 (小花糊 3番,
+大花糊 limit); 過水 as 蘇州過後無艇搭; calling back a passed or thrown tile unless 包; 連莊 a 設定.
 
-1. 自摸 at 2× from each player?
-2. The 番 values in §3: 大三元 8 or limit, 小四喜 6 or limit, 坎坎糊 limit or 8, 平糊's pair and
-   flowers, 槓上槓.
-3. ~~花糊 / 八仙過海~~ - in, as the HKMA rulebook has it (小花糊 3番, 大花糊 limit), 2026-12-07.
-4. Any HKTW house rules wanted in HK (過水, jackpot, 詐糊 amount)?
+Still open:
+
+1. 槓後自摸不用包 (HKMA rule 14): read as no 包 of any kind on a 槓上自摸, 十二章包 and 大三元包
+   included. If Kevin reads it as lifting only HKTW-style kong 包, it's one flag (baoOnKongDraw).
+2. House rules kept over HKMA's by choice: 搶槓 paid as a discard (HKMA: as a 自摸 by the kong
+   player alone), 詐糊's amount (HKMA: a limit off their own discard to no one).
 
 How bigger hands replace smaller ones (the scorer's choice, flag if wrong): 清一色 replaces
 混一色; 大/小三元 replace their 三元牌; 大/小四喜 replace 門風 and 圈風; 坎坎糊 replaces 對對糊 and

@@ -247,3 +247,36 @@ describe("HK fixes from the third review", () => {
     expect(HK_ENGINE.maxWin(rules)).toBe(10);
   });
 });
+
+describe("HK against the HKMA rulebook (香港麻雀總例, 2025)", () => {
+  it("分數換算表: 100/底半辣, 3番 to 10番 - off a discard and each player's 自摸 share, at half the app's unit", () => {
+    // 番: [出銃, 自摸 each], as the rulebook's table has them.
+    const table: Record<number, [number, number]> = { 3: [32, 16], 4: [64, 32], 5: [96, 48], 6: [128, 64], 7: [192, 96], 8: [256, 128], 9: [384, 192], 10: [512, 256] };
+    const rules = { payScale: "half" as const, discardPays: "full" as const };
+    for (const [fan, [discard, each]] of Object.entries(table)) {
+      const off = hkPayments({ winner: 0, fan: Number(fan), discarder: 2 }, rules);
+      const self = hkPayments({ winner: 0, fan: Number(fan), discarder: null }, rules);
+      expect(-off[2] * 2, `${fan}番 出銃`).toBe(discard);
+      expect(-self[1] * 2, `${fan}番 自摸`).toBe(each);
+      expect(off[1] + off[3]).toBe(0); // 全銃: only the discarder pays
+    }
+  });
+
+  it("平糊: four runs, no triplet - an honour pair or a single wait is still 平糊", () => {
+    // Waiting on the 中 alone (單吊), with 中 the pair.
+    expect(parts(score("123m456m789t234b55z", { winningTile: tile("5z") }, { flowers: false }))).toEqual(["all-runs:1", "concealed:1"]);
+    // A triplet anywhere: no 平糊.
+    expect(parts(score("123m456m789t222b55z", { winningTile: tile("5z") }, { flowers: false }))).toEqual(["concealed:1"]);
+  });
+
+  it("三番起糊, 10番 a limit hand (例牌)", () => {
+    expect(DEFAULT_HK_RULES.minFan).toBe(3);
+    expect(DEFAULT_HK_RULES.limitFan).toBe(10);
+    expect(score("19m19t19b1234567z1m")?.fan).toBe(10);
+  });
+
+  it("大三元 is 5番 plus its 三元牌 (8), 小三元 3番 plus two (5): the app scores the same totals", () => {
+    expect(score("(555z)(666z)(777z)123m99t", {}, { flowers: false })?.fan).toBe(8);
+    expect(score("(555z)(666z)77z123m456t", {}, { flowers: false })?.fan).toBe(5);
+  });
+});
