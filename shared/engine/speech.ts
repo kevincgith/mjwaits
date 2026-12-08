@@ -160,10 +160,13 @@ export function forWin(lines: string[], tai: number, own = false): string[] {
 }
 
 // Lines that name 番 fit only a style that counts in 番 (HKTW, HK): the
-// voices are recorded, so the word can't be swapped for another unit.
+// voices are recorded, so the word can't be swapped for another unit. (番子
+// is the honour tiles, and 贏番 / 追番 / 留番… is "back": neither is the unit.)
+const NOT_THE_UNIT = /番子|[贏搶追討送收食留剩]番/g;
+export const namesUnit = (line: string) => line.replace(NOT_THE_UNIT, "").includes("番");
 export function forUnit(lines: string[], unit: string): string[] {
   if (unit === "番") return lines;
-  const fit = lines.filter((l) => !l.includes("番"));
+  const fit = lines.filter((l) => !namesUnit(l));
   return fit.length ? fit : lines;
 }
 

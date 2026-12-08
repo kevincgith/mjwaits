@@ -162,6 +162,8 @@ describe("lines that name the unit", () => {
     const lines = ["番數夠晒", "好牌", "十番!"];
     expect(forUnit(lines, "番")).toBe(lines);
     expect(forUnit(lines, "點")).toEqual(["好牌"]);
+    // 番子 (honours) and 番 as "back" aren't the unit: those lines stay.
+    expect(forUnit(["番子攻擊！", "我一定會追番！", "剩番幾隻，快啲摸！", "幾番？"], "點")).toEqual(["番子攻擊！", "我一定會追番！", "剩番幾隻，快啲摸！"]);
     // (Never an empty pool.)
     expect(forUnit(["十番!"], "點")).toEqual(["十番!"]);
   });
