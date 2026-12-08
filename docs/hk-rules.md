@@ -219,13 +219,14 @@ Decided (2026-12-07), all kept as options: 3番起糊, 10番爆棚, 半辣, 全�
 
 Settled by the HKMA rulebook (2026-12-07/08): 自摸 at 2× from each (its points table); 大三元 8
 (5 + 三元牌), 小四喜 / 坎坎糊 / 槓上槓 limit hands; 平糊 with any pair and wait; 花糊 (小花糊 3番,
-大花糊 limit); 過水 as 蘇州過後無艇搭; calling back a passed or thrown tile unless 包; 連莊 a 設定.
+大花糊 limit); 過水 as 蘇州過後無艇搭; calling back a passed or thrown tile unless 包; 連莊 a 設定;
+槓後自摸不用包 (rule 14) as no 包 of any kind on a 槓上自摸 - the rule's own sentence names only
+十二章包 and 大三元包, and HKMA has no kong 包 for it to mean instead (decided 2026-12-08;
+the flag is baoOnKongDraw).
 
 Still open:
 
-1. 槓後自摸不用包 (HKMA rule 14): read as no 包 of any kind on a 槓上自摸, 十二章包 and 大三元包
-   included. If Kevin reads it as lifting only HKTW-style kong 包, it's one flag (baoOnKongDraw).
-2. House rules kept over HKMA's by choice: 搶槓 paid as a discard (HKMA: as a 自摸 by the kong
+1. House rules kept over HKMA's by choice: 搶槓 paid as a discard (HKMA: as a 自摸 by the kong
    player alone), 詐糊's amount (HKMA: a limit off their own discard to no one).
 
 How bigger hands replace smaller ones (the scorer's choice, flag if wrong): 清一色 replaces
