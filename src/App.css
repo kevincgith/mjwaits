@@ -16855,14 +16855,9 @@ button.sc-stat:active {
 }
 
 /* ---- Styles (港台 / 港式 / …) ---------------------------------------------
-   The header's style chip (shown once a style past HKTW is flagged on),
-   and the parts every registry style shares: its result's unit and its
-   設定 sheet's rows. */
-.style-chip {
-  margin-left: auto;
-  flex-shrink: 0;
-}
-
+   The parts every registry style shares: its result's unit and its 設定
+   sheet's rows. (Which style the tools use is picked in the developer
+   sheet.) */
 .style-unit {
   margin-left: 0.15em;
   font-size: 0.55em;

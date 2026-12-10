@@ -51,8 +51,8 @@ import { OfflineSheet } from "./OfflineSheet";
 import { STYLE_UI } from "./styles";
 import { PlainSituation, plainSituationLabels } from "./styles/plain";
 import { StyleLines, StyleResult } from "./styles/StyleResult";
-import { enabledStyles, loadAppStyle, loadPlayStyle, loadStyleRules, saveAppStyle, saveStyleRules } from "./lib/appStyle";
-import { DEFAULT_STYLE, engineFor, STYLE_LABEL, styleOf, type AnyStyleEngine, type MjStyle, type StyleLabel, type StyleScore } from "@mjwaits/shared/engine/styles/index";
+import { enabledStyles, loadAppStyle, loadPlayStyle, loadStyleRules, saveAppStyle, saveStyleRules, showStyle } from "./lib/appStyle";
+import { DEFAULT_STYLE, engineFor, STYLE_LABEL, STYLES, styleOf, type AnyStyleEngine, type MjStyle, type StyleLabel, type StyleScore } from "@mjwaits/shared/engine/styles/index";
 import { savedSummary, styleTagline } from "./lib/playSaved";
 import { loadTestHands } from "./lib/lazyParts";
 import { inviteLaunch, startInstallAtInvite } from "./lib/onlineTable";
@@ -10594,14 +10594,25 @@ const RESETTABLE_SETTINGS = [
 // The developer sheet's Tools tab: layout and device diagnostics, hand
 // notation in and out of Scoring, calculation timings, Trainer switches,
 // the last scan's raw detections, and a reset for saved settings.
+// The developer sheet's Style section: which styles past HKTW are shown
+// (in Play, the Ledger and online tables too), and the tools' style.
+type DevStyles = {
+  shown: readonly MjStyle[];
+  appStyle: MjStyle;
+  onAppStyle: (style: MjStyle) => void;
+  onShown: (style: MjStyle, on: boolean) => void;
+};
+
 function DeveloperTools({
   onLoadNotation,
   tileStyle,
   onTileStyleChange,
+  styles,
 }: {
   onLoadNotation: (notation: string) => void;
   tileStyle: TileStyle;
   onTileStyleChange: (style: TileStyle) => void;
+  styles: DevStyles;
 }) {
   const debug = useDebug();
   const [notation, setNotation] = useState("");
@@ -10676,6 +10687,36 @@ function DeveloperTools({
 
   return (
     <div className="dev-tools">
+      <section className="dev-section">
+        <h3 className="dev-heading">Style</h3>
+        {STYLES.filter((st) => st !== DEFAULT_STYLE).map((st) => (
+          <SheetSwitch
+            key={st}
+            on={styles.shown.includes(st)}
+            onChange={(on) => styles.onShown(st, on)}
+            label={`Show ${STYLE_LABEL[st].zh} ${STYLE_LABEL[st].en}`}
+          />
+        ))}
+        <span className="dev-note">A style shown is offered in Play, the Ledger and online tables, and below.</span>
+        {styles.shown.length > 1 && (
+          <div className="sheet-setting">
+            <span className="sheet-setting-label">Scoring, Waits and Drills</span>
+            <div className="segmented" role="group" aria-label="Tools' style">
+              {styles.shown.map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  className={styles.appStyle === st ? "toggle-on" : undefined}
+                  aria-pressed={styles.appStyle === st}
+                  onClick={() => styles.onAppStyle(st)}
+                >
+                  {STYLE_LABEL[st].zh}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
       <section className="dev-section">
         <h3 className="dev-heading">Display</h3>
         <div className="sheet-setting">
@@ -10871,11 +10912,13 @@ function TestHandsSheet({
   onClose,
   tileStyle,
   onTileStyleChange,
+  styles,
 }: {
   onPick: (hand: TestHand) => void;
   onClose: () => void;
   tileStyle: TileStyle;
   onTileStyleChange: (style: TileStyle) => void;
+  styles: DevStyles;
 }) {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"hands" | "tools">("hands");
@@ -10937,6 +10980,7 @@ function TestHandsSheet({
               onLoadNotation={(hand) => onPick({ group: "", name: "Pasted hand", hand, ctx: {} })}
               tileStyle={tileStyle}
               onTileStyleChange={onTileStyleChange}
+              styles={styles}
             />
           </div>
         ) : (
@@ -11356,13 +11400,18 @@ function App() {
     if (tableCode) startInstallAtInvite(tableCode);
   }, [tableCode]);
   // The tools' style (Scoring now; Waits and Drills to follow) and each
-  // registry style's table rules. Styles past HKTW show once flagged on
-  // (?styles=hk) - until then the app is exactly HKTW.
-  const [shownStyles] = useState(() => enabledStyles());
+  // registry style's table rules. Styles past HKTW show once flagged on (the
+  // developer sheet's Style switches, or ?styles=hk) - until then the app is
+  // exactly HKTW.
+  const [shownStyles, setShownStyles] = useState(() => enabledStyles());
   const [appStyle, setAppStyleState] = useState<MjStyle>(() => loadAppStyle(shownStyles));
   const setAppStyle = (style: MjStyle) => {
     setAppStyleState(style);
     saveAppStyle(style);
+  };
+  const setStyleShown = (style: MjStyle, on: boolean) => {
+    setShownStyles(showStyle(style, on));
+    if (!on && appStyle === style) setAppStyle(DEFAULT_STYLE);
   };
   // (Each read once: the same object every render, so memos keyed on it hold.)
   const [styleRules, setStyleRulesState] = useState<Partial<Record<MjStyle, unknown>>>(() => Object.fromEntries(shownStyles.map((s) => [s, loadStyleRules(s)])));
@@ -11662,22 +11711,6 @@ function App() {
           <h1>MJWaits</h1>
           <span className="app-tagline">{STYLE_LABEL[appStyle].en} mahjong scoring, waits &amp; trainer</span>
         </div>
-        {shownStyles.length > 1 && (
-          <div className="segmented style-chip" role="group" aria-label="Style">
-            {shownStyles.map((st) => (
-              <button
-                key={st}
-                type="button"
-                className={appStyle === st ? "toggle-on" : undefined}
-                aria-pressed={appStyle === st}
-                onClick={() => setAppStyle(st)}
-                title={`${STYLE_LABEL[st].zh} ${STYLE_LABEL[st].en} - scored in ${STYLE_LABEL[st].unit}`}
-              >
-                {STYLE_LABEL[st].zh}
-              </button>
-            ))}
-          </div>
-        )}
       </header>
       {/* Top-level navigation: a segmented control under the title on wide
           screens, a fixed translucent iOS-style tab bar on phones (see
@@ -11961,6 +11994,7 @@ function App() {
           onClose={() => setTestHandsOpen(false)}
           tileStyle={tileStyle}
           onTileStyleChange={changeTileStyle}
+          styles={{ shown: shownStyles, appStyle, onAppStyle: setAppStyle, onShown: setStyleShown }}
         />
       )}
       {/* Last, so it sits above any sheet a link was tapped in. */}
