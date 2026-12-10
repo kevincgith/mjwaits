@@ -5,7 +5,10 @@
 import { env, runDurableObjectAlarm, runInDurableObject, SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { parseHand, type Tile } from "@mjwaits/shared/engine/mahjong";
-import { applyTurnMove, claimOptions, dealHand, type GameState } from "@mjwaits/shared/engine/game";
+import { applyTurnMove, claimOptions, dealHand, resolveClaims, type GameState } from "@mjwaits/shared/engine/game";
+import { DEFAULT_HK_RULES } from "@mjwaits/shared/engine/styles/hkScoring";
+import { DEFAULT_STYLE, STYLE_SHAPE, STYLES, styleOf } from "@mjwaits/shared/engine/styles/index";
+import { registerTestStyle } from "@mjwaits/shared/engine/styles/testStyle";
 import { replay, type ScoreGame } from "@mjwaits/shared/engine/ledger";
 import { PROTOCOL_VERSION } from "@mjwaits/shared/protocol/limits";
 import { blindPicks, botSplit, SWAP_PACE_MS, SWAP_TIMER_S, takeOrder, type Pile } from "@mjwaits/shared/engine/swap";
@@ -1693,5 +1696,215 @@ describe("包自摸 at an online table", () => {
       const off = await runInDurableObject(stubFor(code), (t: Table) => (t as unknown as { load(): { game: GameState } }).load().game.noBaoZimo === true);
       expect(off).toBe(baoZimo === false);
     }
+  });
+});
+
+describe("a table in another style (港式 HK)", () => {
+  it("keeps the style's rules as its engine reads them, deals 13 each, and plays a whole hand HK's way", { timeout: 120_000 }, async () => {
+    const swapRules = { winds: [1, 2, 3, 4], rounds: [1, 1, 1, 1, 1, 1], tiles: [3, 3, 3, 3, 3, 3] };
+    const { code, host } = await withBots(0, { style: "hk", styleRules: { minFan: 4, limitFan: 10, junk: 1 } as never, swapRules, jackpot: 10 });
+    const set = host.latest!;
+    expect(host.errors).toEqual([]);
+    expect(set.settings.style).toBe("hk");
+    expect(set.settings.styleRules).toMatchObject({ minFan: 4, limitFan: 10, payScale: "half", discardPays: "full" });
+    expect(set.settings.styleRules).not.toHaveProperty("junk");
+    await runInDurableObject(stubFor(code), (t: Table) => {
+      (t as unknown as { pause: number }).pause = 20;
+    });
+    host.send({ t: "start" });
+    const dealt = await host.table((s) => s.phase === "playing" && !!s.view && s.view.phase.kind === "turn");
+    // No 換牌 for HK: the dealer (you) holds 13 and the first draw.
+    expect(dealt.view!.players.map((p) => p.handCount)).toEqual([14, 13, 13, 13]);
+    host.send({ t: "autoplay", on: true });
+    const over = await host.table((s) => s.view?.phase.kind === "over", 60_000);
+    const result = over.view!.phase.kind === "over" ? over.view!.phase.result : null;
+    expect(result!.deltas.reduce((a, b) => a + b, 0)).toBe(0);
+    if (result!.winner !== null) expect(result!.score!.total).toBeGreaterThanOrEqual(4);
+    // No 獎池 at an HK table (a draw puts nothing in).
+    expect(over.pot).toBe(0);
+    expect(over.totals).toEqual(result!.deltas);
+  });
+});
+
+describe("HK's own moves at an online table: 花糊 and 十三么 robbing a concealed kong", () => {
+  type Tt = { load(): { game: GameState; step: number; last: unknown }; newDecision(now: number): void; save(): void; broadcast(): void; pause: number };
+  // An HK table, you (Kevin) in seat 1, bots elsewhere, the hand dealt.
+  async function hkTable() {
+    const { code, host } = await withBots(1, { style: "hk", styleRules: DEFAULT_HK_RULES as never });
+    await runInDurableObject(stubFor(code), (t: Table) => {
+      (t as unknown as Tt).pause = 20;
+    });
+    host.send({ t: "start" });
+    await host.table((s) => s.phase === "playing" && !!s.view);
+    return { code, host };
+  }
+  // The table's game replaced by `make(game)`, and everyone told.
+  const plant = (code: string, make: (g: GameState) => GameState) =>
+    runInDurableObject(stubFor(code), (t: Table) => {
+      const tt = t as unknown as Tt;
+      const rt = tt.load();
+      rt.game = make(structuredClone(rt.game));
+      tt.newDecision(Date.now());
+      tt.save();
+      tt.broadcast();
+      return rt.step;
+    });
+  const F = (kind: "flower" | "season", rank: 1 | 2 | 3 | 4) => ({ kind, rank });
+
+  // You (seat 1, past your first turn) holding six flowers; seat 0 has just
+  // thrown 東 and nobody calls it; your draw is the 7th flower.
+  const seventhNext = (g: GameState) => {
+    g.players.forEach((p) => (p.flowers = []));
+    g.players[1].flowers = [F("flower", 1), F("flower", 2), F("flower", 3), F("flower", 4), F("season", 1), F("season", 2)];
+    g.players[1].played = true;
+    g.players[1].hand = g.players[1].hand.slice(0, 13);
+    g.players[0].hand = g.players[0].hand.slice(0, 13);
+    g.players[0].discards.push({ suit: "z", rank: 1 });
+    g.phase = { kind: "claims", from: 0, tile: { suit: "z", rank: 1 } };
+    g.firstGoAround = false;
+    g.discardsMade = 4;
+    g.wall = [{ bonus: F("season", 3) }, ...g.wall.filter((w) => "tile" in w)];
+    return resolveClaims(g, [null, null, null, null]);
+  };
+
+  it("補花 over the wire: passes 花糊 up, draws the replacement, and the turn goes on", { timeout: 60_000 }, async () => {
+    const { code, host } = await hkTable();
+    await plant(code, seventhNext);
+    const offered = await host.table((s) => s.view?.phase.kind === "turn" && s.view.phase.seat === 1);
+    host.send({ t: "move", step: offered.step, move: { kind: "draw" } });
+    const drew = await host.table((s) => s.step > offered.step && s.view?.phase.kind === "turn" && s.view.phase.seat === 1);
+    expect(host.errors).toEqual([]);
+    const ph = drew.view!.phase;
+    expect(ph.kind === "turn" && !ph.owed && !ph.flowerWin && !!ph.drawn && ph.replacement === "flower").toBe(true);
+    expect(drew.view!.players[1].hand).toHaveLength(14);
+    host.send({ t: "move", step: drew.step, move: { kind: "discard", tile: drew.view!.players[1].hand![0] } });
+    await host.table((s) => s.step > drew.step);
+    expect(host.errors).toEqual([]);
+  });
+
+  it("花糊: the bonus tile that makes your 7th stops your draw and offers it; sent over the wire, it wins and pays as a 自摸", { timeout: 60_000 }, async () => {
+    const { code, host } = await hkTable();
+    await plant(code, (g) => {
+      g.players.forEach((p) => (p.flowers = []));
+      g.players[1].flowers = [F("flower", 1), F("flower", 2), F("flower", 3), F("flower", 4), F("season", 1), F("season", 2)];
+      // Seat 0 (a bot) has just thrown 東; nobody calls it; you draw the 7th flower, then a plain tile.
+      g.players[1].hand = g.players[1].hand.slice(0, 13);
+      g.players[0].hand = g.players[0].hand.slice(0, 13);
+      g.players[0].discards.push({ suit: "z", rank: 1 });
+      g.phase = { kind: "claims", from: 0, tile: { suit: "z", rank: 1 } };
+      g.firstGoAround = false;
+      g.discardsMade = 4;
+      g.wall = [{ bonus: F("season", 3) }, ...g.wall.filter((w) => "tile" in w)];
+      return resolveClaims(g, [null, null, null, null]);
+    });
+    const offered = await host.table((s) => s.view?.phase.kind === "turn" && s.view.phase.seat === 1);
+    const ph = offered.view!.phase;
+    expect(ph.kind === "turn" && ph.flowerWin && ph.owed === "back" && ph.drawn === null).toBe(true);
+    expect(offered.view!.players[1].flowers).toHaveLength(7);
+    // (Its replacement not drawn: still 13 in hand.)
+    expect(offered.view!.players[1].hand).toHaveLength(13);
+    host.send({ t: "move", step: offered.step, move: { kind: "flowerWin" } });
+    const over = await host.table((s) => s.view?.phase.kind === "over");
+    expect(host.errors).toEqual([]);
+    const r = over.view!.phase.kind === "over" ? over.view!.phase.result : null;
+    expect(r!.winner).toBe(1);
+    expect(r!.bonusWin).toBe(true);
+    expect(r!.score!.patterns.map((l) => l.name)).toEqual(["小花糊"]);
+    expect(r!.score!.total).toBe(3);
+    // 3番 at 半辣 = 4 points; a 自摸: 8 from each.
+    expect(r!.deltas).toEqual([-8, 24, -8, -8]);
+    expect(over.totals).toEqual([-8, 24, -8, -8]);
+    expect(over.last).toMatchObject({ kind: "win", seats: [1], from: null, bonusWin: true });
+    expectNoLeaks(host.states);
+  });
+
+  it("refuses 花糊 when it isn't open", { timeout: 60_000 }, async () => {
+    const { code, host } = await hkTable();
+    const step = await plant(code, (g) => {
+      g.players[1].hand = g.players[1].hand.slice(0, 13);
+      g.players[0].hand = g.players[0].hand.slice(0, 13);
+      g.players[0].discards.push({ suit: "z", rank: 1 });
+      g.phase = { kind: "claims", from: 0, tile: { suit: "z", rank: 1 } };
+      g.firstGoAround = false;
+      g.discardsMade = 4;
+      g.wall = g.wall.filter((w) => "tile" in w);
+      return resolveClaims(g, [null, null, null, null]);
+    });
+    const turn = await host.table((s) => s.view?.phase.kind === "turn" && s.view.phase.seat === 1 && s.step >= step);
+    host.send({ t: "move", step: turn.step, move: { kind: "flowerWin" } });
+    expect((await host.error()).code).toBe("illegal");
+  });
+
+  for (const rob of [true, false]) {
+    it(`十三么 ${rob ? "robs" : "lets go"} a bot's concealed kong`, { timeout: 60_000 }, async () => {
+      const { code, host } = await hkTable();
+      await plant(code, (g) => {
+        g.players.forEach((p) => {
+          p.melds = [];
+          p.flowers = [];
+        });
+        g.players[0].hand = parseHand("1111m234567t2345b");
+        g.players[1].hand = parseHand("9m19t19b12345677z");
+        g.phase = { kind: "turn", seat: 0, drawn: { suit: "m", rank: 1 }, replacement: null };
+        g.firstGoAround = false;
+        g.discardsMade = 4;
+        return applyTurnMove(g, { kind: "concealedKong", tile: { suit: "m", rank: 1 } });
+      });
+      const shown = await host.table((s) => s.view?.phase.kind === "claims" && !!s.options?.claims.length);
+      const ph = shown.view!.phase;
+      expect(ph.kind === "claims" && ph.robKong && ph.concealedKong).toBe(true);
+      expect(shown.options!.claims).toEqual([{ kind: "win" }]);
+      host.send({ t: "claim", step: shown.step, claim: rob ? { kind: "win" } : null });
+      if (rob) {
+        const over = await host.table((s) => s.view?.phase.kind === "over");
+        const r = over.view!.phase.kind === "over" ? over.view!.phase.result : null;
+        expect(r!.winner).toBe(1);
+        expect(r!.from).toBe(0);
+        expect(r!.robKong).toBe(true);
+        expect(r!.score!.limit).toBe(true);
+        expect(over.last).toMatchObject({ kind: "win", seats: [1], from: 0, robKong: true });
+        // 爆棚 at 半辣 = 64 points; 全銃: the kong player pays all 256.
+        expect(r!.deltas).toEqual([-256, 256, 0, 0]);
+      } else {
+        const made = await host.table((s) => s.view?.phase.kind !== "claims");
+        const kong = made.view!.players[0].melds[0];
+        expect(kong).toMatchObject({ kind: "kong", concealed: true });
+        // (Hidden from you: a concealed kong shows no tiles.)
+        expect("hidden" in kong).toBe(true);
+      }
+      expect(host.errors).toEqual([]);
+      expectNoLeaks(host.states);
+    });
+  }
+});
+
+// Every registered style, the same way: a whole table of bots (you on 自動)
+// over real sockets for three hands - dealt to the style's shape, money
+// summing to nothing, the table's record replaying to its totals, and each
+// phone sent only what it may see. A new style is held to this at once.
+// 測試, the test-only third style, online too.
+registerTestStyle();
+
+describe.each(STYLES)("every style online: %s", (style) => {
+  it("plays three hands, pays them, and keeps a record that agrees", { timeout: 180_000 }, async () => {
+    const { code, host } = await withBots(0, style === DEFAULT_STYLE ? {} : { style });
+    await runInDurableObject(stubFor(code), (t: Table) => {
+      (t as unknown as { pause: number }).pause = 20;
+    });
+    host.send({ t: "start" });
+    const dealt = await host.table((s) => s.phase === "playing" && !!s.view && s.view.phase.kind === "turn");
+    const size = STYLE_SHAPE[style].handSize;
+    const counts = dealt.view!.players.map((p) => p.handCount);
+    expect(counts.filter((n) => n === size).length).toBeGreaterThanOrEqual(3);
+    host.send({ t: "autoplay", on: true });
+    const s = await host.table((x) => x.hand >= 4, 150_000);
+    expect(s.totals.reduce((a, b) => a + b, 0)).toBe(0);
+    const res = await SELF.fetch(`${BASE}/tables/${code}/scores`, { headers: { Origin: ORIGIN } });
+    const record = (await res.json()) as ScoreGame;
+    expect(styleOf(record.style)).toBe(style);
+    const r = replay(record);
+    expect(record.seats.map((p) => r.totals[p])).toEqual(s.totals);
+    expect(host.errors).toEqual([]);
+    expectNoLeaks(host.states);
   });
 });

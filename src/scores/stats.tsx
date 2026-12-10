@@ -7,6 +7,7 @@ import { sheetCsv, sheetRows, type SheetRow } from "../lib/scoreViews";
 import { careerPlayerStats, careerStats, careerTrend, smoothed, periodKey, periodLabel, periodsOf, type Period, headToHead, marks, patternCounts, handsByPlayer, type WonHand, playerStats, rankedBy, RECENT_HANDS, SEAT_WINDS, POSITIONS, trend, trendSummary, type PlayerStats, type Swing, type SeatLine, type PositionLine } from "../lib/scoreStats";
 import { fmt, signed, pct, tone, colorOf, Icons, SectionHead, Monogram, Sheet, Segmented, Sparkline } from "./shared";
 import { NameSheet } from "./sheets";
+import { STYLE_LABEL, STYLES, styleOf, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 import { playerColor, playerPicture, savePicture, trendPicture } from "../lib/picture";
 import { dayStamp, downloadBlob, fileSafe } from "../lib/files";
 
@@ -160,8 +161,11 @@ export const chain = (c: { count: number; times: number } | null) => (c ? `${c.c
 export const oneDp = (n: number | null) => (n === null ? "–" : fmt(Math.round(n * 10) / 10));
 export const signedDp = (n: number | null) => (n === null ? "–" : signed(Math.round(n * 10) / 10));
 
-// Cantonese for each stat, a few words of English under it.
-export const STAT_GROUPS: { zh: string; en: string; rows: StatRow[] }[] = [
+// Cantonese for each stat, a few words of English under it, in the style's
+// unit (番, or another style's own).
+export const statGroups = (unit: string): { zh: string; en: string; rows: StatRow[] }[] => {
+  const en = unit === "番" ? "farn" : unit;
+  return [
   {
     zh: "戰績",
     en: "Record",
@@ -217,12 +221,12 @@ export const STAT_GROUPS: { zh: string; en: string; rows: StatRow[] }[] = [
     ],
   },
   {
-    zh: "番數",
-    en: "Farn",
+    zh: `${unit}數`,
+    en: unit === "番" ? "Farn" : unit,
     rows: [
-      { key: "maxTai", zh: "最高番", en: "Biggest hand", show: (s) => (s.maxTai ? fmt(s.maxTai.value) : "–"), sub: (s) => handOf(s.maxTai) },
-      { key: "avgWinTai", zh: "平均食糊番", en: "Avg farn per win", show: (s) => oneDp(s.avgWinTai) },
-      { key: "avgDealInTai", zh: "平均出銃番", en: "Avg farn dealt in", show: (s) => oneDp(s.avgDealInTai) },
+      { key: "maxTai", zh: `最高${unit}`, en: "Biggest hand", show: (s) => (s.maxTai ? fmt(s.maxTai.value) : "–"), sub: (s) => handOf(s.maxTai) },
+      { key: "avgWinTai", zh: `平均食糊${unit}`, en: `Avg ${en} per win`, show: (s) => oneDp(s.avgWinTai) },
+      { key: "avgDealInTai", zh: `平均出銃${unit}`, en: `Avg ${en} dealt in`, show: (s) => oneDp(s.avgDealInTai) },
     ],
   },
   {
@@ -247,7 +251,8 @@ export const STAT_GROUPS: { zh: string; en: string; rows: StatRow[] }[] = [
       { key: "fanXue", zh: "反雪", en: "Paid back after a 雙響", show: (s) => String(s.fanXue) },
     ],
   },
-];
+  ];
+};
 
 // Where a player's points came from and went: gains to the right of the
 // middle, losses to the left, each split by how.
@@ -414,9 +419,12 @@ export function PlayerCard({
   onIndex,
   games,
   picture,
+  style,
 }: {
   store: ScoreStore;
   stats: PlayerStats[];
+  /** The games' style, for its unit in the 番數 headings. */
+  style: MjStyle;
   seriesOf: (player: string) => (number | null)[] | undefined;
   index: number;
   onIndex: (i: number) => void;
@@ -425,7 +433,8 @@ export function PlayerCard({
   picture?: { title: string; file: (player: string) => string };
 }) {
   const s = stats[index];
-  const markFor = useMemo(() => Object.fromEntries(STAT_GROUPS.flatMap((g) => g.rows).map((r) => [r.key, marks(stats, r.key)])), [stats]);
+  const STAT_GROUPS = useMemo(() => statGroups(STYLE_LABEL[style].unit), [style]);
+  const markFor = useMemo(() => Object.fromEntries(STAT_GROUPS.flatMap((g) => g.rows).map((r) => [r.key, marks(stats, r.key)])), [STAT_GROUPS, stats]);
   const values = seriesOf(s.player);
   const rank = stats.slice().sort((a, b) => b.net - a.net).findIndex((x) => x.player === s.player) + 1;
   const notes = insights(s);
@@ -724,7 +733,7 @@ function DropPatterns({ count, what, onDrop }: { count: number; what: string; on
   return (
     <div className="sc-drop-patterns">
       <p className="sc-help">
-        {count} win{count === 1 ? "" : "s"} in {what} keep{count === 1 ? "s" : ""} the 牌型 worked out on Scoring. Removing them makes the saved scores and backup files smaller: the 台, who won and every payment stay, but those hands leave the 牌型 stats. It can't be undone.
+        {count} win{count === 1 ? "" : "s"} in {what} keep{count === 1 ? "s" : ""} the 牌型 worked out on Scoring. Removing them makes the saved scores and backup files smaller: the 番, who won and every payment stay, but those hands leave the 牌型 stats. It can't be undone.
       </p>
       <button type="button" className={armed ? "sc-danger" : "sc-secondary"} onClick={() => (armed ? (setArmed(false), onDrop()) : setArmed(true))} onBlur={() => setArmed(false)}>
         {armed ? "Tap again to remove" : "Remove 牌型 details"}
@@ -970,6 +979,7 @@ export function StatsPanel({ store, setStore, view, setView }: { store: ScoreSto
         <PlayerCard
           store={store}
           stats={stats}
+          style={state.style}
           seriesOf={(p) => series.find((x) => x.player === p)?.values}
           index={Math.min(playerIndex, stats.length - 1)}
           onIndex={setPlayerIndex}
@@ -1078,7 +1088,7 @@ export function HandsTable({ store, game, state }: { store: ScoreStore; game: Sc
       <div className="sc-sheet-table" role="table" aria-label="Every hand, and what each player won or paid">
         <div className="sc-sheet-row is-head" style={cols} role="row">
           <span>#</span>
-          <span>番</span>
+          <span>{STYLE_LABEL[state.style].unit}</span>
           {players.map((p) => (
             <span key={p} className={`sc-sheet-name sc-c${colorOf(store, p)}`}>
               {p}
@@ -1100,7 +1110,7 @@ export function HandsTable({ store, game, state }: { store: ScoreStore; game: Sc
                 {what(row)}
                 {players.map((p) => cell(row, p))}
               </div>
-              {isOpen && row.kind === "hand" && <HandDetail h={row.h} bonuses={row.bonuses} payIns={row.payIns} />}
+              {isOpen && row.kind === "hand" && <HandDetail h={row.h} bonuses={row.bonuses} payIns={row.payIns} unit={STYLE_LABEL[state.style].unit} />}
             </Fragment>
           );
         })}
@@ -1121,9 +1131,9 @@ export function HandsTable({ store, game, state }: { store: ScoreStore; game: Sc
 
 // One hand opened in the 局 sheet: the round, each payment and its parts,
 // and anything else that moved (反雪, the Jackpot).
-export function HandDetail({ h, bonuses, payIns }: { h: HandResult; bonuses: number; payIns: number }) {
+export function HandDetail({ h, bonuses, payIns, unit }: { h: HandResult; bonuses: number; payIns: number; unit: string }) {
   const lines: string[] = h.pairs.map((p) => {
-    const parts = [p.base ? `底${fmt(p.base)}` : null, `番${fmt(p.tai)}`, p.dealer ? `莊${fmt(p.dealer)}` : null, p.multi ? `${h.multi === 3 ? "三響" : "雙響"}${fmt(p.multi)}` : null, p.lahKind ? `${p.lahKind}${fmt(p.lah)}` : null].filter(Boolean);
+    const parts = [p.base ? `底${fmt(p.base)}` : null, `${unit}${fmt(p.tai)}`, p.dealer ? `莊${fmt(p.dealer)}` : null, p.multi ? `${h.multi === 3 ? "三響" : "雙響"}${fmt(p.multi)}` : null, p.lahKind ? `${p.lahKind}${fmt(p.lah)}` : null].filter(Boolean);
     return `${p.payer} → ${p.winner} ${fmt(p.worth)} · ${parts.join(" ")}`;
   });
   for (const f of h.fanXue) lines.push(`${f.from} → ${f.to} ${fmt(f.amount)} · 反雪`);
@@ -1136,7 +1146,7 @@ export function HandDetail({ h, bonuses, payIns }: { h: HandResult; bonuses: num
       <span className="sc-help">
         {h.label} · 莊 {h.dealer}
         {h.streak > 0 ? ` 連${h.streak}` : ""}
-        {h.multi > 1 ? ` · ${h.winners.map((w) => `${w.player} ${fmt(w.tai)}番`).join(", ")}` : ""}
+        {h.multi > 1 ? ` · ${h.winners.map((w) => `${w.player} ${fmt(w.tai)}${unit}`).join(", ")}` : ""}
       </span>
       {/* The patterns behind each winner's tai, for a hand scored on Scoring. */}
       {h.winners
@@ -1162,6 +1172,7 @@ const PATTERNS_VIEW_KEY = "mjwaits.patternsView";
 // 牌型: the game's biggest hand up top, then either each pattern's count or
 // each player's hands, biggest first (picked, and remembered on this phone).
 export function PatternsCard({ state, store }: { state: ReplayState; store: ScoreStore }) {
+  const unit = STYLE_LABEL[state.style].unit;
   const rows = patternCounts(state);
   const players = useMemo(() => handsByPlayer(state), [state]);
   const max = Math.max(1, ...rows.map((r) => r.count));
@@ -1204,7 +1215,7 @@ export function PatternsCard({ state, store }: { state: ReplayState; store: Scor
           <span className="sc-help">最大一舖 · Biggest hand</span>
           <span className="sc-top-hand-main">
             <span className={`sc-dot sc-c${colorOf(store, top.player)}`} />
-            <strong>{top.player}</strong> {fmt(top.h.tai)}番 <span className="sc-help">· {top.h.label}{howWon(top.h) && ` · ${howWon(top.h)}`}</span>
+            <strong>{top.player}</strong> {fmt(top.h.tai)}{unit} <span className="sc-help">· {top.h.label}{howWon(top.h) && ` · ${howWon(top.h)}`}</span>
           </span>
           {top.h.patterns.length > 0 && <span className="sc-sheet-patterns">{patternLine(top.h)}</span>}
         </div>
@@ -1227,7 +1238,7 @@ export function PatternsCard({ state, store }: { state: ReplayState; store: Scor
                   </span>
                   {(all ? hands : hands.slice(0, HANDS_SHOWN)).map((h) => (
                     <span key={h.hand} className="sc-hands-by-hand">
-                      <strong className="sc-num">{fmt(h.tai)}番</strong>
+                      <strong className="sc-num">{fmt(h.tai)}{unit}</strong>
                       <span>
                         <span className="sc-help">
                           {h.label}
@@ -1288,7 +1299,7 @@ const GAMES_OPEN_KEY = "mjwaits.pastGamesOpen";
 
 export function HistoryCard({
   store,
-  games: allGames,
+  games: everyGame,
   current,
   onPick,
   onEdit,
@@ -1302,6 +1313,18 @@ export function HistoryCard({
   onDelete: (id: string) => void;
 }) {
   const [confirm, setConfirm] = useState<string | null>(null);
+  // Games in more than one style (HKTW's 台, HK's 番…) don't add up: their
+  // hands count in different units and pay on different scales. So with
+  // more than one, the page shows one style's at a time - the game being
+  // played's, or the latest's, until another is picked.
+  const stylesPlayed = useMemo(() => STYLES.filter((st) => everyGame.some((g) => styleOf(g.style) === st)), [everyGame]);
+  const latestStyle = useMemo(() => {
+    const latest = store.active ?? everyGame.slice().sort((a, b) => b.startedAt - a.startedAt)[0];
+    return styleOf(latest?.style);
+  }, [store.active, everyGame]);
+  const [pickedStyle, setPickedStyle] = useState<MjStyle | null>(null);
+  const statsStyle = pickedStyle !== null && stylesPlayed.includes(pickedStyle) ? pickedStyle : latestStyle;
+  const allGames = useMemo(() => (stylesPlayed.length > 1 ? everyGame.filter((g) => styleOf(g.style) === statsStyle) : everyGame), [everyGame, stylesPlayed, statsStyle]);
   // The past game whose name, date, times and place are being changed.
   const [editing, setEditing] = useState<ScoreGame | null>(null);
   // The period shown - all time, one month, quarter or year (the latest
@@ -1328,9 +1351,11 @@ export function HistoryCard({
   const keys = useMemo(() => (period === "all" || period === "last" ? [] : periodsOf(allGames, period)), [allGames, period]);
   const key = period === "all" || period === "last" ? null : periodAt !== null && keys.includes(periodAt) ? periodAt : (keys[keys.length - 1] ?? null);
   // Last: the game being played, once it has a hand - else the latest one.
+  // (Of the style shown: the game being played may be another's.)
   const last = useMemo(() => {
-    if (store.active && replayCached(store.active).hands.length > 0) return store.active;
-    return allGames.filter((g) => g !== store.active).sort((a, b) => b.startedAt - a.startedAt)[0] ?? store.active ?? null;
+    const active = store.active && allGames.includes(store.active) ? store.active : null;
+    if (active && replayCached(active).hands.length > 0) return active;
+    return allGames.filter((g) => g !== active).sort((a, b) => b.startedAt - a.startedAt)[0] ?? active ?? null;
   }, [allGames, store.active]);
   const games = useMemo(
     () => (period === "last" ? (last ? [last] : []) : period === "all" || key === null ? allGames : allGames.filter((g) => periodKey(g.startedAt, period) === key)),
@@ -1338,7 +1363,8 @@ export function HistoryCard({
   );
   const step = (by: number) => key !== null && setPeriodAt(keys[keys.indexOf(key) + by] ?? key);
   // Each game's number, #1 the first ever played - the same in every period.
-  const numberOf = useMemo(() => new Map(allGames.slice().sort((a, b) => a.startedAt - b.startedAt).map((g, i) => [g.id, i + 1])), [allGames]);
+  // (Counted over every style's games, so a game keeps its number whichever style is shown.)
+  const numberOf = useMemo(() => new Map(everyGame.slice().sort((a, b) => a.startedAt - b.startedAt).map((g, i) => [g.id, i + 1])), [everyGame]);
   // The games list folds away under its header (remembered on this phone).
   const [listOpen, setListOpenState] = useState(() => {
     try {
@@ -1417,6 +1443,11 @@ export function HistoryCard({
     );
   return (
     <>
+      {stylesPlayed.length > 1 && (
+        <div className="sc-period">
+          <Segmented value={statsStyle} onChange={setPickedStyle} options={stylesPlayed.map((st) => ({ value: st, label: `${STYLE_LABEL[st].zh} ${STYLE_LABEL[st].unit}` }))} />
+        </div>
+      )}
       <div className="sc-period">
         <Segmented
           value={period}
@@ -1623,6 +1654,7 @@ export function HistoryCard({
         <PlayerCard
           store={store}
           stats={careerCard.stats}
+          style={statsStyle}
           seriesOf={(p) => careerCard.series.get(p)}
           index={careerCard.stats.findIndex((x) => x.player === careerOpen)}
           onIndex={(i) => setCareerOpen(careerCard.stats[i].player)}

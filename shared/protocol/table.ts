@@ -17,6 +17,7 @@ import type { Tile } from "../engine/mahjong";
 import type { TableView } from "../engine/view";
 import { CHAT_RAW_MAX, MAX_MESSAGE_BYTES, NICKNAME_RAW_MAX, SEATS, TOKEN_PATTERN, VOICE_FRAME_MAX_CHARS } from "./limits";
 import { array, bool, int, literal, nullable, object, oneOf, optional, str, tagged, type Infer, type Result } from "./schema";
+import { styleRulesSchema, styleSchema } from "./game";
 
 // The personalities a host can seat (the Play tab's roster, bots.ts).
 export const TABLE_BOTS = ["grandmaster", "veteran", "speedster", "hunter", "wall", "gambler", "casual"] as const;
@@ -42,6 +43,8 @@ const TileSchema = object({ suit: oneOf("m", "t", "b", "z"), rank: int(1, 9) });
 export const MoveSchema = tagged({
   discard: object({ kind: literal("discard"), tile: TileSchema, riichi: optional(bool) }),
   selfDraw: object({ kind: literal("selfDraw") }),
+  flowerWin: object({ kind: literal("flowerWin") }),
+  draw: object({ kind: literal("draw") }),
   concealedKong: object({ kind: literal("concealedKong"), tile: TileSchema }),
   addedKong: object({ kind: literal("addedKong"), tile: TileSchema }),
 }, "kind");
@@ -94,6 +97,12 @@ export const TableSettingsSchema = object({
   // ignored, from tables set up before.)
   observers: optional(bool),
   peeking: optional(bool), // after declaring 叮, a look at the others' tiles (absent: on)
+  // The style played (absent: HKTW) and its rules as the host's 設定 has
+  // them - the server reads them through the style's engine. The HKTW-only
+  // settings above (換牌, 反雪, 獎池, 一炮多響 where the style's rules set it)
+  // give way to the style's.
+  style: optional(styleSchema),
+  styleRules: optional(styleRulesSchema),
 });
 export type TableSettings = Infer<typeof TableSettingsSchema>;
 
@@ -235,7 +244,7 @@ export type TableAction =
   | { kind: "discard"; seat: number; tile: Tile; riichi?: boolean; auto?: boolean }
   | { kind: "call"; seat: number; call: "chow" | "pung" | "kong"; from: number }
   | { kind: "kong"; seat: number; concealed: boolean; auto?: boolean }
-  | { kind: "win"; seats: number[]; from: number | null; robKong?: boolean }
+  | { kind: "win"; seats: number[]; from: number | null; robKong?: boolean; bonusWin?: boolean } // bonusWin: 花糊
   | { kind: "draw" }; // 流局
 
 // How a hand went for one seat (as speech.ts's Outcome).

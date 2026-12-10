@@ -1,0 +1,3544 @@
+[
+ {
+  "id": "ledger-31",
+  "totals": {
+   "Ann": -171,
+   "Bo": -480,
+   "Cy": 249,
+   "Di": 57,
+   "Eve": 345
+  },
+  "seats": [
+   "Cy",
+   "Ann",
+   "Eve",
+   "Bo"
+  ],
+  "dealer": 1,
+  "streak": 0,
+  "round": {
+   "wind": 3,
+   "circle": 4,
+   "east": 1,
+   "label": "北圈南局"
+  },
+  "lahs": [],
+  "pot": 0,
+  "paid": {
+   "Bo>Ann": 312,
+   "Bo>Cy": 296,
+   "Bo>Di": 133,
+   "Di>Ann": 76,
+   "Cy>Bo": 151,
+   "Ann>Bo": 327,
+   "Cy>Ann": 296,
+   "Ann>Cy": 296,
+   "Ann>Eve": 432,
+   "Eve>Cy": 296,
+   "Cy>Eve": 192,
+   "Bo>Eve": 304,
+   "Eve>Bo": 87,
+   "Eve>Ann": 200
+  },
+  "fanXueDue": null,
+  "hands": [
+   {
+    "eventIndex": 3,
+    "hand": 1,
+    "label": "東圈東局",
+    "dealer": "Ann",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 1,
+    "from": "Cy",
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 6
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 6,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 64
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -64,
+     "Bo": 64
+    },
+    "totalsAfter": {
+     "Ann": 156,
+     "Bo": -320,
+     "Cy": 64,
+     "Di": 100
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 4,
+    "hand": 2,
+    "label": "東圈南局",
+    "dealer": "Bo",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 1,
+    "from": "Ann",
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 4
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 32
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Ann": -32,
+     "Bo": 32
+    },
+    "totalsAfter": {
+     "Ann": 124,
+     "Bo": -288,
+     "Cy": 64,
+     "Di": 100
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 5,
+    "hand": 3,
+    "label": "東圈南局",
+    "dealer": "Bo",
+    "streak": 1,
+    "kind": "draw",
+    "selfDraw": false,
+    "multi": 0,
+    "from": null,
+    "winners": [],
+    "pairs": [],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {},
+    "totalsAfter": {
+     "Ann": 124,
+     "Bo": -288,
+     "Cy": 64,
+     "Di": 100
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 6,
+    "hand": 4,
+    "label": "東圈西局",
+    "dealer": "Cy",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 7
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 7,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 48
+     },
+     {
+      "winner": "Ann",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 7,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 48
+     },
+     {
+      "winner": "Ann",
+      "payer": "Di",
+      "base": 0,
+      "tai": 7,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 48
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Bo": -48,
+     "Ann": 144,
+     "Cy": -48,
+     "Di": -48
+    },
+    "totalsAfter": {
+     "Ann": 268,
+     "Bo": -336,
+     "Cy": 16,
+     "Di": 52
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 12,
+    "hand": 5,
+    "label": "東圈北局",
+    "dealer": "Bo",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Eve",
+      "tai": 5
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Eve",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 5,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 24
+     },
+     {
+      "winner": "Eve",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 5,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 24
+     },
+     {
+      "winner": "Eve",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 5,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 24
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -24,
+     "Eve": 72,
+     "Ann": -24,
+     "Bo": -24
+    },
+    "totalsAfter": {
+     "Ann": -548,
+     "Bo": -133,
+     "Cy": 320,
+     "Di": 57,
+     "Eve": 304
+    },
+    "seatsAfter": [
+     "Cy",
+     "Ann",
+     "Eve",
+     "Bo"
+    ]
+   },
+   {
+    "eventIndex": 13,
+    "hand": 6,
+    "label": "南圈東局",
+    "dealer": "Cy",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 1,
+    "from": "Eve",
+    "winners": [
+     {
+      "player": "Cy",
+      "tai": 10
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Cy",
+      "payer": "Eve",
+      "base": 0,
+      "tai": 10,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 256
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Eve": -256,
+     "Cy": 256
+    },
+    "totalsAfter": {
+     "Ann": -548,
+     "Bo": -133,
+     "Cy": 576,
+     "Di": 57,
+     "Eve": 48
+    },
+    "seatsAfter": [
+     "Cy",
+     "Ann",
+     "Eve",
+     "Bo"
+    ]
+   },
+   {
+    "eventIndex": 14,
+    "hand": 7,
+    "label": "南圈東局",
+    "dealer": "Cy",
+    "streak": 1,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 4
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Eve",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 48
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Eve": -48,
+     "Bo": 48
+    },
+    "totalsAfter": {
+     "Ann": -548,
+     "Bo": -85,
+     "Cy": 576,
+     "Di": 57,
+     "Eve": 0
+    },
+    "seatsAfter": [
+     "Cy",
+     "Ann",
+     "Eve",
+     "Bo"
+    ]
+   },
+   {
+    "eventIndex": 15,
+    "hand": 8,
+    "label": "南圈南局",
+    "dealer": "Ann",
+    "streak": 0,
+    "kind": "draw",
+    "selfDraw": false,
+    "multi": 0,
+    "from": null,
+    "winners": [],
+    "pairs": [],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {},
+    "totalsAfter": {
+     "Ann": -548,
+     "Bo": -85,
+     "Cy": 576,
+     "Di": 57,
+     "Eve": 0
+    },
+    "seatsAfter": [
+     "Cy",
+     "Ann",
+     "Eve",
+     "Bo"
+    ]
+   },
+   {
+    "eventIndex": 16,
+    "hand": 9,
+    "label": "南圈西局",
+    "dealer": "Eve",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Eve",
+      "tai": 9
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Eve",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 9,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 96
+     },
+     {
+      "winner": "Eve",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 9,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 96
+     },
+     {
+      "winner": "Eve",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 9,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 96
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -96,
+     "Eve": 288,
+     "Ann": -96,
+     "Bo": -96
+    },
+    "totalsAfter": {
+     "Ann": -644,
+     "Bo": -181,
+     "Cy": 480,
+     "Di": 57,
+     "Eve": 288
+    },
+    "seatsAfter": [
+     "Cy",
+     "Ann",
+     "Eve",
+     "Bo"
+    ]
+   },
+   {
+    "eventIndex": 17,
+    "hand": 10,
+    "label": "南圈西局",
+    "dealer": "Eve",
+    "streak": 1,
+    "kind": "draw",
+    "selfDraw": false,
+    "multi": 0,
+    "from": null,
+    "winners": [],
+    "pairs": [],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {},
+    "totalsAfter": {
+     "Ann": -644,
+     "Bo": -181,
+     "Cy": 480,
+     "Di": 57,
+     "Eve": 288
+    },
+    "seatsAfter": [
+     "Cy",
+     "Ann",
+     "Eve",
+     "Bo"
+    ]
+   },
+   {
+    "eventIndex": 18,
+    "hand": 11,
+    "label": "南圈北局",
+    "dealer": "Bo",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 5,
+      "patterns": [
+       {
+        "id": "self-draw",
+        "name": "自摸",
+        "tai": 1
+       }
+      ]
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 5,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 24
+     },
+     {
+      "winner": "Bo",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 5,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 24
+     },
+     {
+      "winner": "Bo",
+      "payer": "Eve",
+      "base": 0,
+      "tai": 5,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 24
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -24,
+     "Bo": 72,
+     "Ann": -24,
+     "Eve": -24
+    },
+    "totalsAfter": {
+     "Ann": -668,
+     "Bo": -109,
+     "Cy": 456,
+     "Di": 57,
+     "Eve": 264
+    },
+    "seatsAfter": [
+     "Cy",
+     "Ann",
+     "Eve",
+     "Bo"
+    ]
+   },
+   {
+    "eventIndex": 19,
+    "hand": 12,
+    "label": "南圈北局",
+    "dealer": "Bo",
+    "streak": 1,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 2,
+    "from": "Cy",
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 5
+     },
+     {
+      "player": "Bo",
+      "tai": 5
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 5,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 48
+     },
+     {
+      "winner": "Bo",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 5,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 48
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -96,
+     "Ann": 48,
+     "Bo": 48
+    },
+    "totalsAfter": {
+     "Ann": -620,
+     "Bo": -61,
+     "Cy": 360,
+     "Di": 57,
+     "Eve": 264
+    },
+    "seatsAfter": [
+     "Cy",
+     "Ann",
+     "Eve",
+     "Bo"
+    ]
+   },
+   {
+    "eventIndex": 22,
+    "hand": 13,
+    "label": "南圈北局",
+    "dealer": "Bo",
+    "streak": 2,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Eve",
+      "tai": 3
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Eve",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     },
+     {
+      "winner": "Eve",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     },
+     {
+      "winner": "Eve",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -8,
+     "Eve": 24,
+     "Ann": -8,
+     "Bo": -8
+    },
+    "totalsAfter": {
+     "Ann": -500,
+     "Bo": -453,
+     "Cy": 480,
+     "Di": 57,
+     "Eve": 416
+    },
+    "seatsAfter": [
+     "Cy",
+     "Ann",
+     "Eve",
+     "Bo"
+    ]
+   },
+   {
+    "eventIndex": 23,
+    "hand": 14,
+    "label": "西圈東局",
+    "dealer": "Cy",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 2,
+    "from": "Cy",
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 9
+     },
+     {
+      "player": "Eve",
+      "tai": 3
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 9,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 192
+     },
+     {
+      "winner": "Eve",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -208,
+     "Ann": 192,
+     "Eve": 16
+    },
+    "totalsAfter": {
+     "Ann": -308,
+     "Bo": -453,
+     "Cy": 272,
+     "Di": 57,
+     "Eve": 432
+    },
+    "seatsAfter": [
+     "Cy",
+     "Ann",
+     "Eve",
+     "Bo"
+    ]
+   },
+   {
+    "eventIndex": 24,
+    "hand": 15,
+    "label": "西圈南局",
+    "dealer": "Ann",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Cy",
+      "tai": 4
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Cy",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     },
+     {
+      "winner": "Cy",
+      "payer": "Eve",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     },
+     {
+      "winner": "Cy",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Ann": -16,
+     "Cy": 48,
+     "Eve": -16,
+     "Bo": -16
+    },
+    "totalsAfter": {
+     "Ann": -324,
+     "Bo": -469,
+     "Cy": 320,
+     "Di": 57,
+     "Eve": 416
+    },
+    "seatsAfter": [
+     "Cy",
+     "Ann",
+     "Eve",
+     "Bo"
+    ]
+   },
+   {
+    "eventIndex": 25,
+    "hand": 16,
+    "label": "西圈西局",
+    "dealer": "Eve",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 1,
+    "from": "Eve",
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 9
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Eve",
+      "base": 0,
+      "tai": 9,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 192
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Eve": -192,
+     "Ann": 192
+    },
+    "totalsAfter": {
+     "Ann": -132,
+     "Bo": -469,
+     "Cy": 320,
+     "Di": 57,
+     "Eve": 224
+    },
+    "seatsAfter": [
+     "Cy",
+     "Ann",
+     "Eve",
+     "Bo"
+    ]
+   },
+   {
+    "eventIndex": 26,
+    "hand": 17,
+    "label": "西圈北局",
+    "dealer": "Bo",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Eve",
+      "tai": 6,
+      "patterns": [
+       {
+        "id": "self-draw",
+        "name": "自摸",
+        "tai": 1
+       }
+      ]
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Eve",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 6,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 32
+     },
+     {
+      "winner": "Eve",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 6,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 32
+     },
+     {
+      "winner": "Eve",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 6,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 32
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -32,
+     "Eve": 96,
+     "Ann": -32,
+     "Bo": -32
+    },
+    "totalsAfter": {
+     "Ann": -164,
+     "Bo": -501,
+     "Cy": 288,
+     "Di": 57,
+     "Eve": 320
+    },
+    "seatsAfter": [
+     "Cy",
+     "Ann",
+     "Eve",
+     "Bo"
+    ]
+   },
+   {
+    "eventIndex": 28,
+    "hand": 18,
+    "label": "北圈東局",
+    "dealer": "Cy",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Eve",
+      "tai": 4
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Eve",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     },
+     {
+      "winner": "Eve",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     },
+     {
+      "winner": "Eve",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -16,
+     "Eve": 48,
+     "Ann": -16,
+     "Bo": -16
+    },
+    "totalsAfter": {
+     "Ann": -156,
+     "Bo": -525,
+     "Cy": 264,
+     "Di": 57,
+     "Eve": 360
+    },
+    "seatsAfter": [
+     "Cy",
+     "Ann",
+     "Eve",
+     "Bo"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ledger-32",
+  "totals": {
+   "Ann": 1569,
+   "Bo": -2347,
+   "Cy": 2017,
+   "Di": -1021,
+   "Eve": -218
+  },
+  "seats": [
+   "Eve",
+   "Bo",
+   "Ann",
+   "Cy"
+  ],
+  "dealer": 1,
+  "streak": 3,
+  "round": {
+   "wind": 2,
+   "circle": 3,
+   "east": 1,
+   "label": "西圈北局"
+  },
+  "lahs": [],
+  "pot": 0,
+  "paid": {
+   "Di>Ann": 33,
+   "Di>Bo": 25,
+   "Di>Cy": 2073,
+   "Bo>Ann": 1138,
+   "Cy>Ann": 570,
+   "Ann>Di": 38,
+   "Bo>Di": 1040,
+   "Cy>Di": 32,
+   "Bo>Cy": 1024,
+   "Eve>Ann": 78,
+   "Eve>Bo": 204,
+   "Ann>Bo": 212,
+   "Cy>Bo": 414,
+   "Cy>Eve": 64
+  },
+  "fanXueDue": null,
+  "hands": [
+   {
+    "eventIndex": 1,
+    "hand": 1,
+    "label": "東圈東局",
+    "dealer": "Cy",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 3
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     },
+     {
+      "winner": "Ann",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     },
+     {
+      "winner": "Ann",
+      "payer": "Di",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Bo": -8,
+     "Ann": 24,
+     "Cy": -8,
+     "Di": -8
+    },
+    "totalsAfter": {
+     "Ann": 49,
+     "Bo": 17,
+     "Cy": 17,
+     "Di": -83
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 2,
+    "hand": 2,
+    "label": "東圈南局",
+    "dealer": "Di",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Di",
+      "tai": 4
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Di",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     },
+     {
+      "winner": "Di",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     },
+     {
+      "winner": "Di",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Ann": -16,
+     "Di": 48,
+     "Bo": -16,
+     "Cy": -16
+    },
+    "totalsAfter": {
+     "Ann": 33,
+     "Bo": 1,
+     "Cy": 1,
+     "Di": -35
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 4,
+    "hand": 3,
+    "label": "東圈南局",
+    "dealer": "Di",
+    "streak": 1,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 1,
+    "from": "Di",
+    "winners": [
+     {
+      "player": "Cy",
+      "tai": 10
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Cy",
+      "payer": "Di",
+      "base": 0,
+      "tai": 10,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 2048
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Di": -2048,
+     "Cy": 2048
+    },
+    "totalsAfter": {
+     "Ann": 1057,
+     "Bo": -3071,
+     "Cy": 3073,
+     "Di": -1059
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 5,
+    "hand": 4,
+    "label": "東圈西局",
+    "dealer": "Ann",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 2,
+    "from": "Cy",
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 0
+     },
+     {
+      "player": "Di",
+      "tai": 3
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 0,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 4
+     },
+     {
+      "winner": "Di",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -20,
+     "Ann": 4,
+     "Di": 16
+    },
+    "totalsAfter": {
+     "Ann": 1061,
+     "Bo": -3071,
+     "Cy": 3053,
+     "Di": -1043
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 6,
+    "hand": 5,
+    "label": "東圈西局",
+    "dealer": "Ann",
+    "streak": 1,
+    "kind": "draw",
+    "selfDraw": false,
+    "multi": 0,
+    "from": null,
+    "winners": [],
+    "pairs": [],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {},
+    "totalsAfter": {
+     "Ann": 1061,
+     "Bo": -3071,
+     "Cy": 3053,
+     "Di": -1043
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 11,
+    "hand": 6,
+    "label": "東圈南局",
+    "dealer": "Cy",
+    "streak": 1,
+    "kind": "draw",
+    "selfDraw": false,
+    "multi": 0,
+    "from": null,
+    "winners": [],
+    "pairs": [],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {},
+    "totalsAfter": {
+     "Ann": 1099,
+     "Bo": -3091,
+     "Cy": 3033,
+     "Di": -1021,
+     "Eve": -20
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   },
+   {
+    "eventIndex": 12,
+    "hand": 7,
+    "label": "東圈西局",
+    "dealer": "Eve",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 3
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Eve",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     },
+     {
+      "winner": "Ann",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     },
+     {
+      "winner": "Ann",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Eve": -8,
+     "Ann": 24,
+     "Bo": -8,
+     "Cy": -8
+    },
+    "totalsAfter": {
+     "Ann": 1123,
+     "Bo": -3099,
+     "Cy": 3025,
+     "Di": -1021,
+     "Eve": -28
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   },
+   {
+    "eventIndex": 14,
+    "hand": 8,
+    "label": "東圈北局",
+    "dealer": "Bo",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 1,
+    "from": "Eve",
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 2
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Eve",
+      "base": 0,
+      "tai": 2,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Eve": -8,
+     "Ann": 8
+    },
+    "totalsAfter": {
+     "Ann": 1131,
+     "Bo": -3095,
+     "Cy": 3025,
+     "Di": -1021,
+     "Eve": -40
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   },
+   {
+    "eventIndex": 15,
+    "hand": 9,
+    "label": "南圈東局",
+    "dealer": "Ann",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 6,
+      "patterns": [
+       {
+        "id": "self-draw",
+        "name": "自摸",
+        "tai": 1
+       }
+      ]
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Eve",
+      "base": 0,
+      "tai": 6,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 64
+     },
+     {
+      "winner": "Bo",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 6,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 64
+     },
+     {
+      "winner": "Bo",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 6,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 64
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Eve": -64,
+     "Bo": 192,
+     "Ann": -64,
+     "Cy": -64
+    },
+    "totalsAfter": {
+     "Ann": 1067,
+     "Bo": -2903,
+     "Cy": 2961,
+     "Di": -1021,
+     "Eve": -104
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   },
+   {
+    "eventIndex": 16,
+    "hand": 10,
+    "label": "南圈南局",
+    "dealer": "Cy",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 4
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Eve",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     },
+     {
+      "winner": "Ann",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     },
+     {
+      "winner": "Ann",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Eve": -16,
+     "Ann": 48,
+     "Bo": -16,
+     "Cy": -16
+    },
+    "totalsAfter": {
+     "Ann": 1115,
+     "Bo": -2919,
+     "Cy": 2945,
+     "Di": -1021,
+     "Eve": -120
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   },
+   {
+    "eventIndex": 17,
+    "hand": 11,
+    "label": "南圈西局",
+    "dealer": "Eve",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 0,
+      "patterns": [
+       {
+        "id": "self-draw",
+        "name": "自摸",
+        "tai": 1
+       }
+      ]
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Eve",
+      "base": 0,
+      "tai": 0,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 2
+     },
+     {
+      "winner": "Ann",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 0,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 2
+     },
+     {
+      "winner": "Ann",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 0,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 2
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Eve": -2,
+     "Ann": 6,
+     "Bo": -2,
+     "Cy": -2
+    },
+    "totalsAfter": {
+     "Ann": 1121,
+     "Bo": -2921,
+     "Cy": 2943,
+     "Di": -1021,
+     "Eve": -122
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   },
+   {
+    "eventIndex": 18,
+    "hand": 12,
+    "label": "南圈北局",
+    "dealer": "Bo",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 1,
+    "from": "Cy",
+    "winners": [
+     {
+      "player": "Eve",
+      "tai": 5
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Eve",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 5,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 64
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -64,
+     "Eve": 64
+    },
+    "totalsAfter": {
+     "Ann": 1121,
+     "Bo": -2921,
+     "Cy": 2879,
+     "Di": -1021,
+     "Eve": -58
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   },
+   {
+    "eventIndex": 19,
+    "hand": 13,
+    "label": "西圈東局",
+    "dealer": "Ann",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 3
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Eve",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 24
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Eve": -24,
+     "Ann": 24
+    },
+    "totalsAfter": {
+     "Ann": 1145,
+     "Bo": -2921,
+     "Cy": 2879,
+     "Di": -1021,
+     "Eve": -82
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   },
+   {
+    "eventIndex": 20,
+    "hand": 14,
+    "label": "西圈東局",
+    "dealer": "Ann",
+    "streak": 1,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 4
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 48
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Bo": -48,
+     "Ann": 48
+    },
+    "totalsAfter": {
+     "Ann": 1193,
+     "Bo": -2969,
+     "Cy": 2879,
+     "Di": -1021,
+     "Eve": -82
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   },
+   {
+    "eventIndex": 21,
+    "hand": 15,
+    "label": "西圈東局",
+    "dealer": "Ann",
+    "streak": 2,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 2
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 2,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 12
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Bo": -12,
+     "Ann": 12
+    },
+    "totalsAfter": {
+     "Ann": 1205,
+     "Bo": -2981,
+     "Cy": 2879,
+     "Di": -1021,
+     "Eve": -82
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   },
+   {
+    "eventIndex": 22,
+    "hand": 16,
+    "label": "西圈東局",
+    "dealer": "Ann",
+    "streak": 3,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 7
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Eve",
+      "base": 0,
+      "tai": 7,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 128
+     },
+     {
+      "winner": "Bo",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 7,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 128
+     },
+     {
+      "winner": "Bo",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 7,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 128
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Eve": -128,
+     "Bo": 384,
+     "Ann": -128,
+     "Cy": -128
+    },
+    "totalsAfter": {
+     "Ann": 1077,
+     "Bo": -2597,
+     "Cy": 2751,
+     "Di": -1021,
+     "Eve": -210
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   },
+   {
+    "eventIndex": 23,
+    "hand": 17,
+    "label": "西圈南局",
+    "dealer": "Cy",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 1
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 1,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 6
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -6,
+     "Bo": 6
+    },
+    "totalsAfter": {
+     "Ann": 1077,
+     "Bo": -2591,
+     "Cy": 2745,
+     "Di": -1021,
+     "Eve": -210
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   },
+   {
+    "eventIndex": 24,
+    "hand": 18,
+    "label": "西圈西局",
+    "dealer": "Eve",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 2,
+    "from": "Cy",
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 3
+     },
+     {
+      "player": "Ann",
+      "tai": 8
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     },
+     {
+      "winner": "Ann",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 8,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 512
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -528,
+     "Bo": 16,
+     "Ann": 512
+    },
+    "totalsAfter": {
+     "Ann": 1589,
+     "Bo": -2575,
+     "Cy": 2217,
+     "Di": -1021,
+     "Eve": -210
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   },
+   {
+    "eventIndex": 25,
+    "hand": 19,
+    "label": "西圈北局",
+    "dealer": "Bo",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 3
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Eve",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     },
+     {
+      "winner": "Bo",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     },
+     {
+      "winner": "Bo",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Eve": -8,
+     "Bo": 24,
+     "Ann": -8,
+     "Cy": -8
+    },
+    "totalsAfter": {
+     "Ann": 1581,
+     "Bo": -2551,
+     "Cy": 2209,
+     "Di": -1021,
+     "Eve": -218
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   },
+   {
+    "eventIndex": 26,
+    "hand": 20,
+    "label": "西圈北局",
+    "dealer": "Bo",
+    "streak": 1,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 6
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 6,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 192
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -192,
+     "Bo": 192
+    },
+    "totalsAfter": {
+     "Ann": 1581,
+     "Bo": -2359,
+     "Cy": 2017,
+     "Di": -1021,
+     "Eve": -218
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   },
+   {
+    "eventIndex": 27,
+    "hand": 21,
+    "label": "西圈北局",
+    "dealer": "Bo",
+    "streak": 2,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 2
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 2,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 12
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Ann": -12,
+     "Bo": 12
+    },
+    "totalsAfter": {
+     "Ann": 1569,
+     "Bo": -2347,
+     "Cy": 2017,
+     "Di": -1021,
+     "Eve": -218
+    },
+    "seatsAfter": [
+     "Eve",
+     "Bo",
+     "Ann",
+     "Cy"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ledger-33",
+  "totals": {
+   "Ann": -403,
+   "Bo": -363,
+   "Cy": 77,
+   "Di": 689
+  },
+  "seats": [
+   "Ann",
+   "Bo",
+   "Cy",
+   "Di"
+  ],
+  "dealer": 3,
+  "streak": 0,
+  "round": {
+   "wind": 2,
+   "circle": 6,
+   "east": 1,
+   "label": "西圈東局"
+  },
+  "lahs": [],
+  "pot": 0,
+  "paid": {
+   "Bo>Cy": 188,
+   "Bo>Di": 236,
+   "Ann>Di": 425,
+   "Cy>Di": 176,
+   "Cy>Bo": 120,
+   "Di>Bo": 20,
+   "Ann>Bo": 157,
+   "Bo>Ann": 236,
+   "Cy>Ann": 160,
+   "Di>Ann": 96,
+   "Ann>Cy": 313,
+   "Di>Cy": 32
+  },
+  "fanXueDue": null,
+  "hands": [
+   {
+    "eventIndex": 0,
+    "hand": 1,
+    "label": "東圈東局",
+    "dealer": "Bo",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 2,
+    "from": "Bo",
+    "winners": [
+     {
+      "player": "Cy",
+      "tai": 3
+     },
+     {
+      "player": "Di",
+      "tai": 5
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Cy",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     },
+     {
+      "winner": "Di",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 5,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 48
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Bo": -64,
+     "Cy": 16,
+     "Di": 48
+    },
+    "totalsAfter": {
+     "Ann": 0,
+     "Bo": -64,
+     "Cy": 16,
+     "Di": 48
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 1,
+    "hand": 2,
+    "label": "東圈南局",
+    "dealer": "Cy",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Di",
+      "tai": 7
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Di",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 7,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 48
+     },
+     {
+      "winner": "Di",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 7,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 48
+     },
+     {
+      "winner": "Di",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 7,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 48
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Ann": -48,
+     "Di": 144,
+     "Bo": -48,
+     "Cy": -48
+    },
+    "totalsAfter": {
+     "Ann": -48,
+     "Bo": -112,
+     "Cy": -32,
+     "Di": 192
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 3,
+    "hand": 3,
+    "label": "東圈西局",
+    "dealer": "Di",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 1,
+    "from": "Cy",
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 1
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 1,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 4
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -4,
+     "Bo": 4
+    },
+    "totalsAfter": {
+     "Ann": -48,
+     "Bo": -108,
+     "Cy": -36,
+     "Di": 192
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 4,
+    "hand": 4,
+    "label": "東圈北局",
+    "dealer": "Ann",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 4,
+      "patterns": [
+       {
+        "id": "self-draw",
+        "name": "自摸",
+        "tai": 1
+       }
+      ]
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 4,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 48
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -48,
+     "Bo": 48
+    },
+    "totalsAfter": {
+     "Ann": -48,
+     "Bo": -60,
+     "Cy": -84,
+     "Di": 192
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 6,
+    "hand": 5,
+    "label": "南圈東局",
+    "dealer": "Bo",
+    "streak": 0,
+    "kind": "draw",
+    "selfDraw": false,
+    "multi": 0,
+    "from": null,
+    "winners": [],
+    "pairs": [],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {},
+    "totalsAfter": {
+     "Ann": -48,
+     "Bo": -60,
+     "Cy": -84,
+     "Di": 192
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 7,
+    "hand": 6,
+    "label": "南圈南局",
+    "dealer": "Cy",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 1,
+    "from": "Di",
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 3
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Di",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Di": -16,
+     "Bo": 16
+    },
+    "totalsAfter": {
+     "Ann": -48,
+     "Bo": -44,
+     "Cy": -84,
+     "Di": 176
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 8,
+    "hand": 7,
+    "label": "南圈西局",
+    "dealer": "Di",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 1,
+    "from": "Ann",
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 3
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 16
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Ann": -16,
+     "Bo": 16
+    },
+    "totalsAfter": {
+     "Ann": -64,
+     "Bo": -28,
+     "Cy": -84,
+     "Di": 176
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 9,
+    "hand": 8,
+    "label": "南圈北局",
+    "dealer": "Ann",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 5
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 5,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 24
+     },
+     {
+      "winner": "Ann",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 5,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 24
+     },
+     {
+      "winner": "Ann",
+      "payer": "Di",
+      "base": 0,
+      "tai": 5,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 24
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Bo": -24,
+     "Ann": 72,
+     "Cy": -24,
+     "Di": -24
+    },
+    "totalsAfter": {
+     "Ann": 8,
+     "Bo": -52,
+     "Cy": -108,
+     "Di": 152
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 10,
+    "hand": 9,
+    "label": "南圈北局",
+    "dealer": "Ann",
+    "streak": 1,
+    "kind": "draw",
+    "selfDraw": false,
+    "multi": 0,
+    "from": null,
+    "winners": [],
+    "pairs": [],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {},
+    "totalsAfter": {
+     "Ann": 8,
+     "Bo": -52,
+     "Cy": -108,
+     "Di": 152
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 11,
+    "hand": 10,
+    "label": "西圈東局",
+    "dealer": "Bo",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 8
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 8,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 64
+     },
+     {
+      "winner": "Ann",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 8,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 64
+     },
+     {
+      "winner": "Ann",
+      "payer": "Di",
+      "base": 0,
+      "tai": 8,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 64
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Bo": -64,
+     "Ann": 192,
+     "Cy": -64,
+     "Di": -64
+    },
+    "totalsAfter": {
+     "Ann": 200,
+     "Bo": -116,
+     "Cy": -172,
+     "Di": 88
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 12,
+    "hand": 11,
+    "label": "西圈南局",
+    "dealer": "Cy",
+    "streak": 0,
+    "kind": "draw",
+    "selfDraw": false,
+    "multi": 0,
+    "from": null,
+    "winners": [],
+    "pairs": [],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {},
+    "totalsAfter": {
+     "Ann": 200,
+     "Bo": -116,
+     "Cy": -172,
+     "Di": 88
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 13,
+    "hand": 12,
+    "label": "西圈西局",
+    "dealer": "Di",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Cy",
+      "tai": 6,
+      "patterns": [
+       {
+        "id": "self-draw",
+        "name": "自摸",
+        "tai": 1
+       }
+      ]
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Cy",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 6,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 32
+     },
+     {
+      "winner": "Cy",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 6,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 32
+     },
+     {
+      "winner": "Cy",
+      "payer": "Di",
+      "base": 0,
+      "tai": 6,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 32
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Ann": -32,
+     "Cy": 96,
+     "Bo": -32,
+     "Di": -32
+    },
+    "totalsAfter": {
+     "Ann": 168,
+     "Bo": -148,
+     "Cy": -76,
+     "Di": 56
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 14,
+    "hand": 13,
+    "label": "西圈北局",
+    "dealer": "Ann",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 1,
+    "from": "Cy",
+    "winners": [
+     {
+      "player": "Di",
+      "tai": 6
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Di",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 6,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 64
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Cy": -64,
+     "Di": 64
+    },
+    "totalsAfter": {
+     "Ann": 168,
+     "Bo": -148,
+     "Cy": -140,
+     "Di": 120
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 16,
+    "hand": 14,
+    "label": "北圈東局",
+    "dealer": "Bo",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Bo",
+      "tai": 2,
+      "patterns": [
+       {
+        "id": "self-draw",
+        "name": "自摸",
+        "tai": 1
+       }
+      ]
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Bo",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 2,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 4
+     },
+     {
+      "winner": "Bo",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 2,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 4
+     },
+     {
+      "winner": "Bo",
+      "payer": "Di",
+      "base": 0,
+      "tai": 2,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 4
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Ann": -4,
+     "Bo": 12,
+     "Cy": -4,
+     "Di": -4
+    },
+    "totalsAfter": {
+     "Ann": 228,
+     "Bo": -328,
+     "Cy": -80,
+     "Di": 180
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 17,
+    "hand": 15,
+    "label": "北圈東局",
+    "dealer": "Bo",
+    "streak": 1,
+    "kind": "win",
+    "selfDraw": true,
+    "multi": 1,
+    "from": null,
+    "winners": [
+     {
+      "player": "Ann",
+      "tai": 3
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Ann",
+      "payer": "Bo",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     },
+     {
+      "winner": "Ann",
+      "payer": "Cy",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     },
+     {
+      "winner": "Ann",
+      "payer": "Di",
+      "base": 0,
+      "tai": 3,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 8
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Bo": -8,
+     "Ann": 24,
+     "Cy": -8,
+     "Di": -8
+    },
+    "totalsAfter": {
+     "Ann": 252,
+     "Bo": -336,
+     "Cy": -88,
+     "Di": 172
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 19,
+    "hand": 16,
+    "label": "北圈南局",
+    "dealer": "Cy",
+    "streak": 0,
+    "kind": "draw",
+    "selfDraw": false,
+    "multi": 0,
+    "from": null,
+    "winners": [],
+    "pairs": [],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {},
+    "totalsAfter": {
+     "Ann": 316,
+     "Bo": -528,
+     "Cy": -24,
+     "Di": 236
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 22,
+    "hand": 17,
+    "label": "北圈西局",
+    "dealer": "Di",
+    "streak": 0,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 2,
+    "from": "Ann",
+    "winners": [
+     {
+      "player": "Cy",
+      "tai": 7
+     },
+     {
+      "player": "Di",
+      "tai": 8
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Cy",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 7,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 96
+     },
+     {
+      "winner": "Di",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 8,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 128
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Ann": -224,
+     "Cy": 96,
+     "Di": 128
+    },
+    "totalsAfter": {
+     "Ann": -88,
+     "Bo": -500,
+     "Cy": 148,
+     "Di": 440
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 24,
+    "hand": 18,
+    "label": "北圈西局",
+    "dealer": "Di",
+    "streak": 1,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 2,
+    "from": "Ann",
+    "winners": [
+     {
+      "player": "Cy",
+      "tai": 5
+     },
+     {
+      "player": "Di",
+      "tai": 5
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Cy",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 5,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 48
+     },
+     {
+      "winner": "Di",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 5,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 48
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Ann": -96,
+     "Cy": 48,
+     "Di": 48
+    },
+    "totalsAfter": {
+     "Ann": -211,
+     "Bo": -491,
+     "Cy": 205,
+     "Di": 497
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 25,
+    "hand": 19,
+    "label": "北圈西局",
+    "dealer": "Di",
+    "streak": 2,
+    "kind": "win",
+    "selfDraw": false,
+    "multi": 1,
+    "from": "Ann",
+    "winners": [
+     {
+      "player": "Di",
+      "tai": 6
+     }
+    ],
+    "pairs": [
+     {
+      "winner": "Di",
+      "payer": "Ann",
+      "base": 0,
+      "tai": 6,
+      "dealer": 0,
+      "lah": 0,
+      "lahKind": null,
+      "lahBefore": 0,
+      "worth": 64
+     }
+    ],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {
+     "Ann": -64,
+     "Di": 64
+    },
+    "totalsAfter": {
+     "Ann": -275,
+     "Bo": -491,
+     "Cy": 205,
+     "Di": 561
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   },
+   {
+    "eventIndex": 29,
+    "hand": 20,
+    "label": "南圈北局",
+    "dealer": "Cy",
+    "streak": 1,
+    "kind": "draw",
+    "selfDraw": false,
+    "multi": 0,
+    "from": null,
+    "winners": [],
+    "pairs": [],
+    "fanXue": [],
+    "jackpotWon": null,
+    "jackpotFed": 0,
+    "deltas": {},
+    "totalsAfter": {
+     "Ann": -403,
+     "Bo": -363,
+     "Cy": 77,
+     "Di": 689
+    },
+    "seatsAfter": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ]
+   }
+  ]
+ }
+]

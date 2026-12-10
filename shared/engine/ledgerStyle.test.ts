@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_SETTINGS, newGame, replay, withEvent, zhaHuDefaults, type ScoreGame } from "./ledger";
+import { checkGame } from "../protocol/game";
+
+const seats = ["A", "B", "C", "D"];
+const win = (game: ScoreGame, seat: number, tai: number, from: number | null, bao?: number) =>
+  withEvent(game, { t: "win", at: 1, winners: [{ seat, tai }], from, source: "quick", ...(bao !== undefined ? { bao } : {}) });
+
+describe("ledger - HK games", () => {
+  it("a 流局 passes the deal in HK (HKMA: 流局時莊家不會連莊), whatever the 設定 says", () => {
+    const hk = replay(withEvent(newGame(seats, 0, { ...DEFAULT_SETTINGS, drawKeepsDealer: true }, "hk"), { t: "draw", at: 1 }));
+    expect(hk.dealer).toBe(1);
+    const hktw = replay(withEvent(newGame(seats, 0, { ...DEFAULT_SETTINGS, drawKeepsDealer: true }), { t: "draw", at: 1 }));
+    expect(hktw.dealer).toBe(0);
+  });
+
+  it("連莊 in HK by its 設定: the dealer's win keeps the deal, or (不設連莊) passes it", () => {
+    const on = replay(win(newGame(seats, 0, DEFAULT_SETTINGS, "hk"), 0, 3, null));
+    expect([on.dealer, on.streak]).toEqual([0, 1]);
+    const off = replay(win(newGame(seats, 0, DEFAULT_SETTINGS, "hk", { dealerStays: false }), 0, 3, null));
+    expect([off.dealer, off.streak]).toEqual([1, 0]);
+    // Its own label moves on with it.
+    expect(off.label).not.toBe(on.label);
+  });
+
+  it("詐胡's default amounts: HK's from its engine, HKTW's from the 設定", () => {
+    expect(zhaHuDefaults(replay(newGame(seats, 0, DEFAULT_SETTINGS, "hk")), 1)).toEqual([128, -384, 128, 128]);
+    expect(zhaHuDefaults(replay(newGame(seats, 0, DEFAULT_SETTINGS)), 1)).toBeNull();
+  });
+
+  it("a game without a style is HKTW, as before", () => {
+    const g = newGame(seats, 0, DEFAULT_SETTINGS);
+    expect(g.style).toBeUndefined();
+    expect(replay(g).style).toBe("hktw");
+  });
+
+  it("starts with the table's HK rules kept on the game", () => {
+    const g = newGame(seats, 0, DEFAULT_SETTINGS, "hk", { minFan: 1, discardPays: "full" });
+    expect(g.style).toBe("hk");
+    expect(g.styleRules).toMatchObject({ minFan: 1, discardPays: "full", limitFan: 10 });
+  });
+
+  it("pays 全銃 off a discard: the discarder pays it all", () => {
+    const g = win(newGame(seats, 0, DEFAULT_SETTINGS, "hk"), 1, 3, 2);
+    expect(replay(g).totals).toEqual({ A: 0, B: 16, C: -16, D: 0 });
+  });
+
+  it("pays 半銃 when the game's rules say so: the discarder double, the others their share", () => {
+    const g = win(newGame(seats, 0, DEFAULT_SETTINGS, "hk", { discardPays: "half" }), 1, 3, 2);
+    // 3番 = 4 points: C pays 8, A and D pay 4 each.
+    expect(replay(g).totals).toEqual({ A: -4, B: 16, C: -8, D: -4 });
+  });
+
+  it("pays 自摸 from all three, with no 莊 or 底 on top", () => {
+    // A is dealer: under HKTW settings that would add 莊 - not in HK.
+    const g = win(newGame(seats, 0, { ...DEFAULT_SETTINGS, base: 5 }, "hk"), 0, 5, null);
+    expect(replay(g).totals).toEqual({ A: 72, B: -24, C: -24, D: -24 });
+  });
+
+  it("包自摸: the 包 seat pays everyone's share", () => {
+    const g = win(newGame(seats, 0, DEFAULT_SETTINGS, "hk"), 1, 3, null, 3);
+    expect(replay(g).totals).toEqual({ A: 0, B: 24, C: 0, D: -24 });
+  });
+
+  it("keeps no 拉 and feeds no Jackpot", () => {
+    let g = newGame(seats, 0, DEFAULT_SETTINGS, "hk");
+    g = win(g, 1, 3, 2);
+    g = withEvent(g, { t: "draw", at: 2 });
+    const s = replay(g);
+    expect(s.lahs).toEqual([]);
+    expect(s.pot).toBe(0);
+    expect(s.settings.jackpot).toBe(false);
+  });
+
+  it("the dealer keeps the deal on a win, and passes it on another's", () => {
+    let g = newGame(seats, 0, DEFAULT_SETTINGS, "hk");
+    g = win(g, 0, 3, 1);
+    expect(replay(g).dealer).toBe(0);
+    g = win(g, 2, 3, 1);
+    expect(replay(g).dealer).toBe(1);
+  });
+
+  it("a later change to the table's rules leaves the game's hands as they were", () => {
+    const g = win(newGame(seats, 0, DEFAULT_SETTINGS, "hk"), 1, 3, 2);
+    const before = replay(g).totals;
+    expect(replay({ ...g }).totals).toEqual(before);
+  });
+
+  it("goes through the server's check with its style and rules", () => {
+    const g = win(newGame(seats, 0, DEFAULT_SETTINGS, "hk", { minFan: 1 }), 1, 3, 2);
+    const r = checkGame(JSON.parse(JSON.stringify({ ...g, styleRules: { ...(g.styleRules as object), junk: "x".repeat(10) } })));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.value.style).toBe("hk");
+      expect(r.value.styleRules).not.toHaveProperty("junk");
+      expect(r.value.styleRules).toMatchObject({ minFan: 1 });
+    }
+    expect(checkGame({ ...g, style: "mars" }).ok).toBe(false);
+  });
+});

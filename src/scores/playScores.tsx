@@ -84,7 +84,7 @@ export function PlayScores({ game, onClose, host }: { game: ScoreGame; onClose: 
         {view === "hands" && <HandsTable store={store} game={game} state={state} />}
         {view === "player" &&
           (stats.some((s) => s.hands > 0) ? (
-            <PlayerCard store={store} stats={stats} seriesOf={(p) => series.find((x) => x.player === p)?.values} index={Math.min(playerIndex, stats.length - 1)} onIndex={setPlayerIndex} />
+            <PlayerCard store={store} stats={stats} style={state.style} seriesOf={(p) => series.find((x) => x.player === p)?.values} index={Math.min(playerIndex, stats.length - 1)} onIndex={setPlayerIndex} />
           ) : (
             <p className="sc-empty">Each player's stats show after the first hand.</p>
           ))}

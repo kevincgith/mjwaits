@@ -43,6 +43,7 @@ export function seatState(view: TableView): SeatState {
     // (Its ponds by table seat, turned as the seats are.)
     ...(p.riichi ? { riichi: { ...p.riichi, ...(p.riichi.ponds ? { ponds: turn(p.riichi.ponds) } : {}), ...(p.riichi.melds ? { melds: turn(p.riichi.melds) } : {}) } } : {}),
     ...(p.overWater ? { overWater: true } : {}),
+    ...(p.passedWin ? { passedWin: p.passedWin } : {}),
     ...(p.passedPung ? { passedPung: p.passedPung } : {}),
     ...(p.passedPungs ? { passedPungs: p.passedPungs } : {}),
     ...(p.threw ? { threw: p.threw } : {}),
@@ -104,6 +105,8 @@ export function seatState(view: TableView): SeatState {
     ...(view.chase ? { chase: { ...view.chase, seat: toLocal(view.chase.seat) } } : {}),
     ...(view.feel ? { feel: { form: turn(view.feel.form), sore: turn(view.feel.sore.map(turn)) } } : {}),
     multiWin: view.multiWin,
+    ...(view.style ? { style: view.style } : {}),
+    ...(view.styleRules !== undefined ? { styleRules: view.styleRules } : {}),
   };
   return { game, result, toLocal, toTable };
 }

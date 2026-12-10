@@ -11,9 +11,10 @@
 // before -> after, so whoever runs the game - this phone, or the server -
 // keeps the record as it goes.
 
-import { PLAY_LAH_SETTINGS, SEATS, type GameState, type TableBonus } from "./game";
+import { gameStyle, leastWin, PLAY_LAH_SETTINGS, SEATS, type GameState, type TableBonus, type TableStyle } from "./game";
 import type { ScoreEvent, ScoreGame, ScoreSettings } from "./ledger";
-import { scoreView } from "./view";
+import { DEFAULT_STYLE } from "./styles/index";
+import { winScoreView } from "./view";
 
 // The Scores tab's settings for a Play game: what Play settles by (no 反雪,
 // no Jackpot; the dealer keeps the deal on a 流局, as at the table).
@@ -31,8 +32,20 @@ export function uniqueNames(names: string[]): string[] {
   });
 }
 
-export function newPlayLedger(seats: string[], firstDealer: number, now = Date.now(), id = `play-${now}`): ScoreGame {
-  return { id, startedAt: now, seats: uniqueNames(seats), firstDealer, settings: PLAY_SCORE_SETTINGS, events: [], updatedAt: now };
+// `table`: the game's style (HK…) - the record pays by its engine, as the
+// table does. Absent: HKTW.
+export function newPlayLedger(seats: string[], firstDealer: number, now = Date.now(), id = `play-${now}`, table?: TableStyle): ScoreGame {
+  const style = gameStyle(table);
+  return {
+    id,
+    startedAt: now,
+    seats: uniqueNames(seats),
+    firstDealer,
+    settings: PLAY_SCORE_SETTINGS,
+    events: [],
+    updatedAt: now,
+    ...(style !== DEFAULT_STYLE ? { style, ...(table?.styleRules !== undefined ? { styleRules: table.styleRules as ScoreGame["styleRules"] } : {}) } : {}),
+  };
 }
 
 // One payment pattern, as 特別獎罰: `seat` collects from (or pays) each of
@@ -90,11 +103,11 @@ export function playEvents(before: GameState | null, after: GameState, seats: st
       out.push({ t: "draw", at });
       if (jackpot && jackpot.perDraw > 0) out.push({ t: "jackpotIn", at, shares: seats.map((player) => ({ player, amount: jackpot.perDraw })) });
     } else {
-      const winners = [{ winner: r.winner, score: r.score }, ...(r.alsoWon ?? [])].map((w) => ({
-        seat: w.winner,
-        tai: w.score?.total ?? 0,
-        ...(w.score ? { patterns: scoreView(w.score).patterns } : {}),
-      }));
+      const winners = [{ winner: r.winner, score: r.score, styleScore: r.styleScore }, ...(r.alsoWon ?? [])].map((w) => {
+        const view = winScoreView(w);
+        // (Unscored: what the table paid it - the least win, 0 at HKTW's.)
+        return { seat: w.winner, tai: view?.total ?? leastWin(after), ...(view ? { patterns: view.patterns } : {}) };
+      });
       // 莊 the dealer paid on top of another player's 自摸.
       const dealerExtra = (r.pairs ?? []).reduce((n, p) => n + p.dealer, 0);
       out.push({
@@ -123,8 +136,8 @@ export function playEvents(before: GameState | null, after: GameState, seats: st
 // A game already under way (a Play game saved before its record was kept):
 // a record starting from these totals, carried over as 承上 between seat 0
 // and each of the others.
-export function carriedOver(seats: string[], dealer: number, totals: number[], now = Date.now()): ScoreGame {
-  const g = newPlayLedger(seats, dealer, now);
+export function carriedOver(seats: string[], dealer: number, totals: number[], now = Date.now(), table?: TableStyle): ScoreGame {
+  const g = newPlayLedger(seats, dealer, now, undefined, table);
   for (let seat = 1; seat < SEATS; seat++)
     if (totals[seat]) g.events.push({ t: "bonus", at: now, seat, amount: Math.abs(totals[seat]), kind: totals[seat] > 0 ? "獎" : "罰", other: 0, name: "承上" });
   return g;

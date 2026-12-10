@@ -31,6 +31,13 @@ import {
   forbiddenDiscards,
   HUMAN,
   canWin,
+  canSelfDraw as seatCanSelfDraw,
+  canFlowerWin as seatCanFlowerWin,
+  scoredByStyle,
+  gameStyle,
+  handShanten,
+  handWaits,
+  playFeatures,
   selfDrawBarred,
   kongOptions,
   liveTilesLeft,
@@ -75,7 +82,7 @@ import {
   type TurnMove,
   type WaitValue,
 } from "@mjwaits/shared/engine/game";
-import { allTileKinds, DEFAULT_SUIT_ORDER, getWaits, isSuitOrder, shanten, sortTiles, sortTilesBy, tileKey, tileLabel, type Tile } from "@mjwaits/shared/engine/mahjong";
+import { allTileKinds, DEFAULT_SUIT_ORDER, isSuitOrder, sortTiles, sortTilesBy, tileKey, tileLabel, type Tile } from "@mjwaits/shared/engine/mahjong";
 import { botGive, SWAP_TIMER_S, DEFAULT_SWAP_RULES, givePlans, quickSwap, SWAP_JOIN_MS, SWAP_PACE_MS, type GivePlan, type SwapPhase, type SwapRules } from "@mjwaits/shared/engine/swap";
 import { FUN_LEVELS, type FunLevel } from "@mjwaits/shared/engine/luck";
 import { PlayDie } from "./PlayDie";
@@ -106,10 +113,12 @@ import {
 } from "@mjwaits/shared/engine/bots";
 import {
   BIG_WIN_TAI,
+  talkSize,
   CHATTINESS,
   isComeback,
   LineCounter,
   MYSTERY_CHATTINESS,
+  forUnit,
   forWin,
   NAME,
   named,
@@ -122,7 +131,10 @@ import {
 } from "@mjwaits/shared/engine/speech";
 import { RIVALS } from "@mjwaits/shared/engine/lines/rivals";
 import { getTalk, getYourVoice, isAloud, sayAloud, sayLineAloud, setAloud, setTalk, setYourVoice, tableVoices, warmVoices, type Talk, type VoiceCall, type YourVoice } from "./lib/voice";
-import { scoreView, type ResultView, type ScoreView } from "@mjwaits/shared/engine/view";
+import { winScoreView, type ResultView, type ScoreView } from "@mjwaits/shared/engine/view";
+import { DEFAULT_STYLE, STYLE_LABEL, STYLE_SHAPE, engineFor, type MjStyle, type PlayFeatures } from "@mjwaits/shared/engine/styles/index";
+import { enabledStyles, loadPlayStyle, loadStyleRules, savePlayStyle, saveStyleRules } from "./lib/appStyle";
+import { STYLE_UI } from "./styles/index";
 import { MYSTERY_BOT, REACTIONS, type Reaction, type TableClientMessage, type TableState } from "@mjwaits/shared/protocol/table";
 import type { VoiceView } from "./lib/tableVoice";
 import { TableChat, type OnlineChat } from "./TableChat";
@@ -317,12 +329,21 @@ interface Saved {
   swapRules?: SwapRules; // 換牌: which rounds, and what the dice mean
   jackpot?: number; // 獎池: each player's share per draw (0: off)
   fun?: FunLevel | null; // 神之手 Golden Hand: how lucky you're dealt and draw (absent: off)
+  style?: MjStyle; // the style a new game plays (absent: HKTW); its rules are the style's 設定 (appStyle.ts)
   record?: boolean;
   // The bot ids at seats 1-3.
   opponents?: string[];
   randomOpponents?: boolean; // a fresh random line-up each new game (absent: yes)
   // The game so far as a Scores-tab game (playLedger.ts), for 戰況.
   ledger?: ScoreGame;
+}
+
+// The style a first deal plays, from the settings saved (if it's still shown)
+// - with its rules as its 設定 has them.
+function newStyleOpts(saved: Saved | null): { style?: MjStyle; styleRules?: unknown } {
+  const style = saved?.style;
+  if (!style || style === DEFAULT_STYLE || !enabledStyles().includes(style)) return {};
+  return { style, styleRules: loadStyleRules(style) };
 }
 
 function loadSaved(): Saved | null {
@@ -374,7 +395,7 @@ const SAVE_DELAY_MS = 500;
 // 聽 Waits, for a tile held or lifted to throw: throwing it would leave you ready -
 // on these, each with how many you can't see and the hand's 番 on it. Over
 // the tile (`anchorX`: where it's seen, from your row's left).
-function WaitsCard({ tile, waits, anchorX }: { tile: Tile; waits: WaitValue[]; anchorX: () => number | null }) {
+function WaitsCard({ tile, waits, anchorX, unit }: { tile: Tile; waits: WaitValue[]; anchorX: () => number | null; unit: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const card = ref.current;
@@ -395,7 +416,7 @@ function WaitsCard({ tile, waits, anchorX }: { tile: Tile; waits: WaitValue[]; a
       ref={ref}
       className={`play-waits-card${waits.length > 4 ? " is-wide" : ""}`}
       role="status"
-      aria-label={`Throw ${tileLabel(tile)}, and you're ready: waiting on ${waits.map((w) => `${tileLabel(w.tile)} (${w.left} left, ${w.fan ?? "?"} 番)`).join("; ")}`}
+      aria-label={`Throw ${tileLabel(tile)}, and you're ready: waiting on ${waits.map((w) => `${tileLabel(w.tile)} (${w.left} left, ${w.fan ?? "?"} ${unit})`).join("; ")}`}
     >
       <span className="play-waits-head">
         打<TileGlyphSpan tile={tile} /> → 聽
@@ -404,19 +425,26 @@ function WaitsCard({ tile, waits, anchorX }: { tile: Tile; waits: WaitValue[]; a
         <span key={tileKey(w.tile)} className={`play-waits-row${w.left === 0 ? " is-dead" : ""}`}>
           <TileGlyphSpan tile={w.tile} />
           <span className="play-waits-left">{w.left} left</span>
-          <span className="play-waits-fan">{w.fan ?? "–"}番</span>
+          <span className="play-waits-fan">{w.fan ?? "–"}{unit}</span>
         </span>
       ))}
     </div>
   );
 }
 
-const barredWhy = (c: Claim, p: { riichi?: { passed?: boolean }; passedPung?: Tile; passedPungs?: Tile[] }, tile?: Tile | null) =>
-  c.kind === "chow"
-    ? "you just threw this run's tile - not back till you draw"
-    : c.kind !== "win"
-      ? tile && hasPassedPung(p, tile) ? "passed this pung - not again till you draw" : "you just threw this tile - not back till you draw"
-      : p.riichi?.passed ? "叮: passed a win - no more this hand" : "過水 - no win till you throw or kong a tile that doesn't win";
+// Why a call is greyed out, in the table's own rules (PlayFeatures).
+const barredWhy = (c: Claim, p: { riichi?: { passed?: boolean }; passedPung?: Tile; passedPungs?: Tile[] }, f: Pick<PlayFeatures, "callBack" | "passedWinBar">, tile?: Tile | null) =>
+  c.kind !== "win" && f.callBack === "unless-bao"
+    ? "包: this call would make its thrower answer for your 自摸 - not after passing it up or throwing it"
+    : c.kind === "chow"
+      ? "you just threw this run's tile - not back till you draw"
+      : c.kind !== "win"
+        ? tile && hasPassedPung(p, tile) ? "passed this pung - not again till you draw" : "you just threw this tile - not back till you draw"
+        : p.riichi?.passed
+          ? "叮: passed a win - no more this hand"
+          : f.passedWinBar === "same-tile"
+            ? "蘇州過後無艇搭 - passed a win on this tile: not again till you draw"
+            : "過水 - no win till you throw or kong a tile that doesn't win";
 const claimLabel = (c: Claim) => (c.kind === "win" ? "胡" : c.kind === "kong" ? "槓" : c.kind === "pung" ? "碰" : "上");
 
 // ---- Pieces of the table ----------------------------------------------------
@@ -897,8 +925,8 @@ const censusName = (k: string) => {
 // 144 are: that's the game working, not news for the players.
 function TileCensusLine({ game }: { game: GameState }) {
   const c = tileCensus(game);
-  if (c.total === 144 && c.off.length === 0) return null;
-  return <p className="play-tracker-census is-off">{`⚠ ${c.total} of 144 tiles: ${c.off.map((o) => `${censusName(o.tile)} ×${o.count} (should be ${o.expected})`).join(", ")}`}</p>;
+  if (c.total === c.expected && c.off.length === 0) return null;
+  return <p className="play-tracker-census is-off">{`⚠ ${c.total} of ${c.expected} tiles: ${c.off.map((o) => `${censusName(o.tile)} ×${o.count} (should be ${o.expected})`).join(", ")}`}</p>;
 }
 
 // Who you play against: a ready-made table, or a bot per seat from the
@@ -1132,7 +1160,7 @@ function pastDeal(g: GameState, swaps: boolean): boolean {
 // A win's patterns and total. A 嚦咕雙食 hand reads two ways and scores
 // both: each reading its own list with its own subtotal, under an "and",
 // so what's in both (底, 叮, 自摸...) is seen to belong to each reading.
-function ResultPatterns({ score }: { score: ScoreView }) {
+function ResultPatterns({ score, unit }: { score: ScoreView; unit: string }) {
   const split = score.second;
   const readings = split ? [score.patterns.slice(0, split), score.patterns.slice(split)] : [score.patterns];
   const sum = (ps: ScoreView["patterns"]) => ps.reduce((n, p) => n + p.tai, 0);
@@ -1156,7 +1184,7 @@ function ResultPatterns({ score }: { score: ScoreView }) {
             ) : (
               <li className="play-result-total">
                 <span>Total</span>
-                <span>{score.total} 番</span>
+                <span>{score.total} {unit}</span>
               </li>
             )}
           </ul>
@@ -1166,7 +1194,7 @@ function ResultPatterns({ score }: { score: ScoreView }) {
         <ul className="play-result-patterns is-total">
           <li className="play-result-total">
             <span>Total (both readings)</span>
-            <span>{score.total} 番</span>
+            <span>{score.total} {unit}</span>
           </li>
         </ul>
       ) : null}
@@ -1215,12 +1243,15 @@ export function PlayPanel({
         noSecondChance: saved?.secondChance === false,
         swapRules: saved?.swapRules ?? saved?.game?.swapRules ?? DEFAULT_SWAP_RULES,
         fun: saved?.fun ?? undefined,
+        ...newStyleOpts(saved),
       })
   );
   const [localTotals, setTotals] = useState<number[]>(() => resume?.totals ?? [0, 0, 0, 0]);
   // Online: this seat's view, turned so you're at seat 0.
   const net = useMemo(() => (online?.table.view ? seatState(online.table.view) : null), [online?.table]);
   const game = net?.game ?? localGame;
+  // The style's unit after a number (番, or another style's own).
+  const unit = STYLE_LABEL[gameStyle(game)].unit;
   const totals = online && net ? [0, 1, 2, 3].map((i) => online.table.totals[net.toTable(i)]) : localTotals;
   // Online, someone watching sits in seat 0's place but has no hand to play.
   const seated = !online || online.table.you !== null;
@@ -1361,13 +1392,36 @@ export function PlayPanel({
   }, []);
   // 獎池: each draw everyone puts this in the pot; a 自摸 takes it all. 0: off.
   const [jackpot, setJackpot] = useState(() => saved?.jackpot ?? 5); // (5 till you choose)
+  // The style a new game plays - HKTW, or (behind ?styles=) HK…; its rules
+  // are that style's 設定, read at the deal. The game in progress keeps its own.
+  const shownStyles = useMemo(() => enabledStyles(), []);
+  const [playStyle, setPlayStyle] = useState<MjStyle>(() => {
+    const s = saved?.style ?? saved?.game?.style ?? loadPlayStyle(shownStyles);
+    return shownStyles.includes(s) ? s : DEFAULT_STYLE;
+  });
+  // Kept with the style they're for: a style switch reads its own 設定 in
+  // the same render (no frame of the old style's rules under the new one).
+  const [styleRulesOf, setStyleRulesOf] = useState(() => ({ style: playStyle, rules: loadStyleRules(playStyle) }));
+  if (styleRulesOf.style !== playStyle) setStyleRulesOf({ style: playStyle, rules: loadStyleRules(playStyle) });
+  const playStyleRules = styleRulesOf.style === playStyle ? styleRulesOf.rules : loadStyleRules(playStyle);
+  const setPlayStyleRules = (rules: unknown) => setStyleRulesOf({ style: playStyle, rules });
+  const [styleRulesOpen, setStyleRulesOpen] = useState(false);
+  const newGameStyle = playStyle === DEFAULT_STYLE ? {} : { style: playStyle, styleRules: playStyleRules };
+  // Each rule row (換牌, 叮's peeking, 神之手, 一炮多響, 反雪, 獎池) shows where the style plays it (反雪: HKTW's own 拉 money).
+  const feats = playFeatures({ style: playStyle, styleRules: playStyleRules });
+  const builtInMoney = engineFor(playStyle).builtIn;
+  // What the game in progress pays at the table: a style's own money has no 獎池.
+  // The game's own features (the setup's `feats` are for the next game).
+  const gameFeats = playFeatures(game);
+  const tableJackpot = gameFeats.tableBonuses ? jackpot : 0;
   useEffect(() => {
-    if (!online && !setupOpen && !!game.multiWin !== multiWin) setGame((g) => ({ ...g, multiWin }));
+    // (A style that sets 一炮多響 by its rules keeps it.)
+    if (!online && !setupOpen && playFeatures(game).multiWin === undefined && !!game.multiWin !== multiWin) setGame((g) => ({ ...g, multiWin }));
   }, [game, multiWin, online, setupOpen]);
   // 換牌's settings ride on the game like multiWin, from the next deal.
   const [swapRules, setSwapRules] = useState<SwapRules>(() => saved?.swapRules ?? saved?.game?.swapRules ?? DEFAULT_SWAP_RULES);
   useEffect(() => {
-    if (!online && !setupOpen && JSON.stringify(game.swapRules) !== JSON.stringify(swapRules)) setGame((g) => ({ ...g, swapRules }));
+    if (!online && !setupOpen && playFeatures(game).swap && JSON.stringify(game.swapRules) !== JSON.stringify(swapRules)) setGame((g) => ({ ...g, swapRules }));
   }, [game, swapRules, online, setupOpen]);
   const [swapSheetOpen, setSwapSheetOpen] = useState(false);
   // Record my play (off by default): your decisions, kept in this browser for
@@ -1518,8 +1572,8 @@ export function PlayPanel({
   const playerNames = (ids: string[]) => uniqueNames(["You", ...ids.map((id) => englishName(botById(id)))]);
   const [localLedger, setLedger] = useState<ScoreGame>(() => {
     if (resume?.ledger) return resume.ledger;
-    if (resume) return carriedOver(playerNames(opponents), localGame.dealer, localTotals);
-    const fresh = newPlayLedger(playerNames(opponents), localGame.dealer);
+    if (resume) return carriedOver(playerNames(opponents), localGame.dealer, localTotals, undefined, localGame);
+    const fresh = newPlayLedger(playerNames(opponents), localGame.dealer, undefined, undefined, localGame);
     return { ...fresh, events: playEvents(null, localGame, fresh.seats) };
   });
   // Every change to the game adds what it scored (a hand's end, a bonus, 投降) -
@@ -1532,17 +1586,17 @@ export function PlayPanel({
     ledgerFrom.current = localGame;
     if (before === localGame) return;
     const was = replayCached(localLedger);
-    const evs = playEvents(before, localGame, was.seats, Date.now(), { perDraw: jackpot, pot: was.pot });
+    const evs = playEvents(before, localGame, was.seats, Date.now(), { perDraw: tableJackpot, pot: was.pot });
     if (evs.length) setLedger((l) => withEvents(l, evs));
     if (localGame.phase.kind !== "over" || before.phase.kind === "over") {
       if (localGame.phase.kind !== "over") setPotNote(null);
       return;
     }
     const r = localGame.phase.result;
-    if (r.winner === null && jackpot > 0) {
-      setTotals((t) => t.map((v) => v - jackpot));
-      setPotNote({ fed: jackpot, pot: was.pot + jackpot * 4 });
-      showBurst(-1, "", [0, 1, 2, 3].map(() => -jackpot));
+    if (r.winner === null && tableJackpot > 0) {
+      setTotals((t) => t.map((v) => v - tableJackpot));
+      setPotNote({ fed: tableJackpot, pot: was.pot + tableJackpot * 4 });
+      showBurst(-1, "", [0, 1, 2, 3].map(() => -tableJackpot));
     } else if (r.winner !== null && r.from === null && was.pot > 0) {
       const seat = r.winner;
       setTotals((t) => t.map((v, i) => (i === seat ? v + was.pot : v)));
@@ -1761,7 +1815,9 @@ export function PlayPanel({
   }, [wantModel, model]);
   const learnedBot = (seat: number): LearnedBot | null => {
     const style = bots[seat] && learnedStyle(bots[seat]!);
-    if (!style || !model || !model.styles.includes(style)) return null;
+    // (Its network learned HKTW's 16-tile game: at another style's table
+    // the seat's usual bot plays - it knows 花糊, 起糊 and the 13-tile hand.)
+    if (!style || !model || !model.styles.includes(style) || scoredByStyle(game)) return null;
     // A little sampling, so it isn't the same robot every time.
     return { run: model.run, style: model.styles.indexOf(style), temperature: 0.25 };
   };
@@ -1900,7 +1956,7 @@ export function PlayPanel({
     const againAt = rand();
     const speech = speechOf(bot);
     const name = opts.target === undefined ? null : nickOf(opts.target);
-    const pool = opts.pool ?? (opts.call ? callLines(speech, opts.call, speech[kind]) : speech[kind]);
+    const pool = forUnit(opts.pool ?? (opts.call ? callLines(speech, opts.call, speech[kind]) : speech[kind]), unit);
     const fits = named(opts.tai === undefined ? pool : forWin(pool, opts.tai, opts.own), name);
     if (!online) {
       // (Offline, a line let go by quiet talk isn't counted as said.)
@@ -2069,7 +2125,7 @@ export function PlayPanel({
   const [confirmNew, setConfirmNew] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   // The settings as they were when the setup page was opened mid-game (Back restores them).
-  const setupFrom = useRef<{ opponents: string[]; randomOpponents: boolean; multiWin: boolean; fanXue: boolean; baoZimo: boolean; secondChanceOn: boolean; peekingOn: boolean; jackpot: number; swapRules: SwapRules; record: boolean; funLevel: FunLevel | null } | null>(null);
+  const setupFrom = useRef<{ opponents: string[]; randomOpponents: boolean; multiWin: boolean; fanXue: boolean; baoZimo: boolean; secondChanceOn: boolean; peekingOn: boolean; jackpot: number; swapRules: SwapRules; record: boolean; funLevel: FunLevel | null; playStyle: MjStyle } | null>(null);
   // A game started from here (so Back from the setup page returns to it).
   const ledgerStarted = useRef(!fresh || !!quick);
   const [trackerOpen, setTrackerOpen] = useState(false);
@@ -2122,7 +2178,7 @@ export function PlayPanel({
     // (An online table's game isn't this device's: the one kept here stays as it is.)
     if (online) return;
     if (!ledgerStarted.current || setupOpen) return void pendingSave.current?.();
-    const data: Saved = { game: localGame, totals: localTotals, hint, timer, opponents, randomOpponents, speed, oneTap, seenCopies, dingMarks, sortOrder, waits: showWaits, record, multiWin, multiWinSet, fanXue, baoZimo, secondChance: secondChanceOn, peeking: peekingOn, swapRules, jackpot, fun: funLevel, ledger: localLedger };
+    const data: Saved = { game: localGame, totals: localTotals, hint, timer, opponents, randomOpponents, speed, oneTap, seenCopies, dingMarks, sortOrder, waits: showWaits, record, multiWin, multiWinSet, fanXue, baoZimo, secondChance: secondChanceOn, peeking: peekingOn, swapRules, jackpot, fun: funLevel, style: playStyle, ledger: localLedger };
     // (Not saved: still waiting - tried again on leaving, or the next change.)
     const write = () => {
       const ok = save(data);
@@ -2132,7 +2188,7 @@ export function PlayPanel({
     pendingSave.current = write;
     const id = window.setTimeout(write, SAVE_DELAY_MS);
     return () => window.clearTimeout(id);
-  }, [localGame, localTotals, hint, timer, opponents, randomOpponents, speed, oneTap, seenCopies, dingMarks, sortOrder, showWaits, record, multiWin, multiWinSet, fanXue, baoZimo, secondChanceOn, peekingOn, swapRules, jackpot, funLevel, localLedger, setupOpen, online]);
+  }, [localGame, localTotals, hint, timer, opponents, randomOpponents, speed, oneTap, seenCopies, dingMarks, sortOrder, showWaits, record, multiWin, multiWinSet, fanXue, baoZimo, secondChanceOn, peekingOn, swapRules, jackpot, funLevel, playStyle, localLedger, setupOpen, online]);
   // The page hidden or going (a phone may not come back to it): saved now.
   useEffect(() => {
     const now = () => pendingSave.current?.();
@@ -2163,7 +2219,7 @@ export function PlayPanel({
   const advance = (next: GameState) => {
     // Every tile still there after the move - a warning (play goes on) if not.
     const census = tileCensus(next);
-    if (census.total !== 144 || census.off.length) console.error("Tiles not all accounted for after a move", { from: game.phase, to: next.phase, census });
+    if (census.total !== census.expected || census.off.length) console.error("Tiles not all accounted for after a move", { from: game.phase, to: next.phase, census });
     if (next.phase.kind === "over" && game.phase.kind !== "over") {
       const { deltas } = next.phase.result;
       setTotals((t) => t.map((v, i) => v + deltas[i]));
@@ -2235,7 +2291,7 @@ export function PlayPanel({
     } else if (lastAction.kind === "win") {
       const seat = at(lastAction.seats[0]);
       const n = lastAction.seats.length;
-      showBurst(seat, lastAction.robKong ? "搶槓" : lastAction.from === null ? "自摸" : n > 1 ? (n === 2 ? "雙響" : "三響") : "胡");
+      showBurst(seat, lastAction.robKong ? "搶槓" : lastAction.bonusWin ? "花糊" : lastAction.from === null ? "自摸" : n > 1 ? (n === 2 ? "雙響" : "三響") : "胡");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastAction, online?.table.hand, game.discardsMade, meldsLaid]);
@@ -2312,7 +2368,7 @@ export function PlayPanel({
     seenOver.current = overKey;
     const r = game.phase.result;
     // (Online the scores come with the table's result - the game's own copy has none.)
-    const scored = net?.result ?? r;
+    const scored = net?.result ?? { ...r, score: winScoreView(r), alsoWon: r.alsoWon?.map((w) => ({ ...w, score: winScoreView(w) })) };
     const winners = scored.winner === null ? [] : [{ winner: scored.winner, score: scored.score }, ...(scored.alsoWon ?? [])];
     // (The table's record has this hand already.)
     if (!tableOutcomes)
@@ -2330,9 +2386,11 @@ export function PlayPanel({
       return;
     }
     // How big a win it was - the biggest, with more than one - so what's said fits.
-    const tai = Math.max(...winners.map((w) => w.score?.total ?? 0));
+    // (In the talk's terms: a style's own count scaled to it - see talkSize.)
+    const size = (total: number) => talkSize(total, game.style);
+    const tai = Math.max(...winners.map((w) => size(w.score?.total ?? 0)));
     winners.forEach(({ winner, score }, i) => {
-      const own = score?.total ?? 0;
+      const own = size(score?.total ?? 0);
       // Off the one who'd been winning off it: evens. Off the same one again: thanks.
       const again: keyof Speech | null =
         r.from === null || r.robKong ? null : sore(winner, r.from) && rand() < 0.6 ? "revenge" : sore(r.from, winner) && rand() < 0.5 ? "feastAgain" : null;
@@ -2408,7 +2466,7 @@ export function PlayPanel({
     // away: a fine hand is as often played down, a poor one bluffed up. Not
     // online, where their hand is hidden.
     const hand = game.players[s].hand;
-    const away = online || hand.some((t) => t.rank === 0) ? null : shanten(hand);
+    const away = online || hand.some((t) => t.rank === 0) ? null : handShanten(game, hand, meldsNeeded(game.players[s], game));
     if (away !== null && (away >= 5 || away <= 2) && rand() < 0.6) return void sayLater(900, s, (away <= 2) === rand() < 0.5 ? "goodHand" : "badHand", {}, rand);
     const mood = situations(moodOf(s)).filter((x) => x === "ahead" || x === "behind" || x === "hot" || x === "cold");
     sayLater(900, s, mood.length && rand() < 0.45 ? mood[Math.floor(rand() * mood.length)] : "handStart", {}, rand);
@@ -2789,7 +2847,11 @@ export function PlayPanel({
   // hand is drawn without the tiles still flying to it.
   const incoming = (seat: number) => flights.filter((f) => f.to === seat).map((f) => f.real);
   const comingToMe = useMemo(() => incoming(HUMAN), [flights]); // eslint-disable-line react-hooks/exhaustive-deps
-  const myTurn = seated && waitedOn && game.phase.kind === "turn" && game.phase.seat === HUMAN && !swapSettling;
+  const myMove = seated && waitedOn && game.phase.kind === "turn" && game.phase.seat === HUMAN && !swapSettling;
+  // 花糊 open on a bonus tile not yet replaced: 花糊 or 補花, nothing else
+  // (no throw, no kong) till then.
+  const myFlowerPause = myMove && game.phase.kind === "turn" && !!game.phase.owed;
+  const myTurn = myMove && !myFlowerPause;
   // The dealer's first draw, kept out of sight while the swap settles.
   const heldDraw = (seat: number) => (swapSettling && game.phase.kind === "turn" && game.phase.seat === seat && game.phase.drawn ? game.phase.drawn : null);
   const swapDeal = swapPhase && dealFresh && swapPhase.round === 1 && swapPhase.stage === "give" && swapPhase.piles.every((p) => !p) ? JSON.stringify([game.dealer, game.dealerStreak, game.roundWind, game.dice, swapPhase.dice]) : null;
@@ -3138,6 +3200,8 @@ export function PlayPanel({
   // advisor's discard.
   const turnTimeout = useRef(() => {});
   turnTimeout.current = () => {
+    // (Out of time on 花糊: it's declared, as the table does for you online.)
+    if (myFlowerPause) return doTurn({ kind: "flowerWin" });
     if (riichiArmed && riichiTiles.length) {
       const ready = (t: Tile | null | undefined): t is Tile => !!t && riichiTiles.some((r) => sameTile(r, t));
       const pick = selected !== null ? handTiles[selected] : null;
@@ -3164,8 +3228,9 @@ export function PlayPanel({
     }
     recordMine(0, turnMoveAction(move));
     if (move.kind === "selfDraw") showBurst(HUMAN, "自摸");
+    else if (move.kind === "flowerWin") showBurst(HUMAN, "花糊");
     else if (move.kind === "discard" && move.riichi) showBurst(HUMAN, "叮");
-    else if (move.kind !== "discard") showBurst(HUMAN, "槓");
+    else if (move.kind !== "discard" && move.kind !== "draw") showBurst(HUMAN, "槓");
     advance(applyTurnMove(game, move));
   };
 
@@ -3175,7 +3240,7 @@ export function PlayPanel({
     if (online) {
       // The server plays the bots; a locked 叮 hand still throws its draw by itself.
       const phase = game.phase;
-      if (!myTurn || phase.kind !== "turn" || !me.riichi || canWin(me) || !phase.drawn) return;
+      if (!myTurn || phase.kind !== "turn" || !me.riichi || canWin(me, undefined, game) || !phase.drawn) return;
       const tile = phase.drawn;
       const id = window.setTimeout(() => doTurn({ kind: "discard", tile }), 700);
       return () => window.clearTimeout(id);
@@ -3240,12 +3305,12 @@ export function PlayPanel({
         .then((m) => {
           if (cancelled) return;
           timer = window.setTimeout(() => {
-            if (m.kind === "selfDraw") {
-              showBurst(seat, "自摸");
+            if (m.kind === "selfDraw" || m.kind === "flowerWin") {
+              showBurst(seat, m.kind === "flowerWin" ? "花糊" : "自摸");
             } else if (m.kind === "discard" && m.riichi) {
               showBurst(seat, "叮");
               sayRiichi(seat);
-            } else if (m.kind !== "discard") showBurst(seat, "槓");
+            } else if (m.kind !== "discard" && m.kind !== "draw") showBurst(seat, "槓");
             advance(applyTurnMove(game, m));
           }, botDelay(0.4, phase.drawn === null) * SPEEDS[speed].factor);
         });
@@ -3264,12 +3329,12 @@ export function PlayPanel({
         const waited = performance.now() - asked;
         const { move: m, difficulty } = botTurnFor(game, phase.seat === HUMAN ? autoBot : bots[phase.seat]!);
         timer = window.setTimeout(() => {
-          if (m.kind === "selfDraw") {
-            showBurst(phase.seat, "自摸");
+          if (m.kind === "selfDraw" || m.kind === "flowerWin") {
+            showBurst(phase.seat, m.kind === "flowerWin" ? "花糊" : "自摸");
           } else if (m.kind === "discard" && m.riichi) {
             showBurst(phase.seat, "叮");
             sayRiichi(phase.seat);
-          } else if (m.kind !== "discard") showBurst(phase.seat, "槓");
+          } else if (m.kind !== "discard" && m.kind !== "draw") showBurst(phase.seat, "槓");
           advance(applyTurnMove(game, m));
         }, Math.max(0, botDelay(difficulty, phase.drawn === null) * factor - waited));
       }, BOT_THINK_AFTER_MS * factor);
@@ -3277,7 +3342,7 @@ export function PlayPanel({
         window.clearTimeout(think);
         window.clearTimeout(timer);
       };
-    } else if (phase.kind === "turn" && game.players[HUMAN].riichi && !canWin(game.players[HUMAN])) {
+    } else if (phase.kind === "turn" && game.players[HUMAN].riichi && !canWin(game.players[HUMAN], undefined, game)) {
       // Your locked 叮 hand throws the draw by itself.
       const tile = riichiForcedDiscard(game);
       if (tile) move = () => advance(applyTurnMove(game, { kind: "discard", tile }));
@@ -3303,7 +3368,7 @@ export function PlayPanel({
   // decide, and on running out passes on a call or throws the drawn tile.
   // (Not while the deal's dice are rolling: no tap is taken then, so the
   // dealer's first turn isn't timed until they've landed.)
-  const deciding = !autoplay && !setupOpen && !rolling && (myTurn || humanClaims.length > 0 || swapGiving || myTake);
+  const deciding = !autoplay && !setupOpen && !rolling && (myTurn || myFlowerPause || humanClaims.length > 0 || swapGiving || myTake);
   // What the timer runs for: a move - or, on 換牌, your give or take (the
   // bots giving alongside you don't restart it).
   const timerFor: unknown = swapPhase ? [game.dealer, game.dealerStreak, game.roundWind, swapPhase.round, swapPhase.stage, swapPhase.taker].join() : game;
@@ -3450,7 +3515,7 @@ export function PlayPanel({
   // still unseen, and its 番. Shown whether or not hints are on - any player
   // knows this - unless 聽 Waits is off.
   const waits = useMemo(() => {
-    if (!showWaits || !seated || myTurn || me.hand.length !== meldsNeeded(me) * 3 + 1) return null;
+    if (!showWaits || !seated || myTurn || me.hand.length !== meldsNeeded(me, game) * 3 + 1) return null;
     const ws = waitValues(game, HUMAN);
     return ws.length ? ws : null;
   }, [game, me, myTurn, seated, showWaits]);
@@ -3495,24 +3560,29 @@ export function PlayPanel({
   const readyKinds = useMemo(() => {
     const out = new Set<string>();
     if (!showWaits || !myTurn || autoplay || me.riichi) return out;
-    const melds = meldsNeeded(me);
+    const melds = meldsNeeded(me, game);
     for (const t of me.hand) {
       const key = tileKey(t);
       if (out.has(key)) continue;
       const at = me.hand.indexOf(t);
-      if (getWaits([...me.hand.slice(0, at), ...me.hand.slice(at + 1)], melds).length) out.add(key);
+      if (handWaits(game, [...me.hand.slice(0, at), ...me.hand.slice(at + 1)], melds).length) out.add(key);
     }
     return out;
-  }, [showWaits, myTurn, autoplay, me]);
+  }, [showWaits, myTurn, autoplay, me, game]);
   const myShanten = useMemo(() => {
     if (!hint || !seated) return null;
     if (myTurn) return ratings?.[0]?.shanten ?? null;
-    return me.hand.length === meldsNeeded(me) * 3 + 1 ? shanten(me.hand, meldsNeeded(me)) : null;
-  }, [hint, myTurn, ratings, me, seated]);
+    return me.hand.length === meldsNeeded(me, game) * 3 + 1 ? handShanten(game, me.hand, meldsNeeded(me, game)) : null;
+  }, [hint, myTurn, ratings, me, seated, game]);
 
-  const canSelfDraw = myTurn && canWin(me);
-  const selfDrawGrey = myTurn && !autoplay && selfDrawBarred(me);
-  const myKongs = myTurn && liveTilesLeft(game) > 0 ? kongOptions(me, game.phase) : [];
+  // (A winning hand worth a win at this table - HK's 起糊 too. Online the
+  // view carries the style and its rules, and the server checks again.)
+  const canSelfDraw = myTurn && seatCanSelfDraw(game, HUMAN);
+  // 花糊: on the bonus tile that makes your 7th or 8th flower, before it's
+  // replaced (or a hand dealt seven, at its first draw).
+  const canFlowerWin = (myTurn || myFlowerPause) && seatCanFlowerWin(game, HUMAN);
+  const selfDrawGrey = myTurn && !autoplay && selfDrawBarred(me, game);
+  const myKongs = myTurn && liveTilesLeft(game) > 0 ? kongOptions(me, game.phase, game) : [];
 
 
   // `dragged`: a press carried along your row onto this tile - with
@@ -3569,8 +3639,35 @@ export function PlayPanel({
   };
 
   // The rules a new game is dealt with - on the setup page.
+  const StyleRules = STYLE_UI[playStyle].RulesSheet;
+  const styleSummary = STYLE_UI[playStyle].rulesSummary;
   const ruleRows = (
     <>
+              {/* The style - only where more than HKTW is shown, and only for a new game. */}
+              {setupOpen && !online && shownStyles.length > 1 && (
+                <div className="play-menu-row">
+                  <span>
+                    玩法 Style
+                    <span className="play-menu-note"> · {`${STYLE_LABEL[playStyle].name}, ${STYLE_SHAPE[playStyle].handSize} tiles, ${STYLE_LABEL[playStyle].unit}`}</span>
+                  </span>
+                  <span className="play-menu-seg">
+                    {shownStyles.map((st) => (
+                      <button key={st} type="button" className={playStyle === st ? "toggle-on" : undefined} aria-pressed={playStyle === st} onClick={() => {
+                        setPlayStyle(st);
+                        savePlayStyle(st);
+                      }}>
+                        {STYLE_LABEL[st].zh}
+                      </button>
+                    ))}
+                  </span>
+                </div>
+              )}
+              {setupOpen && !online && StyleRules && (
+                <button type="button" className="play-menu-link" onClick={() => setStyleRulesOpen(true)}>
+                  <span>設定 {STYLE_LABEL[playStyle].zh} rules</span>
+                  <span className="play-menu-value">{styleSummary?.(playStyleRules) ?? ""} ›</span>
+                </button>
+              )}
               {/* Who you play, and the swap: what's most often changed, first. */}
               <button
                 type="button"
@@ -3583,6 +3680,7 @@ export function PlayPanel({
                 <span>Opponents</span>
                 <span className="play-menu-value">{opponents.map((id) => shortName(botById(id))).join(" · ")} ›</span>
               </button>
+              {feats.swap && (
               <button
                 type="button"
                 className="play-menu-link"
@@ -3594,6 +3692,7 @@ export function PlayPanel({
                 <span>換牌 Swap tiles</span>
                 <span className="play-menu-value">{swapRules.winds.length ? swapRules.winds.map((w) => ["", "東", "南", "西", "北"][w]).join(" ") : "Off"} ›</span>
               </button>
+              )}
               <div className="play-menu-row">
                 <span title="Passed a win, then someone calls the tile (another win only under 一炮多響), or passed a pung or kong, then a run is taking it: 5 seconds to change your mind">
                   再諗過 Second chance
@@ -3607,7 +3706,7 @@ export function PlayPanel({
                   ))}
                 </span>
               </div>
-              {!online && (
+              {!online && feats.luck && (
                 <div className="play-menu-row">
                   <span title="A lucky deal leaning toward a big hand, lucky draws, and once you're ready your winning tile comes sooner. Golden Hand hands aren't counted in your record.">
                     神之手 Golden Hand
@@ -3622,6 +3721,7 @@ export function PlayPanel({
                   </span>
                 </div>
               )}
+              {feats.riichi && (
               <div className="play-menu-row">
                 <span title="After declaring 叮, drag along another player's rack to look at their tiles">
                   Peeking (after declaring 叮)
@@ -3635,6 +3735,7 @@ export function PlayPanel({
                   ))}
                 </span>
               </div>
+              )}
               <div className="play-menu-row">
                 <span>
                   Record my play
@@ -3678,11 +3779,12 @@ export function PlayPanel({
               <button type="button" className="play-menu-link" aria-expanded={moreRules} onClick={() => setMoreRules((o) => !o)}>
                 <span>More</span>
                 <span className="play-menu-value">
-                  一炮多響 · 反雪 · 包自摸 · 獎池 {moreRules ? "‹" : "›"}
+                  {[feats.multiWin === undefined && "一炮多響", builtInMoney && "反雪", feats.kongBao && "包自摸", feats.tableBonuses && "獎池"].filter(Boolean).join(" · ")} {moreRules ? "‹" : "›"}
                 </span>
               </button>
               {moreRules && (
                 <>
+              {feats.multiWin === undefined && (
               <div className="play-menu-row">
                 <span>
                   一炮多響
@@ -3701,6 +3803,8 @@ export function PlayPanel({
                   ))}
                 </span>
               </div>
+              )}
+              {builtInMoney && (
               <div className="play-menu-row">
                 <span title="Dealt into a 雙響 / 三響, then self-drew the next hand anyone won: 5 (or 10) back from each of those winners, into your new 拉 on them">
                   反雪
@@ -3714,6 +3818,8 @@ export function PlayPanel({
                   ))}
                 </span>
               </div>
+              )}
+              {feats.kongBao && (
               <div className="play-menu-row">
                 <span title="Konged someone's discard, then self-drew off the kong's replacement (bonus tiles and more kongs on the way included): only that discarder pays - their own share">
                   包自摸
@@ -3727,6 +3833,8 @@ export function PlayPanel({
                   ))}
                 </span>
               </div>
+              )}
+              {feats.tableBonuses && (
               <div className="play-menu-row">
                 {/* Each draw everyone puts this much in; a 自摸 takes the lot. */}
                 <span title="Each draw everyone puts this much in the pot; a 自摸 takes all of it">
@@ -3741,6 +3849,7 @@ export function PlayPanel({
                   ))}
                 </span>
               </div>
+              )}
                 </>
               )}
     </>
@@ -3782,9 +3891,9 @@ export function PlayPanel({
     movesSeen.current = { game: null, decisions: [] };
     setSurrenderArmed(null);
     handId.current = String(Date.now());
-    const g = newGame({ multiWin, noFanXue: !fanXue, noBaoZimo: !baoZimo, noSecondChance: !secondChanceOn, swapRules, fun: funLevel ?? undefined });
+    const g = newGame({ multiWin, noFanXue: !fanXue, noBaoZimo: !baoZimo, noSecondChance: !secondChanceOn, swapRules, fun: funLevel ?? undefined, ...newGameStyle });
     ledgerFrom.current = g;
-    const fresh = newPlayLedger(playerNames(opponents), g.dealer);
+    const fresh = newPlayLedger(playerNames(opponents), g.dealer, undefined, undefined, g);
     setLedger({ ...fresh, events: playEvents(null, g, fresh.seats) });
     setGame(g);
   };
@@ -3827,11 +3936,11 @@ export function PlayPanel({
   const shownResult: ResultView | null = useMemo(() => {
     if (net) return net.result;
     if (game.phase.kind !== "over") return null;
-    const { alsoWon, ...r } = game.phase.result;
+    const { alsoWon, score, styleScore, ...r } = game.phase.result;
     return {
       ...r,
-      score: r.score ? scoreView(r.score) : null,
-      ...(alsoWon ? { alsoWon: alsoWon.map((w) => ({ winner: w.winner, score: w.score ? scoreView(w.score) : null, scoreError: w.scoreError })) } : {}),
+      score: winScoreView({ score, styleScore }),
+      ...(alsoWon ? { alsoWon: alsoWon.map((w) => ({ winner: w.winner, score: winScoreView(w), scoreError: w.scoreError })) } : {}),
     };
   }, [game, net]);
   // (Nobody yet while the swap settles: the dealer's turn begins once it has.)
@@ -3887,6 +3996,8 @@ export function PlayPanel({
     if (!ended || !result || !seated) return;
     // A 神之手 Golden Hand hand was dealt lucky: not one for your record.
     if (game.fun) return;
+    // 我的紀錄 is in HKTW's 台: another style's hands (番, its own patterns) stay out.
+    if (scoredByStyle(game)) return;
     const opponents: Opponent[] = [1, 2, 3].map((seat) => {
       const bot = bots[seat];
       if (!bot) return { seat, key: `people:${nameOf(seat)}`, name: nameOf(seat) };
@@ -4259,11 +4370,17 @@ export function PlayPanel({
           {menuOpen && online && (
             <div className="play-menu">
               <p className="play-menu-note">
-                Table {online.table.code} · {online.table.settings.multiWin ? "一炮多響" : "截胡"} · timer {online.table.settings.timer ? `${online.table.settings.timer}s` : "off"}
-                {online.table.settings.swapRules?.winds.length ? ` · 換牌 ${online.table.settings.swapRules.winds.map((w) => WIND_CHARS[w as 1 | 2 | 3 | 4]).join("")}` : ""}
-                {online.table.settings.jackpot ? ` · 獎池 ${online.table.settings.jackpot}` : ""}
-                {online.table.settings.fanXue === false ? " · 反雪 off" : ""}
-                {online.table.settings.baoZimo === false ? " · 包自摸 off" : ""}
+                Table {online.table.code} ·{" "}
+                {scoredByStyle(game)
+                  ? `${STYLE_LABEL[gameStyle(game)].zh} · ${STYLE_UI[gameStyle(game)].rulesSummary?.(engineFor(gameStyle(game)).rulesOf(game.styleRules) as never) ?? ""}`
+                  : online.table.settings.multiWin
+                    ? "一炮多響"
+                    : "截胡"}{" "}
+                · timer {online.table.settings.timer ? `${online.table.settings.timer}s` : "off"}
+                {online.table.settings.swapRules?.winds.length && !scoredByStyle(game) ? ` · 換牌 ${online.table.settings.swapRules.winds.map((w) => WIND_CHARS[w as 1 | 2 | 3 | 4]).join("")}` : ""}
+                {online.table.settings.jackpot && !online.table.settings.style ? ` · 獎池 ${online.table.settings.jackpot}` : ""}
+                {online.table.settings.fanXue === false && !scoredByStyle(game) ? " · 反雪 off" : ""}
+                {online.table.settings.baoZimo === false && !online.table.settings.style ? " · 包自摸 off" : ""}
                 {online.table.settings.secondChance === false ? " · second chance off" : ""}
                 {online.table.settings.reveal === false ? " · losing hands hidden" : ""}
                 {online.table.settings.botSpeed && online.table.settings.botSpeed !== "normal" ? ` · bots ${SPEEDS[online.table.settings.botSpeed].label.toLowerCase()}` : ""}
@@ -4448,7 +4565,7 @@ export function PlayPanel({
                 className="play-menu-link"
                 onClick={() => {
                   setMenuOpen(false);
-                  setupFrom.current = { opponents, randomOpponents, multiWin, fanXue, baoZimo, secondChanceOn, peekingOn, jackpot, swapRules, record, funLevel };
+                  setupFrom.current = { opponents, randomOpponents, multiWin, fanXue, baoZimo, secondChanceOn, peekingOn, jackpot, swapRules, record, funLevel, playStyle };
                   // A new game, a new table - unless one's been picked.
                   if (randomOpponents) setOpponents(randomLineup());
                   setSetupOpen(true);
@@ -4586,7 +4703,7 @@ export function PlayPanel({
                       </Fragment>
                     ))}{" "}
                     {claimLabel({ kind: offeredChance.call } as Claim)} · 你{offeredChance.call === "win" ? "都胡" : offeredChance.claims.map(claimLabel).join("/")}?
-                    {chanceFan !== null && <span className="play-chance-fan">{chanceFan} 番</span>}
+                    {chanceFan !== null && <span className="play-chance-fan">{chanceFan} {unit}</span>}
                     <i key={String(setupOpen)} className="play-chance-time" style={{ animationDuration: `${SECOND_CHANCE_S}s`, animationDelay: `-${chanceGoneMs}ms` }} />
                   </span>
                   {offeredChance.claims.map((c, i) => (
@@ -4626,13 +4743,23 @@ export function PlayPanel({
                       嗌錯
                     </button>
                   )}
+                  {canFlowerWin && (
+                    <button type="button" className="play-call is-win is-long" onClick={() => doTurn({ kind: "flowerWin" })} title="花糊 - win on your flowers, whatever your hand">
+                      花糊
+                    </button>
+                  )}
+                  {myFlowerPause && !autoplay && (
+                    <button type="button" className="play-call is-pass is-long" onClick={() => doTurn({ kind: "draw" })} title="補花 - pass 花糊 up and draw">
+                      補花
+                    </button>
+                  )}
                   {canSelfDraw && (
                     <button type="button" className="play-call is-win is-long" onClick={() => doTurn({ kind: "selfDraw" })}>
                       自摸
                     </button>
                   )}
                   {selfDrawGrey && (
-                    <button type="button" className="play-call is-win is-long is-barred" disabled title={barredWhy({ kind: "win" }, me)} aria-label={`自摸 - ${barredWhy({ kind: "win" }, me)}`}>
+                    <button type="button" className="play-call is-win is-long is-barred" disabled title={barredWhy({ kind: "win" }, me, gameFeats)} aria-label={`自摸 - ${barredWhy({ kind: "win" }, me, gameFeats)}`}>
                       自摸
                     </button>
                   )}
@@ -4688,7 +4815,7 @@ export function PlayPanel({
                     </button>
                   ))}
                   {barredCalls.filter((c) => c.kind !== "chow").map((c) => (
-                    <button key={`barred-${c.kind}`} type="button" className={`play-call is-barred${c.kind === "win" ? " is-win" : ""}`} disabled title={barredWhy(c, me, claimTile)} aria-label={`${claimLabel(c)} - ${barredWhy(c, me, claimTile)}`}>
+                    <button key={`barred-${c.kind}`} type="button" className={`play-call is-barred${c.kind === "win" ? " is-win" : ""}`} disabled title={barredWhy(c, me, gameFeats, claimTile)} aria-label={`${claimLabel(c)} - ${barredWhy(c, me, gameFeats, claimTile)}`}>
                       {claimLabel(c)}
                     </button>
                   ))}
@@ -4698,7 +4825,7 @@ export function PlayPanel({
                     </button>
                   )}
                   {chows.length === 0 && barredCalls.some((c) => c.kind === "chow") && (
-                    <button type="button" className="play-call is-barred" disabled title={barredWhy(barredCalls.find((c) => c.kind === "chow")!, me)} aria-label={`上 - ${barredWhy(barredCalls.find((c) => c.kind === "chow")!, me)}`}>
+                    <button type="button" className="play-call is-barred" disabled title={barredWhy(barredCalls.find((c) => c.kind === "chow")!, me, gameFeats)} aria-label={`上 - ${barredWhy(barredCalls.find((c) => c.kind === "chow")!, me, gameFeats)}`}>
                       上
                     </button>
                   )}
@@ -4710,7 +4837,7 @@ export function PlayPanel({
                 </>
               )}
             </div>
-            {waitsTile && waitsAt !== null && tileWaits.length > 0 && <WaitsCard tile={waitsTile} waits={tileWaits} anchorX={() => tileXRef.current?.(waitsAt) ?? null} />}
+            {waitsTile && waitsAt !== null && tileWaits.length > 0 && <WaitsCard tile={waitsTile} waits={tileWaits} anchorX={() => tileXRef.current?.(waitsAt) ?? null} unit={unit} />}
             {/* Your row's box, sized to the tiles the WebGL table draws in it. */}
             <div ref={myRowRef} className="play-hand is-gl" />
           </div>
@@ -4776,12 +4903,12 @@ export function PlayPanel({
               autoTakeMs={autoTakeMs}
             />
           ) : waits ? (
-            <span ref={barWaitsRef} className="play-bar-waits" aria-label={`Ready, waiting on ${waits.map((w) => `${tileLabel(w.tile)} (${w.left} left, ${w.fan ?? "?"} 番)`).join(", ")}`}>
+            <span ref={barWaitsRef} className="play-bar-waits" aria-label={`Ready, waiting on ${waits.map((w) => `${tileLabel(w.tile)} (${w.left} left, ${w.fan ?? "?"} ${unit})`).join(", ")}`}>
               聽
               {waits.map((w) => (
                 <span key={tileKey(w.tile)} className={`play-wait${w.left === 0 ? " is-dead" : ""}`}>
                   <TileGlyphSpan tile={w.tile} />×{w.left}
-                  {!waitsTight && <span className="play-wait-fan">{w.fan ?? "–"}番</span>}
+                  {!waitsTight && <span className="play-wait-fan">{w.fan ?? "–"}{unit}</span>}
                 </span>
               ))}
             </span>
@@ -4795,6 +4922,7 @@ export function PlayPanel({
           )}
           {me.riichi && !over && <span className="play-bar-prompt">{me.riichi.passed ? "叮 - you passed a win: no more wins this hand" : "叮 - your hand is locked"}</span>}
           {me.overWater && !me.riichi && !over && <span className="play-bar-prompt">過水 - no win till you throw or kong a tile that doesn't win</span>}
+          {me.passedWin && !over && <span className="play-bar-prompt">過水 - no win on that tile again till your next draw</span>}
         </div>
 
         {burst && <CallBurst key={burst.id} seat={burst.seat} label={burst.label} deltas={burst.deltas} />}
@@ -4825,6 +4953,16 @@ export function PlayPanel({
           </div>
         )}
 
+        {styleRulesOpen && StyleRules && (
+          <StyleRules
+            rules={playStyleRules}
+            onChange={(r: unknown) => {
+              setPlayStyleRules(r);
+              saveStyleRules(playStyle, r);
+            }}
+            onClose={() => setStyleRulesOpen(false)}
+          />
+        )}
         {setupOpen && (
           <div className="play-setup-backdrop">
             <div className="play-setup" role="dialog" aria-label="New game">
@@ -4865,6 +5003,8 @@ export function PlayPanel({
                         setSecondChanceOn(was.secondChanceOn);
                         setPeekingOn(was.peekingOn);
                         setJackpot(was.jackpot);
+                        setPlayStyle(was.playStyle);
+                        savePlayStyle(was.playStyle);
                         setSwapRules(was.swapRules);
                         setRecord(was.record);
                         setFunLevel(was.funLevel);
@@ -4932,13 +5072,17 @@ export function PlayPanel({
                   : result.winner === null
                   ? "Draw - wall exhausted (流局)"
                   : isMe(result.winner)
-                    ? result.from === null
+                    ? result.bonusWin
+                      ? "You won on your flowers! (花糊)"
+                      : result.from === null
                       ? "You won by self-draw! (自摸)"
                       : result.robKong
                         ? `You robbed ${labelOf(result.from)}'s kong! (搶槓)`
                         : `You won off ${labelOf(result.from)}'s discard!`
                     : `${labelOf(result.winner)} ${
-                        result.from === null
+                        result.bonusWin
+                          ? "won on their flowers (花糊)"
+                          : result.from === null
                           ? "won by self-draw"
                           : result.robKong
                             ? `robbed ${isMe(result.from) ? "your" : `${labelOf(result.from)}'s`} kong (搶槓)`
@@ -4956,16 +5100,18 @@ export function PlayPanel({
                       <Melds melds={game.players[w.winner].melds} inRow />
                       <RevealedHand tiles={game.players[w.winner].hand} winningTile={result.tile} order={sortOrder} />
                     </div>
-                    {w.score && <ResultPatterns score={w.score} />}
+                    {w.score && <ResultPatterns score={w.score} unit={unit} />}
                     {w.scoreError && <p className="play-result-error">Couldn't score this hand: {w.scoreError}</p>}
                   </div>
                 ))}
               {((result.pairs ?? []).some((p) => p.lah || p.dealer) || !!result.fanXue?.length || result.bao !== undefined) && (
                 <ul className="play-result-lah">
-                  {/* 包自摸: a 自摸 off a kong of someone's discard - they pay alone. */}
+                  {/* 包自摸: a 自摸 off a kong of someone's discard - they pay alone. A style's 包 (十二章包 ...): its rule names who. */}
                   {result.bao !== undefined && result.winner !== null && (
                     <li key="包自摸">
-                      包自摸 · {labelOf(result.bao)} {isMe(result.bao) ? "pay" : "pays"} alone - {labelOf(result.winner)} konged {isMe(result.bao) ? "your" : "their"} discard
+                      {result.baoRule
+                        ? `${result.baoRule} · ${labelOf(result.bao)} ${isMe(result.bao) ? "pay" : "pays"} for everyone - ${isMe(result.bao) ? "you" : "they"} gave ${labelOf(result.winner)} the set that made it`
+                        : `包自摸 · ${labelOf(result.bao)} ${isMe(result.bao) ? "pay" : "pays"} alone - ${labelOf(result.winner)} konged ${isMe(result.bao) ? "your" : "their"} discard`}
                     </li>
                   )}
                   {/* 反雪: the last 雙響 / 三響's winners pay its loser back. */}

@@ -12,6 +12,7 @@
 // counter (LineCounter): the line it has said least, never one just said.
 
 import { CASUAL } from "./lines/casual";
+import { DEFAULT_STYLE, engineFor, type MjStyle } from "./styles/index";
 import { GAMBLER } from "./lines/gambler";
 import { GRANDMASTER } from "./lines/grandmaster";
 import { HUNTER } from "./lines/hunter";
@@ -158,6 +159,17 @@ export function forWin(lines: string[], tai: number, own = false): string[] {
   return fit.length > 2 ? fit : lines;
 }
 
+// Lines that name 番 fit only a style that counts in 番 (HKTW, HK): the
+// voices are recorded, so the word can't be swapped for another unit. (番子
+// is the honour tiles, and 贏番 / 追番 / 留番… is "back": neither is the unit.)
+const NOT_THE_UNIT = /番子|[贏搶追討送收食留剩]番/g;
+export const namesUnit = (line: string) => line.replace(NOT_THE_UNIT, "").includes("番");
+export function forUnit(lines: string[], unit: string): string[] {
+  if (unit === "番") return lines;
+  const fit = lines.filter((l) => !namesUnit(l));
+  return fit.length ? fit : lines;
+}
+
 // What a bot knows of the table when it opens its mouth.
 export interface TableMood {
   seat: number;
@@ -173,6 +185,11 @@ export const LATE_TILES = 16;
 // Ahead or behind by this many 台 or more, before it's worth remarking on.
 export const MARGIN = 6;
 export const BIG_WIN_TAI = 10;
+
+// A win's size in the talk's terms (台 at HKTW's scale), from its total in
+// the style's own unit.
+// (A big win in the style's own count - its engine's bigWin - talks like 10台.)
+export const talkSize = (total: number, style: MjStyle = DEFAULT_STYLE) => Math.round((total * BIG_WIN_TAI) / engineFor(style).bigWin);
 
 // Everything that's true of this seat right now, in no order.
 export function situations(m: TableMood): Situation[] {

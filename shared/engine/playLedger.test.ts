@@ -4,6 +4,7 @@ import { botSurrenders, profileById, seededRng } from "./bots";
 import { replay, type ScoreGame } from "./ledger";
 import { carriedOver, newPlayLedger, playEvents, uniqueNames } from "./playLedger";
 import { parseHand } from "./mahjong";
+import { HK_ENGINE } from "./styles/hk";
 
 // Bot hands at a table, the record kept step by step as the table would,
 // next to what the table itself paid.
@@ -170,5 +171,27 @@ describe("包自摸 in the record", () => {
     if (won.phase.kind !== "over") throw new Error("no win");
     expect(won.phase.result.deltas[2]).toBe(0);
     expect((won.lahs ?? []).find((l) => l.holder === "1" && l.pulled === "2")).toMatchObject({ value: 30, count: 1 });
+  });
+});
+
+describe("a winner whose hand couldn't be scored", () => {
+  it("HK: the ledger records the least win, as the table paid it", () => {
+    const s = newGame({ style: "hk" });
+    const names = ["You", "A", "B", "C"];
+    const ledger = newPlayLedger(names, s.dealer, 0, undefined, s);
+    const minFan = HK_ENGINE.minWin(HK_ENGINE.rulesOf(undefined));
+    const over: GameState = { ...s, phase: { kind: "over", result: { winner: 1, from: 2, tile: null, score: null, styleScore: null, scoreError: "boom", deltas: [0, 0, 0, 0], pairs: [] } } };
+    const events = playEvents(s, over, names, 1);
+    expect(events).toMatchObject([{ t: "win", winners: [{ seat: 1, tai: minFan }], from: 2 }]);
+    // Paid as the table pays a win of that much.
+    const paid = HK_ENGINE.payments!({ winner: 1, value: minFan, discarder: 2, bao: null }, HK_ENGINE.rulesOf(undefined), SEATS);
+    const totals = replay({ ...ledger, events: [...ledger.events, ...events] }).totals;
+    expect(names.map((n) => totals[n])).toEqual(paid);
+  });
+
+  it("HKTW: still 0 台", () => {
+    const s = newGame();
+    const over: GameState = { ...s, phase: { kind: "over", result: { winner: 1, from: 2, tile: null, score: null, scoreError: "boom", deltas: [0, 0, 0, 0] } } };
+    expect(playEvents(s, over, ["You", "A", "B", "C"], 1)).toMatchObject([{ t: "win", winners: [{ seat: 1, tai: 0 }] }]);
   });
 });

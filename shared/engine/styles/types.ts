@@ -1,0 +1,255 @@
+// What every mahjong style gives the rest of the app. A style (HKTW, HK,
+// later JP and others) is one StyleEngine in the registry (index.ts):
+// callers - the Scoring tab, the ledger, Play, bots, the Worker - ask it,
+// never branch on which style it is. Adding a style is adding a module
+// that implements this, plus its UI in src/styles; the registry's
+// Record<MjStyle, …> types make a missing piece a compile error.
+//
+// Everything here is plain data and pure functions: no React, no storage,
+// no browser APIs (the Worker runs it too).
+
+import type { Tile } from "../mahjong";
+import type { BonusTile, ParsedScoringHand, Wind } from "../scoring";
+import type { MjStyle, StyleLabel, StyleShape } from "./style";
+
+/** What a hand was won on - the part of the situation every style shares. */
+export interface BaseSituation {
+  seatWind: Wind;
+  roundWind: Wind;
+  selfDraw: boolean;
+  /** The tile that completed the hand (null: not given). */
+  winningTile: Tile | null;
+}
+
+/** One line of a score's breakdown. */
+export interface StyleScoreLine {
+  id: string;
+  zh: string;
+  en: string;
+  /** Instances (正花 ×2…). */
+  count: number;
+  /** What it adds, in the style's unit; "limit" when it makes the hand a limit hand. */
+  value: number | "limit";
+}
+
+/** A scored hand, in whatever unit the style counts in (台, 番, 翻…). */
+export interface StyleScore {
+  total: number;
+  /** Reached the style's ceiling (爆棚, 役滿…). */
+  limit: boolean;
+  /** Counts as a win at this table (e.g. HK's 起糊). */
+  isWin: boolean;
+  /** Why it isn't a win, when it isn't. */
+  notWinReason?: string;
+  lines: StyleScoreLine[];
+}
+
+/** One win, for the money. `value` is the score's total. */
+export interface StyleWin {
+  winner: number;
+  value: number;
+  /** The seat that threw the winning tile; null for a self-draw. */
+  discarder: number | null;
+  /** 包自摸: on a self-draw, the one seat that pays everyone's share. */
+  bao?: number | null;
+}
+
+/** A winner's meld as 包 reads it: who it came from (null: concealed). */
+export interface BaoMeld {
+  kind: "run" | "triplet" | "kong";
+  tiles: Tile[];
+  concealed: boolean;
+  from: number | null;
+}
+
+/** Who answers for a 自摸 (包), and under which rule. */
+export interface Bao {
+  seat: number;
+  /** The rule's name, e.g. 十二章包. */
+  rule: string;
+}
+
+/**
+ * How a win came about at Play's table, in table terms every style can read
+ * (see StyleEngine.playSituation).
+ */
+export interface PlayWinFacts {
+  selfDraw: boolean;
+  /** Kongs replaced on the way to the winning draw this turn. */
+  kongDraw: number;
+  /** Of those, the kongs since the last bonus tile drawn (a flower resets HK's 槓上). */
+  kongRun: number;
+  /** Bonus tiles replaced on the way to it. */
+  flowerDraw: number;
+  /** Won on the live wall's last tile (or its last discard). */
+  lastTile: boolean;
+  /** Won on a tile robbed from an added kong. */
+  robKong: boolean;
+  /**
+   * heaven: the dealer's opening hand. earth: off the dealer's first
+   * discard. man: any other win by a non-dealer before their first discard,
+   * with no meld.
+   */
+  heavenly: "none" | "heaven" | "earth" | "man";
+  /** The dealer made a kong before their first discard (HK: no 天糊 / 地糊 then). */
+  dealerOpeningKong: boolean;
+  /** 花糊: declared on the bonus tiles alone (7 or 8), whatever the hand. */
+  bonusWin: boolean;
+}
+
+/** Which table features Play turns on for a style. */
+export interface PlayFeatures {
+  /** Flowers / seasons in the wall. */
+  bonusTiles: boolean;
+  /** 叮 (riichi-style declarations). */
+  riichi: boolean;
+  /** 換牌 swap round before the first draw. */
+  swap: boolean;
+  /** 過水: a passed-up win bars wins till the player's next discard. */
+  passedWinBar: "until-discard" | "same-tile" | "none";
+  /** Tiles left unplayed at the wall's end. */
+  deadWall: number;
+  /** The house bonuses paid at the table: 圍骰 / 蛇骰, 花 / 八仙 / 7搶1, 暗槓, 追. */
+  tableBonuses: boolean;
+  /** 神之手 (fun mode's lucky deal). */
+  luck: boolean;
+  /** 一炮多響 set by the style's rules; undefined: the table's own setting. */
+  multiWin?: boolean;
+  /**
+   * Whether the dealer stays on a draw (流局); undefined: the table's own way
+   * (Play keeps the dealer, the ledger its 設定). HK (HKMA): the deal passes.
+   */
+  drawKeepsDealer?: boolean;
+  /**
+   * 連莊: whether the dealer stays on its own win; undefined means yes. HK's
+   * 設定 can turn it off (HKMA: 初賽及複賽不設連莊 - the deal always passes).
+   */
+  winKeepsDealer?: boolean;
+  /**
+   * A concealed kong may be robbed (搶槓) only by a win that scores this
+   * pattern (HK: 十三么); undefined: a concealed kong can't be robbed.
+   */
+  concealedKongRobbedBy?: string;
+  /**
+   * The fourth of a pung just claimed may be added at once, before the
+   * discard; undefined: yes (HKTW's house rule). HK (HKMA): no kong right
+   * after a 上 / 碰.
+   */
+  kongAfterClaim?: boolean;
+  /**
+   * A pung passed up, or the tile just thrown, called back before the next
+   * draw (and a run made with the thrown tile's partners): "barred" -
+   * HKTW's house rule, never (undefined means this); "unless-bao" - HK
+   * (HKMA: 碰 / 上 the 跟張 and 鳴取與上一回合捨牌相同的牌 are legal) unless
+   * the call would set up 包 against its discarder.
+   */
+  callBack?: "barred" | "unless-bao";
+  /**
+   * 包自摸 off a kong: a 自摸 off the replacement of a kong claimed off a
+   * discard is paid by that discarder alone (the table's 包自摸 setting).
+   */
+  kongBao: boolean;
+  /**
+   * The style's 包 (StyleEngine.bao) on a 槓上自摸 - a win on a kong's
+   * replacement with no bonus tile drawn since. HK false (HKMA rule 14:
+   * 槓後自摸不用包); undefined means true.
+   */
+  baoOnKongDraw?: boolean;
+  /**
+   * 花糊: drawing your 7th or 8th bonus tile, you may win on them alone
+   * (scored by the engine with PlayWinFacts.bonusWin).
+   */
+  bonusWin: boolean;
+}
+
+/**
+ * A style's engine. `R` is its table rules (what its 設定 edits), `X` the
+ * extra situation its scorer reads beyond BaseSituation.
+ *
+ * `builtIn` is the one answer to "is this HKTW?": HKTW's Play table, ledger
+ * and Scoring tab are the app's own (game.ts's 台 context, ledger.ts's 拉 /
+ * 踢 money), so it has no `playSituation` or `payments`. Every other style
+ * is scored and paid through its engine and must have both - the types
+ * won't let a style claim builtIn: false without them. Callers ask
+ * `builtIn` (or a PlayFeatures flag), never which style it is.
+ */
+/** Shanten to a style's special hands: 十三么 and the all-pairs hand. */
+export interface LongShots {
+  orphans: number;
+  pairs: number;
+}
+
+export type StyleEngine<R = unknown, X extends object = object> = StyleEngineBase<R, X> &
+  (
+    | { builtIn: true; playSituation?: undefined; payments?: undefined }
+    | {
+        builtIn: false;
+        /** Play's table facts as this style's extra situation. */
+        playSituation(facts: PlayWinFacts): X;
+        /** Each seat's change for one win (sums to 0). */
+        payments(win: StyleWin, rules: R, seats: number): number[];
+        /**
+         * 包: who pays everyone's share of a 自摸 by a hand with these
+         * melds (in the order they were made); null when no one does.
+         */
+        bao(melds: readonly BaoMeld[]): Bao | null;
+        /** 詐糊: each seat's change when `offender` calls a win that isn't (sums to 0). */
+        falseWin(offender: number, rules: R, seats: number): number[];
+        /**
+         * The style's fully concealed special hands as the bots' long
+         * shots: shanten to each (a full hand, nothing called), Infinity
+         * for one the style or table doesn't play.
+         */
+        longShots(tiles: Tile[], rules: R): LongShots;
+      }
+  );
+
+interface StyleEngineBase<R, X extends object> {
+  id: MjStyle;
+  label: StyleLabel;
+  shape: StyleShape;
+
+  /** The rules a fresh table plays; and saved rules (anything) read over them. */
+  defaultRules: R;
+  rulesOf(saved: unknown): R;
+
+  /** The extra situation, all off. */
+  defaultSituation: X;
+
+  // Hand shape. `meldsNeeded`: melds the concealed tiles still have to make.
+  isComplete(tiles: Tile[], meldsNeeded: number, rules: R): boolean;
+  waits(tiles: Tile[], meldsNeeded: number, rules: R): Tile[];
+  shanten(tiles: Tile[], meldsNeeded: number, rules: R): number;
+
+  /** The least a win can be worth at this table (HK's 起糊, 0 up); HKTW 1. */
+  minWin(rules: R): number;
+
+  /**
+   * The most a win can be worth (HK's 爆棚 limit), or null for no cap
+   * (HKTW, where only the scorer's own 封頂 setting caps the keypad).
+   * Payments clamp to it, so a hand-entered total over the limit pays the limit.
+   */
+  maxWin(rules: R): number | null;
+
+  /**
+   * A total that makes a big win, in the style's unit (HKTW 10台, HK 7番 -
+   * a 清一色): what the table talk scales a win's size to.
+   */
+  bigWin: number;
+
+  /**
+   * What a hand's bonus tiles (flowers / seasons) alone are worth, in the
+   * style's unit - the bots' sense of a hand's worth before it's complete.
+   */
+  bonusValue(bonusTiles: BonusTile[], seatWind: Wind, rules: R): number;
+
+  /** Score a complete hand; null when it isn't one. */
+  score(hand: ParsedScoringHand, situation: BaseSituation & X, rules: R): StyleScore | null;
+
+  /** Play's table features, under these rules. */
+  play(rules: R): PlayFeatures;
+}
+
+/** Any style's engine, rules and situation unknown to the caller. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyStyleEngine = StyleEngine<any, any>;

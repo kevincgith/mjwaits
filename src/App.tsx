@@ -48,7 +48,12 @@ import { OnlineTable, PlayHome, PlayPanel, ScoresPanel, SharedScoresView, TaiRul
 import { Crashed } from "./Crashed";
 import { rewriteAddress, useBackClose } from "./lib/backButton";
 import { OfflineSheet } from "./OfflineSheet";
-import { savedSummary } from "./lib/playSaved";
+import { STYLE_UI } from "./styles";
+import { PlainSituation, plainSituationLabels } from "./styles/plain";
+import { StyleLines, StyleResult } from "./styles/StyleResult";
+import { enabledStyles, loadAppStyle, loadPlayStyle, loadStyleRules, saveAppStyle, saveStyleRules } from "./lib/appStyle";
+import { DEFAULT_STYLE, engineFor, STYLE_LABEL, styleOf, type AnyStyleEngine, type MjStyle, type StyleLabel, type StyleScore } from "@mjwaits/shared/engine/styles/index";
+import { savedSummary, styleTagline } from "./lib/playSaved";
 import { loadTestHands } from "./lib/lazyParts";
 import { inviteLaunch, startInstallAtInvite } from "./lib/onlineTable";
 import type { RecordRequest, ScoreHandRequest, SeatingResult } from "./ScoresPanel";
@@ -74,13 +79,13 @@ import { loadScores, saveScores, SCORES_KEY } from "./lib/scoreStore";
 import { ledgerHandOff } from "./lib/handOff";
 import { DEFAULT_SETTINGS as LEDGER_DEFAULTS, replayCached, type ScoreSettings } from "@mjwaits/shared/engine/ledger";
 import {
-  COMPLETE_SIZE,
   compareTiles,
   EFFICIENCY_HORIZON,
   MELDS_REQUIRED,
   ParseError,
   allTileKinds,
   analyzeDiscardChoices,
+  type HandShape,
   analyzeDiscardEfficiency,
   decomposeEightPairs,
   decomposeHand,
@@ -147,10 +152,13 @@ import {
   looksSideways,
   prefetchModel,
   recheckRegion,
+  scanShapeOf,
+  setScanShape,
   type DetectedRegions,
   type Letterbox,
   type RecheckedDetection,
   type ScanProgress,
+  type ScanShape,
 } from "./lib/vision";
 import { boxAfterLast, boxAt, findGaps, photoOrder } from "./lib/scanReview";
 import {
@@ -2035,6 +2043,8 @@ const HandScanner = forwardRef<
     // The scan was backed out of before anything was applied: the camera or
     // photo picker closed with no photo, or the crop screen cancelled.
     onAbandon?: () => void;
+    // The hand shape to read rows for - the tab's style (absent: HKTW's).
+    scanShape?: ScanShape;
   }
 >(function HandScanner(
   {
@@ -2050,9 +2060,12 @@ const HandScanner = forwardRef<
     winningGuess,
     holdForReview,
     recheckUnless = autoApply,
+    scanShape,
   },
   ref
 ) {
+  const scanShapeRef = useRef(scanShape);
+  scanShapeRef.current = scanShape;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const libraryFileInputRef = useRef<HTMLInputElement>(null);
   // The camera / photo picker closing with nothing chosen, where the browser
@@ -2364,6 +2377,7 @@ const HandScanner = forwardRef<
 
   const handleScanFile = async (e: ChangeEvent<HTMLInputElement>) => {
     pickerOpenRef.current = false;
+    setScanShape(scanShapeRef.current);
     const file = e.target.files?.[0];
     e.target.value = ""; // allow re-selecting the same file next time
     if (!file) return;
@@ -2516,6 +2530,7 @@ const HandScanner = forwardRef<
   };
 
   const runScan = async (image: HTMLImageElement, rects: CropRect[]) => {
+    setScanShape(scanShapeRef.current);
     const myGeneration = scanGeneration.current;
     // "Select region"/"Adjust" reopen the crop screen as it was left - the
     // photo turned the way the user turned it, the boxes where they put them.
@@ -2917,10 +2932,25 @@ const HandScanner = forwardRef<
 function Calculator({
   initialHand,
   onInitialHandLoaded,
+  style = DEFAULT_STYLE,
+  styleRules,
 }: {
   initialHand?: string | null;
   onInitialHandLoaded?: () => void;
+  // The tools' style: its full hand caps the tiles (HK: 14), and at its
+  // own sizes its engine finds the waits (HK's 13-tile 十三么).
+  style?: MjStyle;
+  styleRules?: unknown;
 }) {
+  const engine = engineFor(style);
+  const COMPLETE_SIZE = engine.shape.completeSize;
+  const rules = styleRules ?? engine.defaultRules;
+  // The style's own waits / shanten at its hand's size; the shared ones below it.
+  const styleSized = (size: number) => !engine.builtIn && size === engine.shape.melds * 3 + 1;
+  // The style's hand shape for the discard choices (HK's 十三么 / 七對子);
+  // HKTW's own, none.
+  const handShape = useMemo(() => styleHandShape(engine, rules), [engine, rules]);
+  const scanShape = useMemo(() => scanShapeOf(engine, rules), [engine, rules]);
   // `hand` always holds tiles in true input order - Sort never mutates it,
   // it only changes how `displayHand` (below) is derived for rendering/text.
   const [hand, setHand] = useState<HandTile[]>([]);
@@ -3003,15 +3033,15 @@ function Calculator({
   // The hand being entered, kept when the tab's left and back on return (a
   // hand from a link takes its place: see initialHand).
   useEffect(() => {
-    const kept = waitsDraft;
-    waitsDraft = null;
+    const kept = waitsDrafts.get(style);
+    waitsDrafts.delete(style);
     draftsDropped = false;
     if (kept?.length && !initialHand) {
       nextId.current = Math.max(nextId.current, ...kept.map((t) => t.id + 1));
       commitHand(kept);
     }
     return () => {
-      if (!draftsDropped) waitsDraft = handRef.current;
+      if (!draftsDropped) waitsDrafts.set(style, handRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -3030,11 +3060,22 @@ function Calculator({
   const hasJokers = useMemo(() => hand.some((t) => t.suit === "j"), [hand]);
   const outcome = useMemo(
     () =>
-      canCalculate && hand.length > 0 ? timed("Calculator · waits", () => getWaitsWithJokers(hand, meldsForSize(hand.length))) : null,
+      canCalculate && hand.length > 0
+        ? timed("Calculator · waits", () =>
+            styleSized(hand.length) && !hasJokers
+              ? ({ overflowed: false, results: engine.waits(hand, meldsForSize(hand.length), rules).map((wait: Tile) => ({ wait, jokers: [] })) } as ReturnType<typeof getWaitsWithJokers>)
+              : getWaitsWithJokers(hand, meldsForSize(hand.length))
+          )
+        : null,
     [hand, canCalculate]
   );
   const shantenValue = useMemo(
-    () => (canCalculate && hand.length > 0 && !hasJokers ? shanten(hand, meldsForSize(hand.length)) : null),
+    () =>
+      canCalculate && hand.length > 0 && !hasJokers
+        ? styleSized(hand.length)
+          ? engine.shanten(hand, meldsForSize(hand.length), rules)
+          : shanten(hand, meldsForSize(hand.length))
+        : null,
     [hand, canCalculate, hasJokers]
   );
   const notTenpaiCheckpoint =
@@ -3047,9 +3088,9 @@ function Calculator({
   const discardChoices = useMemo(
     () =>
       !hasJokers && atCompleteCheckpoint
-        ? timed("Calculator · discards", () => analyzeDiscardChoices(hand, meldsForCompleteSize(hand.length)))
+        ? timed("Calculator · discards", () => analyzeDiscardChoices(hand, meldsForCompleteSize(hand.length), [], undefined, handShape))
         : null,
-    [hasJokers, atCompleteCheckpoint, hand]
+    [hasJokers, atCompleteCheckpoint, hand, handShape]
   );
   const nonJokerHand = useMemo(() => hand.filter((t) => t.suit !== "j"), [hand]);
   const remainingCounts = useMemo(() => {
@@ -3222,6 +3263,7 @@ function Calculator({
       <HandScanner
         ref={handScannerRef}
         hideTrigger
+        scanShape={scanShape}
         onBusyChange={setScanBusy}
         onConfirm={(regions) => onTextChange(formatHand(regions.flatMap((r) => r.detections.flatMap((d) => (d.tile ? [d.tile] : [])))))}
         // A tile count the Calculator can't check waits for (see
@@ -3595,7 +3637,10 @@ function formatRegret(fraction: number): string {
 function WaitsTrainer({
   stats,
   setStats,
+  maxLevel = MAX_TRAINER_LEVEL,
 }: {
+  // The biggest level the style's hand allows (HK: 4 - 13 tiles).
+  maxLevel?: number;
   stats: Map<string, TrainerStatsEntry>;
   setStats: (updater: (prev: Map<string, TrainerStatsEntry>) => Map<string, TrainerStatsEntry>) => void;
 }) {
@@ -3728,7 +3773,7 @@ function WaitsTrainer({
     <>
       <div className="panel-header">
         <div className="segmented trainer-levels">
-          {Array.from({ length: MAX_TRAINER_LEVEL - MIN_TRAINER_LEVEL + 1 }, (_, i) => MIN_TRAINER_LEVEL + i).map(
+          {Array.from({ length: maxLevel - MIN_TRAINER_LEVEL + 1 }, (_, i) => MIN_TRAINER_LEVEL + i).map(
             (lvl) => (
               <button
                 key={lvl}
@@ -3754,7 +3799,7 @@ function WaitsTrainer({
         </button>
       </div>
       <p className="trainer-hint">
-        Level = hand size ({trainerHandSize(MIN_TRAINER_LEVEL)}–{trainerHandSize(MAX_TRAINER_LEVEL)} tiles) · Flush = one suit
+        Level = hand size ({trainerHandSize(MIN_TRAINER_LEVEL)}–{trainerHandSize(maxLevel)} tiles) · Flush = one suit
       </p>
 
       <div className="panel-header trainer-actions">
@@ -3905,7 +3950,9 @@ function WaitsTrainer({
 function DiscardTrainer({
   stats,
   setStats,
+  maxLevel = MAX_TRAINER_LEVEL,
 }: {
+  maxLevel?: number;
   stats: Map<string, DiscardTrainerStatsEntry>;
   setStats: (updater: (prev: Map<string, DiscardTrainerStatsEntry>) => Map<string, DiscardTrainerStatsEntry>) => void;
 }) {
@@ -4023,7 +4070,7 @@ function DiscardTrainer({
     <>
       <div className="panel-header">
         <div className="segmented trainer-levels">
-          {Array.from({ length: MAX_TRAINER_LEVEL - MIN_TRAINER_LEVEL + 1 }, (_, i) => MIN_TRAINER_LEVEL + i).map((lvl) => (
+          {Array.from({ length: maxLevel - MIN_TRAINER_LEVEL + 1 }, (_, i) => MIN_TRAINER_LEVEL + i).map((lvl) => (
             <button
               key={lvl}
               type="button"
@@ -4047,7 +4094,7 @@ function DiscardTrainer({
         </button>
       </div>
       <p className="trainer-hint">
-        Level = hand size ({trainerHandSize(MIN_TRAINER_LEVEL) + 1}–{trainerHandSize(MAX_TRAINER_LEVEL) + 1} tiles) · Flush =
+        Level = hand size ({trainerHandSize(MIN_TRAINER_LEVEL) + 1}–{trainerHandSize(maxLevel) + 1} tiles) · Flush =
         one suit
       </p>
 
@@ -4192,7 +4239,18 @@ function EndlessTrainer({
   stats,
   setStats,
   active,
+  melds = MELDS_REQUIRED,
+  isWin = (hand: Tile[]) => isCompleteHand(hand, melds),
+  shantenOf = (hand: Tile[]) => shanten(hand, melds),
+  shape,
 }: {
+  // The style's melds (HK: 4 - a 13-tile hand).
+  melds?: number;
+  // The style's own win check and shanten (HK counts 十三么 / 七對子).
+  isWin?: (hand: Tile[]) => boolean;
+  shantenOf?: (hand: Tile[]) => number;
+  // And its shape for grading discards (see styleHandShape).
+  shape?: HandShape;
   stats: EndlessStats;
   setStats: (updater: (prev: EndlessStats) => EndlessStats) => void;
   // The component stays mounted while other sub-tabs are shown (so a hand in
@@ -4216,7 +4274,7 @@ function EndlessTrainer({
   const [confirmNewHand, setConfirmNewHand] = useState(false);
   const busyRef = useRef(false);
 
-  const HAND_SIZE = MELDS_REQUIRED * 3 + 2; // 17
+  const HAND_SIZE = melds * 3 + 2; // 17 (HK: 14)
 
   const clearHistory = () => {
     undoStackRef.current = [];
@@ -4226,10 +4284,10 @@ function EndlessTrainer({
   };
 
   const deal = () => {
-    const dealt = dealEndlessHand();
+    const dealt = dealEndlessHand(melds);
     const drawn = drawFromWall(dealt.wall);
     const start = drawn.tile ? [...dealt.hand, drawn.tile] : dealt.hand;
-    const won = isCompleteHand(start, MELDS_REQUIRED);
+    const won = isWin(start);
     busyRef.current = false;
     clearHistory();
     setGame({
@@ -4256,7 +4314,7 @@ function EndlessTrainer({
   const outcome = useMemo(
     () =>
       game && game.phase === "playing" && game.hand.length === HAND_SIZE
-        ? analyzeDiscardChoices(game.hand, MELDS_REQUIRED, seenPile, horizon)
+        ? analyzeDiscardChoices(game.hand, melds, seenPile, horizon, shape)
         : null,
     [game, seenPile, horizon, HAND_SIZE]
   );
@@ -4264,7 +4322,7 @@ function EndlessTrainer({
   const handShanten = useMemo(
     () =>
       game && game.phase === "playing" && game.hand.length === HAND_SIZE
-        ? shanten(game.hand, MELDS_REQUIRED)
+        ? shantenOf(game.hand)
         : null,
     [game, HAND_SIZE]
   );
@@ -4286,7 +4344,7 @@ function EndlessTrainer({
 
     const removeIdx = game.hand.findIndex((t) => tileKey(t) === kind);
     const afterHand = [...game.hand.slice(0, removeIdx), ...game.hand.slice(removeIdx + 1)];
-    const reachedTenpaiNow = !game.reachedTenpai && shanten(afterHand, MELDS_REQUIRED) === 0;
+    const reachedTenpaiNow = !game.reachedTenpai && shantenOf(afterHand) === 0;
 
     const minShanten = Math.min(...outcome.choices.map((c) => c.resultingShanten));
     const pickedShanten =
@@ -4295,7 +4353,7 @@ function EndlessTrainer({
 
     const drawn = drawFromWall(game.wall);
     const nextHand = drawn.tile ? [...afterHand, drawn.tile] : afterHand;
-    const won = drawn.tile != null && isCompleteHand(nextHand, MELDS_REQUIRED);
+    const won = drawn.tile != null && isWin(nextHand);
     const handOptimal = game.handOptimal + (optimal ? 1 : 0);
 
     const statsDelta: EndlessStats = {
@@ -4644,6 +4702,8 @@ function TrainerPanel({
   setDiscardStats,
   endlessStats,
   setEndlessStats,
+  style,
+  styleRules,
 }: {
   waitsStats: Map<string, TrainerStatsEntry>;
   setWaitsStats: (updater: (prev: Map<string, TrainerStatsEntry>) => Map<string, TrainerStatsEntry>) => void;
@@ -4651,8 +4711,19 @@ function TrainerPanel({
   setDiscardStats: (updater: (prev: Map<string, DiscardTrainerStatsEntry>) => Map<string, DiscardTrainerStatsEntry>) => void;
   endlessStats: EndlessStats;
   setEndlessStats: (updater: (prev: EndlessStats) => EndlessStats) => void;
+  // The tools' style: its hand size caps the levels and deals Endless.
+  style?: MjStyle;
+  // That style's saved rules (HK: whether 七對子 counts).
+  styleRules?: unknown;
 }) {
   const [sub, setSub] = useState<"waits" | "discards" | "endless">("waits");
+  const engine = engineFor(style ?? DEFAULT_STYLE) as AnyStyleEngine;
+  const melds = engine.shape.melds;
+  const rules = useMemo(() => engine.rulesOf(styleRules), [engine, styleRules]);
+  const isWin = (hand: Tile[]) => engine.isComplete(hand, melds, rules);
+  const shantenOf = (hand: Tile[]) => engine.shanten(hand, melds, rules);
+  const shape = useMemo(() => styleHandShape(engine, rules), [engine, rules]);
+  const maxLevel = Math.min(MAX_TRAINER_LEVEL, melds);
   return (
     <section className="panel trainer-panel">
       <div className="segmented sub-tabs">
@@ -4682,12 +4753,12 @@ function TrainerPanel({
         </button>
       </div>
       <div className="card">
-        {sub === "waits" && <WaitsTrainer stats={waitsStats} setStats={setWaitsStats} />}
-        {sub === "discards" && <DiscardTrainer stats={discardStats} setStats={setDiscardStats} />}
+        {sub === "waits" && <WaitsTrainer stats={waitsStats} setStats={setWaitsStats} maxLevel={maxLevel} />}
+        {sub === "discards" && <DiscardTrainer stats={discardStats} setStats={setDiscardStats} maxLevel={maxLevel} />}
         {/* Endless stays mounted so a hand in progress survives a sub-tab switch;
             `display: contents` keeps its children laid out as if direct siblings. */}
         <div style={{ display: sub === "endless" ? "contents" : "none" }}>
-          <EndlessTrainer stats={endlessStats} setStats={setEndlessStats} active={sub === "endless"} />
+          <EndlessTrainer stats={endlessStats} setStats={setEndlessStats} active={sub === "endless"} melds={melds} isWin={isWin} shantenOf={shantenOf} shape={shape} />
         </div>
       </div>
     </section>
@@ -4831,7 +4902,9 @@ function NumpadPicker({
   // With 花 (Scoring) the tabs split like the add-to row above them - 花 字
   // under 手牌, 萬 筒 索 under 門前's four - so the three bars line up.
   const tabGroups: NumpadGroup[][] = renderBonus ? [["bonus", "z"], ["m", "t", "b"]] : [["z", "m", "t", "b"]];
-  const [group, setGroup] = useState<NumpadGroup>("m");
+  const [picked, setGroup] = useState<NumpadGroup>("m");
+  // (花 picked, then flowers taken out of play - the table's rules changed: 字 instead.)
+  const group: NumpadGroup = picked === "bonus" && !renderBonus ? "z" : picked;
   const cells: ReactNode[] =
     group === "bonus"
       ? BONUS_TILES.map((t) => renderBonus?.(t))
@@ -5004,21 +5077,37 @@ type VisibleExhaustState = "none" | "triple" | "exhausted";
 
 // The hand being entered on Scoring - and on Waits - when its tab was last
 // left: back when it's opened again (see ScoringPanel, Calculator). In
-// memory only: a reload starts clean.
-let scoringDraft: ScoringSnapshot | null = null;
-let waitsDraft: HandTile[] | null = null;
+// memory only: a reload starts clean. One Scoring hand per style: a 13-tile
+// hand means nothing to a 16-tile scorer.
+const scoringDrafts = new Map<MjStyle, ScoringSnapshot>();
+// A style's hand shape for the shared discard analysis (mahjong.ts), read
+// with its rules; undefined for HKTW, whose shapes it already knows.
+function styleHandShape(engine: AnyStyleEngine, rules: unknown): HandShape | undefined {
+  if (engine.builtIn) return undefined;
+  return {
+    id: `${engine.id}:${JSON.stringify(rules)}`,
+    isComplete: (tiles, melds) => engine.isComplete(tiles, melds, rules),
+    shanten: (tiles, melds) => engine.shanten(tiles, melds, rules),
+    waits: (tiles, melds) => engine.waits(tiles, melds, rules),
+  };
+}
+
+// (One per style too: a 16-tile hand means nothing at 13.)
+const waitsDrafts = new Map<MjStyle, HandTile[]>();
 // A tab that couldn't be drawn (see Crashed) lets go of its hand: brought
 // back, it would only fail the same way on Try again. Set as it fails, so
 // the panel going away doesn't keep it after all; a fresh panel clears it.
 let draftsDropped = false;
 function dropDrafts() {
   draftsDropped = true;
-  scoringDraft = null;
-  waitsDraft = null;
+  scoringDrafts.clear();
+  waitsDrafts.clear();
 }
 
 // Scoring's hand and Situation card, as Back to Scoring brings them back.
 type ScoringSnapshot = {
+  // A style's own situation chips (HK's 槓上開花, 海底…); absent in older snapshots.
+  styleSituation?: Record<string, unknown> & { selfDraw: boolean };
   concealed: HandTile[];
   declared: DeclaredMeldTile[];
   bonus: BonusTile[];
@@ -5517,8 +5606,40 @@ function ScoringBreakdown({
 interface ProjectedWait {
   wait: Tile;
   result: ScoreResult | null;
+  /** Scored by another style's engine (HK…) instead of `result`. */
+  styleScore?: StyleScore | null;
   error: string | null;
   live: number; // copies of `wait` not already in this hand or its discard
+}
+
+// A wait's total, in whichever style scored it (null: not scoreable).
+const waitTotal = (pw: ProjectedWait): number | null => pw.result?.total ?? pw.styleScore?.total ?? null;
+
+// The same as projectWaits, for a style scored by its engine (HK…): its
+// own waits at its hand's size, each scored as the winning tile. A wait
+// short of the table's least win (HK's 起糊) still shows, marked by its
+// score's isWin.
+function projectStyleWaits(
+  concealed: Tile[],
+  declaredMelds: ParsedScoringHand["declaredMelds"],
+  bonusTiles: ParsedScoringHand["bonusTiles"],
+  engine: AnyStyleEngine,
+  rules: unknown,
+  situation: Record<string, unknown>,
+  copiesUsed: (tile: Tile) => number
+): ProjectedWait[] {
+  return engine
+    .waits(concealed, engine.shape.melds - declaredMelds.length, rules)
+    .map((wait: Tile): ProjectedWait => {
+      const live = Math.max(0, 4 - copiesUsed(wait));
+      const parsed: ParsedScoringHand = { declaredMelds, freeTiles: [...concealed, wait], bonusTiles };
+      try {
+        return { wait, result: null, styleScore: engine.score(parsed, { ...situation, winningTile: wait }, rules), error: null, live };
+      } catch (e) {
+        return { wait, result: null, styleScore: null, error: e instanceof Error ? e.message : "Could not score hand", live };
+      }
+    })
+    .sort((a: ProjectedWait, b: ProjectedWait) => SUIT_ORDER.indexOf(a.wait.suit) - SUIT_ORDER.indexOf(b.wait.suit) || a.wait.rank - b.wait.rank);
 }
 
 // Every tile that completes `concealed` (alongside the declared melds),
@@ -5560,7 +5681,7 @@ function sortByScore(waits: ProjectedWait[]): ProjectedWait[] {
   return [...waits].sort(
     (a, b) =>
       Number(b.live > 0) - Number(a.live > 0) ||
-      (b.result?.total ?? -1) - (a.result?.total ?? -1) ||
+      (waitTotal(b) ?? -1) - (waitTotal(a) ?? -1) ||
       SUIT_ORDER.indexOf(a.wait.suit) - SUIT_ORDER.indexOf(b.wait.suit) ||
       a.wait.rank - b.wait.rank
   );
@@ -5575,7 +5696,12 @@ interface DiscardOption {
   waits: ProjectedWait[]; // sorted by score
   liveTotal: number;
   topTai: number | null;
+  /** No live wait reaches the table's least win (HK's 起糊): topTai is the best short one. */
+  short?: boolean;
 }
+
+// A wait that counts as a win here (every HKTW wait; another style's only at its 起糊).
+const waitWins = (pw: ProjectedWait) => pw.styleScore?.isWin !== false;
 
 // One row of the full-hand "discard options" list: discard tile → its waits,
 // live tile count and best tai, expanding to a ProjectedWaitRow per wait.
@@ -5587,18 +5713,22 @@ function DiscardOptionRow({
   option,
   declaredCount,
   ctx,
+  styleLabel,
 }: {
   option: DiscardOption;
   declaredCount: number;
   ctx: GameContext;
+  /** Another style's (HK…): its unit, and its waits' own breakdowns. */
+  styleLabel?: StyleLabel;
 }) {
+  const unitWord = styleLabel?.unit ?? "farn";
   const [expanded, setExpanded] = useState(false);
   // CollapsiblePanel keeps its content mounted, and each wait row carries a
   // full ScoringBreakdown - across every discard that's dozens of hidden
   // breakdowns re-rendering on each context toggle. So the waits only mount
   // on first open, then stay mounted so collapsing still animates.
   const [opened, setOpened] = useState(false);
-  const { discard, waits, liveTotal, topTai } = option;
+  const { discard, waits, liveTotal, topTai, short } = option;
   // A long wait list (e.g. 十三么's 13-way wait) would swamp the summary
   // line - fall back to a count past what fits on one line at phone width.
   const showGlyphs = waits.length <= 6;
@@ -5612,7 +5742,7 @@ function DiscardOptionRow({
           setOpened(true);
         }}
         aria-expanded={expanded}
-        aria-label={`Discard ${tileLabel(discard)}: ${waits.length} wait${waits.length === 1 ? "" : "s"}, ${liveTotal} live tile${liveTotal === 1 ? "" : "s"}, ${topTai === null ? "all waits dead" : `up to ${topTai} farn`}, tap for waits`}
+        aria-label={`Discard ${tileLabel(discard)}: ${waits.length} wait${waits.length === 1 ? "" : "s"}, ${liveTotal} live tile${liveTotal === 1 ? "" : "s"}, ${topTai === null ? "all waits dead" : `up to ${topTai} ${unitWord}`}, tap for waits`}
       >
         <TileGlyphSpan tile={discard} />
         <span className="discard-arrow">→</span>
@@ -5631,7 +5761,7 @@ function DiscardOptionRow({
           <span className="discard-option-live" title="Live tiles across these waits">
             {liveTotal} left
           </span>
-          <span className="projected-wait-tai" title={topTai === null ? "Every wait is dead" : "Best farn among the live waits"}>
+          <span className={`projected-wait-tai${short ? " is-short" : ""}`} title={topTai === null ? "Every wait is dead" : short ? `No live wait reaches the table's least win` : `Best ${unitWord} among the live waits`}>
             {topTai === null ? "dead" : `best ${topTai}`}
           </span>
           <span className={`projected-wait-caret${expanded ? " open" : ""}`} aria-hidden="true">
@@ -5643,7 +5773,7 @@ function DiscardOptionRow({
         {opened && (
           <div className="discard-option-detail">
             {waits.map((pw) => (
-              <ProjectedWaitRow key={tileKey(pw.wait)} projected={pw} declaredCount={declaredCount} ctx={ctx} />
+              <ProjectedWaitRow key={tileKey(pw.wait)} projected={pw} declaredCount={declaredCount} ctx={ctx} styleLabel={styleLabel} />
             ))}
           </div>
         )}
@@ -5661,13 +5791,19 @@ function ProjectedWaitRow({
   projected,
   declaredCount,
   ctx,
+  styleLabel,
 }: {
   projected: ProjectedWait;
   declaredCount: number;
   ctx: GameContext;
+  styleLabel?: StyleLabel;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const { wait, result, error, live } = projected;
+  const { wait, result, styleScore, error, live } = projected;
+  const total = waitTotal(projected);
+  const unitWord = styleLabel?.unit ?? "farn";
+  // Short of the table's least win (HK's 起糊): shown, but marked.
+  const short = !!styleScore && !styleScore.isWin;
   // Each wait's own effective context - same override the projectedWaits
   // memo itself applies before scoring (see ScoringPanel), since PatternRow
   // needs a ctx with winningTile pinned to THIS row's wait, not whatever
@@ -5680,7 +5816,7 @@ function ProjectedWaitRow({
         className="projected-wait-head"
         onClick={() => setExpanded((e) => !e)}
         aria-expanded={expanded}
-        aria-label={`${tileLabel(wait)} (${live === 0 ? "dead, no copies left to draw" : `${live} left`}) — ${result ? `${result.total} farn` : "not scoreable"}, tap for breakdown`}
+        aria-label={`${tileLabel(wait)} (${live === 0 ? "dead, no copies left to draw" : `${live} left`}) — ${total !== null ? `${total} ${unitWord}${short ? `, ${styleScore?.notWinReason ?? "not a win"}` : ""}` : "not scoreable"}, tap for breakdown`}
       >
         <TileGlyphSpan tile={wait} />
         <span
@@ -5693,8 +5829,8 @@ function ProjectedWaitRow({
         >
           {live} left
         </span>
-        <span className="projected-wait-tai" title="Farn">
-          {result ? result.total : "—"}
+        <span className={`projected-wait-tai${short ? " is-short" : ""}`} title={short ? (styleScore?.notWinReason ?? "Not a win") : unitWord === "farn" ? "Farn" : unitWord}>
+          {total ?? "—"}
         </span>
         <span className={`projected-wait-caret${expanded ? " open" : ""}`} aria-hidden="true">
           ▸
@@ -5703,6 +5839,11 @@ function ProjectedWaitRow({
       <CollapsiblePanel open={expanded}>
         {error ? (
           <span className="error">{error}</span>
+        ) : styleScore && styleLabel ? (
+          <div className="style-breakdown">
+            {short && <div className="hint">{styleScore.notWinReason ?? "Not a win"}</div>}
+            <StyleLines score={styleScore} label={styleLabel} />
+          </div>
         ) : result ? (
           <>
             <ScoringBreakdown
@@ -6515,6 +6656,9 @@ function ScoringPanel({
   onSaveRuleStore,
   incomingRules,
   onIncomingRulesHandled,
+  style = "hktw",
+  styleRules,
+  onStyleRules,
 }: {
   testHandRequest: TestHandRequest | null;
   onTestHandLoaded: () => void;
@@ -6539,7 +6683,27 @@ function ScoringPanel({
   // Rules opened from a shared link (#r=…), to review in the sheet.
   incomingRules?: { name: string | null; rules: TaiRules } | null;
   onIncomingRulesHandled?: () => void;
+  // The style the tab scores in (港台 16 tiles in 台, 港式 13 in 番, …).
+  // HKTW is this panel's own 台 scoring; any other style's engine and UI
+  // come from the registries (shared/engine/styles, src/styles), so a new
+  // style needs nothing here.
+  style?: MjStyle;
+  // That style's table rules (unused for HKTW, which has taiRules).
+  styleRules?: unknown;
+  onStyleRules?: (rules: unknown) => void;
 }) {
+  const engine = engineFor(style);
+  const styleUi = STYLE_UI[style];
+  // A registry style, scored by its engine and shown by the shared parts.
+  const otherStyle = !engine.builtIn;
+  const shape = engine.shape;
+  const rulesForStyle = styleRules ?? engine.defaultRules;
+  const scanShape = useMemo(() => scanShapeOf(engine, rulesForStyle), [engine, rulesForStyle]);
+  // Flowers and seasons in play (HKTW always; HK unless its rules take them out).
+  const usesBonus = !otherStyle || engine.play(rulesForStyle).bonusTiles;
+  // Its situation: 自摸 and its own extras (winds are the shared pickers).
+  const [styleSituation, setStyleSituation] = useState<Record<string, unknown> & { selfDraw: boolean }>(() => ({ selfDraw: false, ...engine.defaultSituation }));
+  const [styleRulesOpen, setStyleRulesOpen] = useState(false);
   const [concealedTiles, setConcealedTiles] = useState<HandTile[]>([]);
   // The 選牌 header's Sort toggle, like Waits': on (the default), 手牌 is
   // shown sorted; off, in the order the tiles went in (concealedTiles keeps
@@ -7022,7 +7186,7 @@ function ScoringPanel({
   const atCapRef = (): boolean => {
     const kongs = declaredRef.current.filter((m) => m.kind === "kong").length;
     const total = concealedRef.current.length + declaredRef.current.reduce((n, m) => n + m.tiles.length, 0);
-    return total >= COMPLETE_SIZE + kongs;
+    return total >= shape.completeSize + kongs;
   };
   // How many tiles of "room" are left before the hand's required size
   // (COMPLETE_SIZE + however many kongs are already declared) would be
@@ -7041,7 +7205,7 @@ function ScoringPanel({
   const meldRoomRef = (): number => {
     const kongs = declaredRef.current.filter((m) => m.kind === "kong").length;
     const total = concealedRef.current.length + declaredRef.current.reduce((n, m) => n + m.tiles.length, 0);
-    return COMPLETE_SIZE + kongs - total;
+    return shape.completeSize + kongs - total;
   };
 
   // Render-time counterpart of totalCopiesUsedRef, derived from state - used
@@ -7055,14 +7219,14 @@ function ScoringPanel({
   };
 
   const kongCount = declaredMelds.filter((m) => m.kind === "kong").length;
-  const requiredSize = COMPLETE_SIZE + kongCount;
+  const requiredSize = shape.completeSize + kongCount;
   const totalTiles = concealedTiles.length + declaredMelds.reduce((n, m) => n + m.tiles.length, 0);
   // An emptied hand needs no scroll room - give it back.
   useEffect(() => {
     if (totalTiles === 0 && scrollRoomRef.current) scrollRoomRef.current.style.height = "";
   }, [totalTiles]);
   const atCap = totalTiles >= requiredSize;
-  const meldsFull = declaredMelds.length >= 5;
+  const meldsFull = declaredMelds.length >= shape.melds;
   // Render-time counterpart of meldRoomRef - see its own comment.
   const meldRoom = requiredSize - totalTiles;
   // Keeps 花摸/槓摸's declared counts from outliving their caps - e.g.
@@ -7072,6 +7236,11 @@ function ScoringPanel({
   useEffect(() => {
     setFlowerDraw((c) => Math.min(c, bonusTiles.length));
   }, [bonusTiles.length]);
+  // A style or table with no flowers drops any already entered (a scan, a
+  // link, or the rules just switched them off).
+  useEffect(() => {
+    if (!usesBonus && bonusTiles.length > 0) setBonusTiles([]);
+  }, [usesBonus, bonusTiles.length]);
   useEffect(() => {
     setKongDraw((c) => Math.min(c, kongCount));
   }, [kongCount]);
@@ -7222,8 +7391,12 @@ function ScoringPanel({
     setRobKong(0);
     setDealerStreak(0);
     setManualVisibleExhaust("none");
+    setStyleSituation({ selfDraw: false, ...engine.defaultSituation });
   };
+  const styleSituationAtDefault = !otherStyle || JSON.stringify(styleSituation) === JSON.stringify({ selfDraw: false, ...engine.defaultSituation });
+  const styleRulesCustom = otherStyle && JSON.stringify(rulesForStyle) !== JSON.stringify(engine.defaultRules);
   const conditionsAtDefault =
+    styleSituationAtDefault &&
     seatWind === 1 &&
     roundWind === 1 &&
     !selfDraw &&
@@ -7280,6 +7453,7 @@ function ScoringPanel({
   // The hand and the Situation card as they stand, kept with a hand sent to
   // the Ledger so its 食胡 sheet can bring them back (Back to Scoring).
   const snapshot = (): ScoringSnapshot => ({
+    styleSituation,
     concealed: concealedTiles,
     declared: declaredMelds,
     bonus: bonusTiles,
@@ -7329,6 +7503,7 @@ function ScoringPanel({
     setRobKong(snap.robKong);
     setDealerStreak(snap.dealerStreak);
     setManualVisibleExhaust(snap.manualVisibleExhaust);
+    if (snap.styleSituation) setStyleSituation(snap.styleSituation);
   };
 
   // The hand being entered is kept when the tab's left (this panel is only
@@ -7345,14 +7520,14 @@ function ScoringPanel({
   useEffect(() => {
     draftsDropped = false;
     if (!forScores && !testHandRequest) {
-      const kept = scoringDraft;
-      scoringDraft = null;
+      const kept = scoringDrafts.get(style);
+      scoringDrafts.delete(style);
       if (kept && (kept.concealed.length || kept.declared.length || kept.bonus.length || kept.winningTile)) restoreSnapshot(kept);
     }
     return () => {
       if (draftsDropped) return;
-      if (recorded.current) scoringDraft = null;
-      else if (draftNow.current) scoringDraft = draftNow.current;
+      if (recorded.current) scoringDrafts.delete(style);
+      else if (draftNow.current) scoringDrafts.set(style, draftNow.current);
     };
     // (Once, on arriving - and its cleanup on leaving.)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -7376,7 +7551,11 @@ function ScoringPanel({
     handleReset();
     setSeatWind(forScores.seatWind);
     setRoundWind(forScores.roundWind);
-    if (forScores.from === null) setSelfDraw(true);
+    if (forScores.from === null) {
+      setSelfDraw(true);
+      // (A style's own situation: HKTW's has nothing to clear it with.)
+      if (otherStyle) setStyleSituation((s) => ({ ...s, selfDraw: true }));
+    }
     const winners = forScores.draft?.entries.length ?? 1;
     if (winners > 1) setMultiWin(winners === 2 ? "double" : "triple");
     if (forScores.scan) handScannerRef.current?.trigger();
@@ -7722,6 +7901,7 @@ function ScoringPanel({
     }
     try {
       checkTileCopies(nextDeclaredMelds, freeTiles);
+      if (otherStyle) return engine.score({ declaredMelds: nextDeclaredMelds, freeTiles, bonusTiles: nextBonusTiles }, styleContext, rulesForStyle) !== null;
       scoreParsedHand({ declaredMelds: nextDeclaredMelds, freeTiles, bonusTiles: nextBonusTiles }, ctx);
       return true;
     } catch {
@@ -7730,7 +7910,7 @@ function ScoringPanel({
   };
 
   const scoring = useMemo(() => {
-    if (totalTiles !== requiredSize) return null;
+    if (otherStyle || totalTiles !== requiredSize) return null;
     const parsed: ParsedScoringHand = {
       declaredMelds: declaredMelds.map(({ kind, concealed, tiles }) => ({ kind, concealed, tiles })),
       freeTiles: concealedTiles.map(({ id: _id, ...tile }) => tile),
@@ -7770,7 +7950,27 @@ function ScoringPanel({
     manualVisibleExhaust,
     taiRules,
     winningTile,
+    otherStyle,
   ]);
+
+  // The same hand under a registry style, by its engine.
+  const styleContext = { ...styleSituation, seatWind, roundWind, winningTile };
+  const styleScoring = useMemo(() => {
+    if (!otherStyle || totalTiles !== requiredSize) return null;
+    const parsed: ParsedScoringHand = {
+      declaredMelds: declaredMelds.map(({ kind, concealed, tiles }) => ({ kind, concealed, tiles })),
+      freeTiles: concealedTiles.map(({ id: _id, ...tile }) => tile),
+      bonusTiles,
+    };
+    try {
+      checkTileCopies(parsed.declaredMelds, parsed.freeTiles);
+      const result = engine.score(parsed, styleContext, rulesForStyle);
+      return result ? { ok: true as const, result } : { ok: false as const, message: `Not a winning hand - ${shape.melds} melds and a pair, or a special hand` };
+    } catch (e) {
+      return { ok: false as const, message: e instanceof Error ? e.message : "Could not score hand" };
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [otherStyle, engine, concealedTiles, declaredMelds, bonusTiles, totalTiles, requiredSize, seatWind, roundWind, winningTile, styleSituation, rulesForStyle]);
 
   // One picker tile - shared by the Classic rows and the Numpad keypad, so
   // both layouts tap and long-press the same way.
@@ -7833,6 +8033,7 @@ function ScoringPanel({
     );
   // Bonus tiles (flowers/seasons) always go to 門前 - they're set aside the
   // moment they're drawn - whatever `addTo` says.
+  // (None for a style or table that plays without flowers.)
   const renderPickerBonus = (tile: BonusTile): ReactNode => (
     <BonusTileButton key={`${tile.kind}${tile.rank}`} tile={tile} onClick={() => addBonusTile(tile)} disabled={hasBonusTile(tile)} />
   );
@@ -7908,7 +8109,7 @@ function ScoringPanel({
   // Once the hand scores, every picker tile is spent - fold the picker away
   // so the result comes up; reopen it if a tile comes off and the hand no
   // longer scores. (Tapping a box or the ▸ reopens it any time.)
-  const scoredOk = !!scoring?.ok;
+  const scoredOk = !!scoring?.ok || !!styleScoring?.ok;
   const wasScored = useRef(false);
   useEffect(() => {
     if (scoredOk && !wasScored.current) setPickerCollapsed(true);
@@ -7924,6 +8125,13 @@ function ScoringPanel({
   // exact-size gate) - so the plain no-wildcard getWaits on the concealed
   // tiles is all that's needed to enumerate what completes the hand.
   const nearComplete = totalTiles === requiredSize - 1;
+  // Waits as the tab's style finds and scores them: HKTW's 台, or another
+  // style's engine with its situation and table rules. (The memos below
+  // list what it reads, ctx field by field.)
+  const projectFor = (concealed: Tile[], declared: ParsedScoringHand["declaredMelds"]): ProjectedWait[] =>
+    otherStyle
+      ? projectStyleWaits(concealed, declared, bonusTiles, engine, rulesForStyle, { ...styleSituation, seatWind, roundWind }, totalCopiesUsed)
+      : projectWaits(concealed, declared, bonusTiles, ctx, totalCopiesUsed);
   const projectedWaits = useMemo<ProjectedWait[] | null>(() => {
     if (!nearComplete) return null;
     const concealed = concealedTiles.map(({ id: _id, ...tile }) => tile);
@@ -7932,7 +8140,7 @@ function ScoringPanel({
     // this without recomputing any scores.
     // (A hand this can't work out shows no waits - it doesn't take the tab down.)
     try {
-      return timed("Scoring · waits", () => projectWaits(concealed, declared, bonusTiles, ctx, totalCopiesUsed));
+      return timed("Scoring · waits", () => projectFor(concealed, declared));
     } catch (e) {
       console.error("Scoring: couldn't project the waits", e);
       return null;
@@ -7961,6 +8169,10 @@ function ScoringPanel({
     dealerStreak,
     manualVisibleExhaust,
     taiRules,
+    otherStyle,
+    engine,
+    rulesForStyle,
+    styleSituation,
   ]);
 
   // Full hand: for each distinct concealed tile kind, what discarding one
@@ -7986,19 +8198,21 @@ function ScoringPanel({
       // (A discard this can't work out is left off the list - not the tab taken down.)
       let waits: ProjectedWait[];
       try {
-        waits = projectWaits(rest, declared, bonusTiles, ctx, totalCopiesUsed);
+        waits = projectFor(rest, declared);
       } catch (e) {
         console.error("Scoring: couldn't work out a discard", e);
         continue;
       }
       if (waits.length === 0) continue;
+      const live = waits.filter((w) => w.live > 0);
+      const winning = live.filter(waitWins);
+      const best = winning.length ? winning : live;
       options.push({
         discard,
         waits: sortByScore(waits),
         liveTotal: waits.reduce((n, w) => n + w.live, 0),
-        topTai: waits.some((w) => w.live > 0)
-          ? Math.max(...waits.filter((w) => w.live > 0).map((w) => w.result?.total ?? 0))
-          : null,
+        topTai: best.length ? Math.max(...best.map((w) => waitTotal(w) ?? 0)) : null,
+        ...(live.length && !winning.length ? { short: true } : {}),
       });
     }
     recordTiming("Scoring · discards", performance.now() - start);
@@ -8026,6 +8240,10 @@ function ScoringPanel({
     dealerStreak,
     manualVisibleExhaust,
     taiRules,
+    otherStyle,
+    engine,
+    rulesForStyle,
+    styleSituation,
   ]);
 
   // Display order for the projected-waits list: highest tai first, or plain
@@ -8085,9 +8303,11 @@ function ScoringPanel({
   const displayedDiscardOptions = useMemo(() => {
     if (!discardOptions) return null;
     return [...discardOptions].sort((a, b) =>
-      discardSort === "score"
+      // (Discards whose waits all fall short of 起糊 go last, however they'd score.)
+      Number(!!a.short) - Number(!!b.short) ||
+      (discardSort === "score"
         ? (b.topTai ?? -1) - (a.topTai ?? -1) || b.liveTotal - a.liveTotal
-        : b.liveTotal - a.liveTotal || (b.topTai ?? -1) - (a.topTai ?? -1)
+        : b.liveTotal - a.liveTotal || (b.topTai ?? -1) - (a.topTai ?? -1))
     );
   }, [discardOptions, discardSort]);
 
@@ -8209,6 +8429,10 @@ function ScoringPanel({
     robKong > 0 && countLabel("搶槓", robKong),
     visibleExhaustEffective !== "none" && VISIBLE_EXHAUST_LABELS[visibleExhaustEffective],
   ].filter((l): l is string => typeof l === "string");
+  // A style with no chips of its own still gets 自摸.
+  const summaryLabels = otherStyle ? (styleUi.Situation ? (styleUi.situationLabels?.(styleSituation) ?? []) : plainSituationLabels(styleSituation)) : activeConditionLabels;
+  const StyleSituation = otherStyle ? (styleUi.Situation ?? PlainSituation) : undefined;
+  const StyleRulesSheet = otherStyle ? styleUi.RulesSheet : undefined;
 
   return (
     <section className="panel scoring-panel">
@@ -8227,6 +8451,9 @@ function ScoringPanel({
             Cancel
           </button>
         </div>
+      )}
+      {styleRulesOpen && StyleRulesSheet && (
+        <StyleRulesSheet rules={rulesForStyle} onChange={(r: unknown) => onStyleRules?.(r)} onClose={() => setStyleRulesOpen(false)} />
       )}
       {rulesOpen && (
         <TaiRulesSheet
@@ -8281,21 +8508,29 @@ function ScoringPanel({
           <ToolbarIcon kind="photos" />
           <span className="toolbar-label">Photos</span>
         </button>
+        {(!otherStyle || StyleRulesSheet) && (
         <button
           type="button"
-          className={`toolbar-button toolbar-rules${rulesAffectScoring(taiRules.rules) ? " is-custom" : ""}`}
-          onClick={() => setRulesOpen(true)}
-          title={`設定 - the farn rules (${taiRules.name})`}
+          className={`toolbar-button toolbar-rules${(otherStyle ? styleRulesCustom : rulesAffectScoring(taiRules.rules)) ? " is-custom" : ""}`}
+          onClick={() => (otherStyle ? setStyleRulesOpen(true) : setRulesOpen(true))}
+          title={otherStyle ? `設定 - the ${engine.label.zh} table rules` : `設定 - the farn rules (${taiRules.name})`}
         >
           <ToolbarIcon kind="settings" />
           <span className="toolbar-label">設定</span>
         </button>
+        )}
         <span className="toolbar-status">
           {/* The tile count while entering, then the total in its place once
               the hand scores (a scored hand is always complete, so the count
               would only repeat it). The total stays in reach while scrolled
               up at the picker; tapping it jumps down to the full result. */}
-          {!scoring?.ok && (
+          {styleScoring?.ok && (
+            <button type="button" className="toolbar-total" onClick={jumpToResult} title="Jump to the score breakdown">
+              {styleScoring.result.total}
+              {engine.label.unit}
+            </button>
+          )}
+          {!scoring?.ok && !styleScoring?.ok && (
             // Tinted once the hand is ready - one tile from a win, with
             // waits listed below.
             <span className={`tile-count-pill${projectedWaits && projectedWaits.length > 0 ? " is-ready" : ""}`}>
@@ -8407,6 +8642,7 @@ function ScoringPanel({
       <HandScanner
         ref={handScannerRef}
         hideTrigger
+        scanShape={scanShape}
         onBusyChange={setScanBusy}
         onActiveChange={setScanActive}
         // A scan asked for from Scores and backed out of: straight back there.
@@ -8629,7 +8865,7 @@ function ScoringPanel({
             </div>
 
             {pickerLayout === "numpad" ? (
-              <NumpadPicker renderTile={renderPickerTile} renderBonus={renderPickerBonus} backspace={backspaceKey} />
+              <NumpadPicker renderTile={renderPickerTile} renderBonus={usesBonus ? renderPickerBonus : undefined} backspace={backspaceKey} />
             ) : (
             <div className="tile-picker">
               {SUIT_ORDER.map((suit) => (
@@ -8641,7 +8877,7 @@ function ScoringPanel({
               ))}
               {/* ⌫ last of all, in the corner after 竹. */}
               <div className="suit-row bonus-row">
-                {BONUS_TILES.map(renderPickerBonus)}
+                {usesBonus && BONUS_TILES.map(renderPickerBonus)}
                 {backspaceKey}
               </div>
             </div>
@@ -8691,8 +8927,8 @@ function ScoringPanel({
           {/* The winds are pills too, like every switched-on declaration. */}
           <span className="situation-summary-chip">{WIND_SHORT[roundWind]}圈</span>
           <span className="situation-summary-chip">{WIND_SHORT[seatWind]}位</span>
-          {activeConditionLabels.length > 0 ? (
-            activeConditionLabels.map((label) => (
+          {summaryLabels.length > 0 ? (
+            summaryLabels.map((label) => (
               <span key={label} className="situation-summary-chip">
                 {label}
               </span>
@@ -8710,6 +8946,8 @@ function ScoringPanel({
             <WindPicker label="Seat wind" zh="門風" value={seatWind} onChange={setSeatWind} />
           </div>
 
+          {StyleSituation && <StyleSituation value={styleSituation} onChange={setStyleSituation} concealed={!hasDeclaredMeld} />}
+          {!otherStyle && (
           <div className="scoring-context chip-grid">
             {/* 莊 and its 連莊 streak as one stepper, first in the grid and
                 two chips wide: 0 = not dealer (莊 unhighlighted), 1 = 莊, n = 莊連(n-1).
@@ -8912,10 +9150,43 @@ function ScoringPanel({
               {VISIBLE_EXHAUST_LABELS[visibleExhaustEffective]}
             </button>
           </div>
+          )}
         </div>
       </CollapsiblePanel>
 
       {scoring && !scoring.ok && <span className="error">{scoring.message}</span>}
+      {styleScoring && !styleScoring.ok && <span className="error">{styleScoring.message}</span>}
+      {styleScoring?.ok && (
+        <StyleResult
+          score={styleScoring.result}
+          label={engine.label}
+          custom={styleRulesCustom}
+          pointsNote={styleUi.pointsNote?.(styleScoring.result, rulesForStyle) ?? null}
+          onRules={StyleRulesSheet ? () => setStyleRulesOpen(true) : undefined}
+          resultRef={resultRef}
+          onJump={jumpToResult}
+        />
+      )}
+      {styleScoring?.ok && styleScoring.result.isWin && canRecord && (
+        <button
+          type="button"
+          className={`record-to-scores${forScores ? "" : " is-quiet"}`}
+          onClick={() => {
+            const result = styleScoring.result;
+            recorded.current = true;
+            onRecord({
+              seatWind,
+              selfDraw: styleSituation.selfDraw,
+              tai: result.total,
+              removedDealerTai: 0,
+              patterns: result.lines.map((l) => ({ id: l.id, name: l.zh.slice(0, PATTERN_NAME_MAX), tai: l.value === "limit" ? result.total : l.value })),
+              scoring: snapshot(),
+            });
+          }}
+        >
+          {forScores ? "Back to Ledger" : "Record to Ledger ›"}
+        </button>
+      )}
 
       {scoring?.ok && (
         <>
@@ -9039,7 +9310,7 @@ function ScoringPanel({
                   <span className="waits-label universal-wait">Universal wait — any tile completes this hand.</span>
                 )}
                 {displayedProjectedWaits.map((pw) => (
-                  <ProjectedWaitRow key={tileKey(pw.wait)} projected={pw} declaredCount={declaredMelds.length} ctx={ctx} />
+                  <ProjectedWaitRow key={tileKey(pw.wait)} projected={pw} declaredCount={declaredMelds.length} ctx={ctx} styleLabel={otherStyle ? engine.label : undefined} />
                 ))}
               </>
             )}
@@ -9085,11 +9356,11 @@ function ScoringPanel({
                   onClick={() => setDiscardSort((s) => (s === "score" ? "live" : "score"))}
                   title={
                     discardSort === "score"
-                      ? "Sorted by best farn — tap to sort by live tiles"
-                      : "Sorted by live tiles — tap to sort by best farn"
+                      ? `Sorted by best ${otherStyle ? engine.label.unit : "farn"} — tap to sort by live tiles`
+                      : `Sorted by live tiles — tap to sort by best ${otherStyle ? engine.label.unit : "farn"}`
                   }
                 >
-                  {discardSort === "score" ? "Sort: farn" : "Sort: left"}
+                  {discardSort === "score" ? `Sort: ${otherStyle ? engine.label.unit : "farn"}` : "Sort: left"}
                 </button>
               )}
               {discardsFoldable && (
@@ -9109,7 +9380,7 @@ function ScoringPanel({
                 {/* The best few, then the rest on request - a long list would
                     otherwise bury everything below it. */}
                 {(showAllDiscards ? displayedDiscardOptions : displayedDiscardOptions.slice(0, DISCARDS_SHOWN)).map((o) => (
-                  <DiscardOptionRow key={tileKey(o.discard)} option={o} declaredCount={declaredMelds.length} ctx={ctx} />
+                  <DiscardOptionRow key={tileKey(o.discard)} option={o} declaredCount={declaredMelds.length} ctx={ctx} styleLabel={otherStyle ? engine.label : undefined} />
                 ))}
                 {displayedDiscardOptions.length > DISCARDS_SHOWN && (
                   <button type="button" className="show-more-row" onClick={toggleShowAllDiscards}>
@@ -11027,7 +11298,7 @@ function PlayIntro({
           </div>
           <h2 className="play-intro-title">
             <span lang="zh-Hant">麻雀</span>
-            <small>Play · 港式台灣牌 十六張</small>
+            <small>Play · {styleTagline(saved ? saved.style : loadPlayStyle()).replace(" · ", " ")}</small>
           </h2>
         </div>
 
@@ -11038,7 +11309,7 @@ function PlayIntro({
               <span className="ph-item-text">
                 <strong>Continue</strong>
                 <small>
-                  {saved.round} · You {saved.you > 0 ? `+${saved.you}` : saved.you}
+                  {saved.style ? `${STYLE_LABEL[saved.style].zh} · ` : ""}{saved.round} · You {saved.you > 0 ? `+${saved.you}` : saved.you}
                 </small>
               </span>
               <IntroChevron />
@@ -11084,7 +11355,38 @@ function App() {
   useEffect(() => {
     if (tableCode) startInstallAtInvite(tableCode);
   }, [tableCode]);
+  // The tools' style (Scoring now; Waits and Drills to follow) and each
+  // registry style's table rules. Styles past HKTW show once flagged on
+  // (?styles=hk) - until then the app is exactly HKTW.
+  const [shownStyles] = useState(() => enabledStyles());
+  const [appStyle, setAppStyleState] = useState<MjStyle>(() => loadAppStyle(shownStyles));
+  const setAppStyle = (style: MjStyle) => {
+    setAppStyleState(style);
+    saveAppStyle(style);
+  };
+  // (Each read once: the same object every render, so memos keyed on it hold.)
+  const [styleRules, setStyleRulesState] = useState<Partial<Record<MjStyle, unknown>>>(() => Object.fromEntries(shownStyles.map((s) => [s, loadStyleRules(s)])));
+  const rulesFor = (style: MjStyle) => (style in styleRules ? styleRules[style] : loadStyleRules(style));
+  const setRulesFor = (style: MjStyle, rules: unknown) => {
+    setStyleRulesState((all) => ({ ...all, [style]: rules }));
+    saveStyleRules(style, rules);
+  };
   const [mode, setMode] = useState<AppMode>(() => (readCalcHand(window.location.search) ? "calculator" : tableCode ? "table" : joinCode ? "scores" : "scoring"));
+  // Play's setup and the online lobby save a style's 設定 too: read again on
+  // each tab change, so the tools score by them (and a 設定 change here
+  // doesn't write the old ones back over them). Unchanged rules keep their
+  // object, so memos keyed on it hold.
+  useEffect(() => {
+    setStyleRulesState((all) => {
+      let next = all;
+      for (const s of shownStyles) {
+        const saved = loadStyleRules(s);
+        if (JSON.stringify(saved) !== JSON.stringify(all[s])) next = { ...next, [s]: saved };
+      }
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
   // A shared scores link (#s=… totals, #z=… the whole game) opens its
   // read-only view over the app; "Open MJWaits" drops the hash and carries on
   // as normal. #z= is compressed, so it's read once the page is up.
@@ -11179,9 +11481,21 @@ function App() {
   // A Scores 食胡 sheet asked Scoring to work a hand out (see ScoreHandRequest).
   // Dropped if you leave Scoring any other way than Back to Scores / Cancel.
   const [scoreFor, setScoreFor] = useState<ScoreHandRequest | null>(null);
+  // Scoring a Ledger game's hand: in that game's style and its rules as it
+  // started; otherwise the tools' own.
+  const scoringGame = scoreFor ? scoreStore.active : null;
+  const scoringStyle: MjStyle = scoringGame ? styleOf(scoringGame.style) : appStyle;
+  // (A 設定 change while scoring a game's hand is for that hand only: the
+  // game keeps the rules it started with, the tools their own.)
+  const [handRules, setHandRules] = useState<unknown>(undefined);
+  const gameRules = scoringGame && scoringGame.styleRules !== undefined;
+  const scoringRules = gameRules ? (handRules ?? scoringGame.styleRules) : rulesFor(scoringStyle);
   useEffect(() => {
     if (mode !== "scoring" && scoreFor) setScoreFor(null);
   }, [mode, scoreFor]);
+  useEffect(() => {
+    if (!scoreFor) setHandRules(undefined);
+  }, [scoreFor]);
   // Where the Play table's Leave button goes back to.
   const lastNonPlayMode = useRef<AppMode>("scoring");
   // Play opens on its start screen; from there, the table - the saved game
@@ -11214,14 +11528,17 @@ function App() {
     statsMap(savedStats.discards)
   );
   const [endlessTrainerStats, setEndlessTrainerStats] = useState<EndlessStats>(savedStats.endless);
+  // Endless in another style (another hand size) keeps its own tally.
+  const [endlessBy, setEndlessBy] = useState<Record<string, EndlessStats>>(savedStats.endlessBy ?? {});
   useEffect(
     () =>
       saveTrainerStats({
         waits: [...waitsTrainerStats.values()],
         discards: [...discardTrainerStats.values()],
         endless: endlessTrainerStats,
+        ...(Object.keys(endlessBy).length ? { endlessBy } : {}),
       }),
-    [waitsTrainerStats, discardTrainerStats, endlessTrainerStats]
+    [waitsTrainerStats, discardTrainerStats, endlessTrainerStats, endlessBy]
   );
   // Seating tab player names, lifted here for the same reason: custom initials
   // should survive switching sub-tabs / tabs and the seating Reset - it's the same
@@ -11343,8 +11660,24 @@ function App() {
         />
         <div className="app-title">
           <h1>MJWaits</h1>
-          <span className="app-tagline">HKTW mahjong scoring, waits &amp; trainer</span>
+          <span className="app-tagline">{STYLE_LABEL[appStyle].en} mahjong scoring, waits &amp; trainer</span>
         </div>
+        {shownStyles.length > 1 && (
+          <div className="segmented style-chip" role="group" aria-label="Style">
+            {shownStyles.map((st) => (
+              <button
+                key={st}
+                type="button"
+                className={appStyle === st ? "toggle-on" : undefined}
+                aria-pressed={appStyle === st}
+                onClick={() => setAppStyle(st)}
+                title={`${STYLE_LABEL[st].zh} ${STYLE_LABEL[st].en} - scored in ${STYLE_LABEL[st].unit}`}
+              >
+                {STYLE_LABEL[st].zh}
+              </button>
+            ))}
+          </div>
+        )}
       </header>
       {/* Top-level navigation: a segmented control under the title on wide
           screens, a fixed translucent iOS-style tab bar on phones (see
@@ -11440,9 +11773,15 @@ function App() {
       )}
       {!sharedScores && mode === "scoring" && (
         <ScoringPanel
+          // A new style is a new hand: the tile entry starts fresh.
+          key={scoringStyle}
+          style={scoringStyle}
+          styleRules={scoringRules}
+          onStyleRules={(r) => (gameRules ? setHandRules(r) : setRulesFor(scoringStyle, r))}
           testHandRequest={testHandRequest}
           onTestHandLoaded={() => setTestHandRequest(null)}
-          canRecord={scoreStore.active !== null}
+          // Only into a game of the same style: 番 mean nothing to a 台 ledger.
+          canRecord={scoreStore.active !== null && styleOf(scoreStore.active.style) === scoringStyle}
           ledgerSettings={scoreStore.active ? replayCached(scoreStore.active).settings : null}
           onRecord={(request) => {
             // Back to the sheet it came from: same winner, 銃 and Jackpot.
@@ -11484,19 +11823,31 @@ function App() {
           }}
         />
       )}
-      {!sharedScores && mode === "calculator" && <Calculator initialHand={calcLinkHand} onInitialHandLoaded={() => setCalcLinkHand(null)} />}
+      {!sharedScores && mode === "calculator" && (
+        <Calculator key={appStyle} style={appStyle} styleRules={rulesFor(appStyle)} initialHand={calcLinkHand} onInitialHandLoaded={() => setCalcLinkHand(null)} />
+      )}
       {!sharedScores && mode === "trainer" && (
         <TrainerPanel
           waitsStats={waitsTrainerStats}
           setWaitsStats={setWaitsTrainerStats}
           discardStats={discardTrainerStats}
           setDiscardStats={setDiscardTrainerStats}
-          endlessStats={endlessTrainerStats}
-          setEndlessStats={setEndlessTrainerStats}
+          key={appStyle}
+          style={appStyle}
+          styleRules={rulesFor(appStyle)}
+          endlessStats={appStyle === DEFAULT_STYLE ? endlessTrainerStats : (endlessBy[appStyle] ?? EMPTY_ENDLESS_STATS)}
+          setEndlessStats={
+            appStyle === DEFAULT_STYLE
+              ? setEndlessTrainerStats
+              : (up) => setEndlessBy((by) => ({ ...by, [appStyle]: up(by[appStyle] ?? EMPTY_ENDLESS_STATS) }))
+          }
         />
       )}
       {!sharedScores && mode === "scores" && (
         <ScoresPanel
+          styles={shownStyles}
+          appStyle={appStyle}
+          rulesFor={rulesFor}
           store={scoreStore}
           setStore={setScoreStore}
           saveFailed={!scoresSaved}

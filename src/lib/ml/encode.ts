@@ -11,7 +11,7 @@
 import {
   claimOptions,
   forbiddenDiscards,
-  isWinningHand,
+  canSelfDraw,
   kongOptions,
   lahAddOn,
   liveTilesLeft,
@@ -164,7 +164,7 @@ export function encodeObservation(s: GameState, seat: number, match?: MatchConte
   for (let r = 0; r < 4; r++) scalar((s.dealer - seat + SEATS) % SEATS === r ? 1 : 0);
   scalar(Math.min(10, s.dealerStreak));
   scalar(liveTilesLeft(s) / 2);
-  scalar(Math.min(9, shanten(me.hand, meldsNeeded(me)) + 1));
+  scalar(Math.min(9, shanten(me.hand, meldsNeeded(me, s)) + 1));
   scalar(me.melds.length);
   scalar(me.flowers.length);
   scalar(me.riichi ? 1 : 0);
@@ -205,7 +205,7 @@ function claimShanten(s: GameState, seat: number): { now: number; pung: number; 
   const opts = claimOptions(s, seat);
   if (opts.length === 0) return none;
   const p = s.players[seat];
-  const melds = meldsNeeded(p);
+  const melds = meldsNeeded(p, s);
   const tile = s.phase.tile;
   const remove = (hand: Tile[], used: Tile[]) => {
     const rest = hand.slice();
@@ -238,7 +238,7 @@ export function legalActions(s: GameState, seat: number): Uint8Array {
   const mask = new Uint8Array(NUM_ACTIONS);
   if (s.phase.kind === "turn" && s.phase.seat === seat) {
     const p = s.players[seat];
-    if (isWinningHand(p)) mask[A_SELF_DRAW] = 1;
+    if (canSelfDraw(s, seat)) mask[A_SELF_DRAW] = 1;
     const forced = riichiForcedDiscard(s);
     if (forced) {
       mask[A_DISCARD + kindIndex(forced)] = 1;
@@ -270,7 +270,9 @@ function claimAction(s: GameState, c: Claim): number {
 // The action index a move or claim corresponds to (for recording what a bot
 // or a person did).
 export function turnMoveAction(move: TurnMove): number {
-  if (move.kind === "selfDraw") return A_SELF_DRAW;
+  if (move.kind === "selfDraw" || move.kind === "flowerWin") return A_SELF_DRAW;
+  // (補花: 花糊 passed up - HK only, where no network plays.)
+  if (move.kind === "draw") return A_PASS;
   if (move.kind === "discard") return (move.riichi ? A_RIICHI : A_DISCARD) + kindIndex(move.tile);
   return A_KONG;
 }

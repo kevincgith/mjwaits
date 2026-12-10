@@ -9,7 +9,8 @@
 // itself: a record the ledger can't read is refused too.
 
 import { replay, type ScoreGame } from "../engine/ledger";
-import { array, bool, int, literal, nullable, num, object, oneOf, optional, str, tagged, type Infer, type Result } from "./schema";
+import { array, bool, inList, int, literal, nullable, num, object, oneOf, optional, str, tagged, type Infer, type Result, type Schema } from "./schema";
+import { STYLES, engineFor, styleOf, type MjStyle } from "../engine/styles/index";
 import { PATTERN_NAME_MAX } from "./limits";
 
 // Long enough for any real evening's game (a hundred hands is some 150
@@ -107,6 +108,26 @@ export const EventSchema = tagged({
   settings: object({ t: literal("settings"), at, settings: SettingsSchema, batch }, strip),
 });
 
+// A game's style, and its table rules (each style's own shape): read
+// through the style's engine, which keeps only what it knows - so what a
+// phone sends can only ever be rules the engine would have made itself.
+// The registry's styles (read per message, so every registered one is let in).
+export const styleSchema = inList<MjStyle>(STYLES);
+const MAX_STYLE_RULES = 4000;
+export const styleRulesSchema: Schema<unknown> = {
+  check: (v, path) => {
+    if (v === null || typeof v !== "object" || Array.isArray(v)) return { ok: false, error: `${path}: expected an object` };
+    let size: number;
+    try {
+      size = JSON.stringify(v).length;
+    } catch {
+      return { ok: false, error: `${path}: not plain data` };
+    }
+    if (size > MAX_STYLE_RULES) return { ok: false, error: `${path}: longer than ${MAX_STYLE_RULES}` };
+    return { ok: true, value: v };
+  },
+};
+
 export const GameSchema = object(
   {
     id: str(64, /\S/),
@@ -119,6 +140,8 @@ export const GameSchema = object(
     seats: array(name, 4, 4),
     firstDealer: seat,
     settings: SettingsSchema,
+    style: optional(styleSchema),
+    styleRules: optional(styleRulesSchema),
     events: array(EventSchema, 0, MAX_EVENTS),
     undone: optional(array(EventSchema, 0, MAX_UNDONE)),
     updatedAt: optional(at),
@@ -133,8 +156,13 @@ export type CheckedGame = Infer<typeof GameSchema>;
 export function checkGame(value: unknown): Result<ScoreGame> {
   const r = GameSchema.check(value, "game");
   if (!r.ok) return r;
-  const game = r.value as ScoreGame;
+  let game = r.value as ScoreGame;
   if (new Set(game.seats).size !== game.seats.length) return { ok: false, error: "game.seats: a name is there twice" };
+  // Rules kept only as the style's engine reads them (and none for a style that has no rules here).
+  if (game.styleRules !== undefined) {
+    const engine = engineFor(styleOf(game.style));
+    game = engine.builtIn ? (({ styleRules: _drop, ...rest }) => rest)(game) : { ...game, styleRules: engine.rulesOf(game.styleRules) };
+  }
   try {
     replay(game);
   } catch {

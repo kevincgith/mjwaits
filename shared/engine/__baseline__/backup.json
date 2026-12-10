@@ -1,0 +1,10249 @@
+{
+ "kind": "mjwaits.scores",
+ "version": 1,
+ "exportedAt": 1700000000000,
+ "store": {
+  "active": {
+   "id": "ledger-1",
+   "startedAt": 0,
+   "seats": [
+    "Ann",
+    "Bo",
+    "Cy",
+    "Di"
+   ],
+   "firstDealer": 2,
+   "settings": {
+    "base": 0,
+    "dealerTai": 1,
+    "streakTai": 2,
+    "fanXue": true,
+    "fanXueDouble": 5,
+    "fanXueTriple": 10,
+    "scoreCap": 999,
+    "drawKeepsDealer": true,
+    "jackpot": true,
+    "jackpotPerDraw": 5,
+    "lahRound": "up",
+    "tiRound": "up",
+    "showLah": true,
+    "seatReminder": true,
+    "highScore": 50,
+    "surrenderPrompt": 3,
+    "showTally": true,
+    "quickScan": true,
+    "chipsPrompt": true,
+    "tipsAutoHide": 30,
+    "bonusPresets": true,
+    "presetFlower": 5,
+    "presetGrass": 3,
+    "presetBoth": 8,
+    "presetKong": 5,
+    "presetChase": 5,
+    "presetChaseBig": 10,
+    "presetSnake": 5,
+    "presetTriple": 5,
+    "presetSevenOne": 30,
+    "presetOneSeven": 30,
+    "presetEightImmortals": 100,
+    "presetWrongCall": 5,
+    "zhaHu": 40
+   },
+   "events": [
+    {
+     "t": "swap",
+     "at": 1,
+     "seats": [
+      "Di",
+      "Cy",
+      "Bo",
+      "Ann"
+     ]
+    },
+    {
+     "t": "win",
+     "at": 2,
+     "winners": [
+      {
+       "seat": 0,
+       "tai": 4
+      }
+     ],
+     "from": null,
+     "source": "quick"
+    },
+    {
+     "t": "win",
+     "at": 3,
+     "winners": [
+      {
+       "seat": 0,
+       "tai": 10
+      },
+      {
+       "seat": 3,
+       "tai": 18
+      }
+     ],
+     "from": 1,
+     "source": "quick",
+     "multiTai": 5
+    },
+    {
+     "t": "win",
+     "at": 4,
+     "winners": [
+      {
+       "seat": 0,
+       "tai": 2
+      }
+     ],
+     "from": 1,
+     "source": "quick"
+    },
+    {
+     "t": "win",
+     "at": 5,
+     "winners": [
+      {
+       "seat": 3,
+       "tai": 4
+      }
+     ],
+     "from": 0,
+     "source": "quick"
+    },
+    {
+     "t": "bonus",
+     "at": 6,
+     "seat": 1,
+     "amount": 19,
+     "kind": "罰",
+     "name": "花"
+    },
+    {
+     "t": "win",
+     "at": 7,
+     "winners": [
+      {
+       "seat": 2,
+       "tai": 15
+      }
+     ],
+     "from": 3,
+     "source": "quick"
+    },
+    {
+     "t": "zhaHu",
+     "at": 8,
+     "seat": 2,
+     "pays": [
+      {
+       "player": "Di",
+       "amount": 40
+      },
+      {
+       "player": "Cy",
+       "amount": 40
+      },
+      {
+       "player": "Bo",
+       "amount": 0
+      },
+      {
+       "player": "Ann",
+       "amount": 40
+      }
+     ]
+    },
+    {
+     "t": "win",
+     "at": 9,
+     "winners": [
+      {
+       "seat": 2,
+       "tai": 21
+      }
+     ],
+     "from": null,
+     "source": "quick"
+    },
+    {
+     "t": "win",
+     "at": 10,
+     "winners": [
+      {
+       "seat": 2,
+       "tai": 22
+      },
+      {
+       "seat": 3,
+       "tai": 12
+      }
+     ],
+     "from": 1,
+     "source": "quick",
+     "multiTai": 5
+    },
+    {
+     "t": "win",
+     "at": 11,
+     "winners": [
+      {
+       "seat": 1,
+       "tai": 5
+      },
+      {
+       "seat": 3,
+       "tai": 8
+      }
+     ],
+     "from": 0,
+     "source": "quick",
+     "multiTai": 5
+    },
+    {
+     "t": "settings",
+     "at": 12,
+     "settings": {
+      "base": 0,
+      "dealerTai": 0,
+      "streakTai": 0,
+      "fanXue": true,
+      "fanXueDouble": 5,
+      "fanXueTriple": 10,
+      "scoreCap": 999,
+      "drawKeepsDealer": true,
+      "jackpot": true,
+      "jackpotPerDraw": 10,
+      "lahRound": "up",
+      "tiRound": "up",
+      "showLah": true,
+      "seatReminder": true,
+      "highScore": 50,
+      "surrenderPrompt": 3,
+      "showTally": true,
+      "quickScan": true,
+      "chipsPrompt": true,
+      "tipsAutoHide": 30,
+      "bonusPresets": true,
+      "presetFlower": 5,
+      "presetGrass": 3,
+      "presetBoth": 8,
+      "presetKong": 5,
+      "presetChase": 5,
+      "presetChaseBig": 10,
+      "presetSnake": 5,
+      "presetTriple": 5,
+      "presetSevenOne": 30,
+      "presetOneSeven": 30,
+      "presetEightImmortals": 100,
+      "presetWrongCall": 5,
+      "zhaHu": null
+     }
+    },
+    {
+     "t": "win",
+     "at": 13,
+     "winners": [
+      {
+       "seat": 1,
+       "tai": 22
+      }
+     ],
+     "from": 0,
+     "source": "quick"
+    },
+    {
+     "t": "surrender",
+     "at": 14,
+     "holder": "Cy",
+     "pulled": "Di"
+    },
+    {
+     "t": "win",
+     "at": 15,
+     "winners": [
+      {
+       "seat": 1,
+       "tai": 18
+      }
+     ],
+     "from": null,
+     "source": "quick"
+    },
+    {
+     "t": "win",
+     "at": 16,
+     "winners": [
+      {
+       "seat": 0,
+       "tai": 20
+      }
+     ],
+     "from": 1,
+     "source": "quick"
+    },
+    {
+     "t": "win",
+     "at": 17,
+     "winners": [
+      {
+       "seat": 2,
+       "tai": 13
+      }
+     ],
+     "from": null,
+     "source": "quick"
+    },
+    {
+     "t": "surrender",
+     "at": 18,
+     "holder": "Bo",
+     "pulled": "Ann"
+    },
+    {
+     "t": "win",
+     "at": 19,
+     "winners": [
+      {
+       "seat": 1,
+       "tai": 18
+      }
+     ],
+     "from": 0,
+     "source": "quick"
+    },
+    {
+     "t": "draw",
+     "at": 20
+    },
+    {
+     "t": "win",
+     "at": 21,
+     "winners": [
+      {
+       "seat": 0,
+       "tai": 18
+      }
+     ],
+     "from": 1,
+     "source": "quick"
+    },
+    {
+     "t": "win",
+     "at": 22,
+     "winners": [
+      {
+       "seat": 2,
+       "tai": 1,
+       "patterns": [
+        {
+         "id": "self-draw",
+         "name": "自摸",
+         "tai": 1
+        }
+       ]
+      }
+     ],
+     "from": null,
+     "source": "scoring",
+     "jackpotTo": "Bo"
+    },
+    {
+     "t": "surrender",
+     "at": 23,
+     "holder": "Bo",
+     "pulled": "Cy"
+    },
+    {
+     "t": "draw",
+     "at": 24
+    },
+    {
+     "t": "draw",
+     "at": 25
+    },
+    {
+     "t": "surrender",
+     "at": 26,
+     "holder": "Bo",
+     "pulled": "Di"
+    },
+    {
+     "t": "win",
+     "at": 27,
+     "winners": [
+      {
+       "seat": 0,
+       "tai": 23
+      }
+     ],
+     "from": 1,
+     "source": "quick"
+    },
+    {
+     "t": "bonus",
+     "at": 28,
+     "seat": 3,
+     "amount": 7,
+     "kind": "獎"
+    },
+    {
+     "t": "swap",
+     "at": 29,
+     "seats": [
+      "Di",
+      "Bo",
+      "Cy",
+      "Eve"
+     ]
+    },
+    {
+     "t": "zhaHu",
+     "at": 30,
+     "seat": 0,
+     "pays": [
+      {
+       "player": "Di",
+       "amount": 0
+      },
+      {
+       "player": "Bo",
+       "amount": 30
+      },
+      {
+       "player": "Cy",
+       "amount": 30
+      },
+      {
+       "player": "Eve",
+       "amount": 30
+      }
+     ]
+    },
+    {
+     "t": "win",
+     "at": 31,
+     "winners": [
+      {
+       "seat": 1,
+       "tai": 3
+      },
+      {
+       "seat": 2,
+       "tai": 21
+      },
+      {
+       "seat": 3,
+       "tai": 22
+      }
+     ],
+     "from": 0,
+     "source": "quick",
+     "multiTai": 10
+    },
+    {
+     "t": "win",
+     "at": 32,
+     "winners": [
+      {
+       "seat": 2,
+       "tai": 9
+      }
+     ],
+     "from": 1,
+     "source": "quick"
+    },
+    {
+     "t": "win",
+     "at": 33,
+     "winners": [
+      {
+       "seat": 0,
+       "tai": 12
+      }
+     ],
+     "from": 2,
+     "source": "quick"
+    },
+    {
+     "t": "win",
+     "at": 34,
+     "winners": [
+      {
+       "seat": 0,
+       "tai": 24
+      },
+      {
+       "seat": 3,
+       "tai": 15
+      }
+     ],
+     "from": 1,
+     "source": "quick",
+     "multiTai": 5
+    },
+    {
+     "t": "win",
+     "at": 35,
+     "winners": [
+      {
+       "seat": 0,
+       "tai": 20
+      }
+     ],
+     "from": null,
+     "source": "scoring"
+    },
+    {
+     "t": "draw",
+     "at": 36
+    },
+    {
+     "t": "dealer",
+     "at": 37,
+     "seat": 3,
+     "streak": 0,
+     "resetRound": false
+    },
+    {
+     "t": "win",
+     "at": 38,
+     "winners": [
+      {
+       "seat": 2,
+       "tai": 7
+      }
+     ],
+     "from": null,
+     "source": "quick"
+    }
+   ],
+   "undone": [
+    {
+     "t": "win",
+     "at": 39,
+     "winners": [
+      {
+       "seat": 0,
+       "tai": 20
+      }
+     ],
+     "from": 2,
+     "source": "quick"
+    },
+    {
+     "t": "zhaHu",
+     "at": 40,
+     "seat": 3,
+     "pays": [
+      {
+       "player": "Di",
+       "amount": 30
+      },
+      {
+       "player": "Bo",
+       "amount": 30
+      },
+      {
+       "player": "Cy",
+       "amount": 30
+      },
+      {
+       "player": "Eve",
+       "amount": 0
+      }
+     ]
+    }
+   ],
+   "updatedAt": 41
+  },
+  "history": [
+   {
+    "id": "ledger-2",
+    "startedAt": 0,
+    "seats": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ],
+    "firstDealer": 2,
+    "settings": {
+     "base": 0,
+     "dealerTai": 1,
+     "streakTai": 2,
+     "fanXue": true,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": true,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "win",
+      "at": 1,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 20,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 2,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 5
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 3
+     },
+     {
+      "t": "bonus",
+      "at": 4,
+      "seat": 1,
+      "amount": 21,
+      "kind": "罰"
+     },
+     {
+      "t": "draw",
+      "at": 5
+     },
+     {
+      "t": "win",
+      "at": 6,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 11
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 7
+     },
+     {
+      "t": "draw",
+      "at": 8
+     },
+     {
+      "t": "win",
+      "at": 9,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 9
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "jackpotTo": "Ann"
+     },
+     {
+      "t": "draw",
+      "at": 10
+     },
+     {
+      "t": "win",
+      "at": 11,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 7
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "jackpotTo": "Bo"
+     },
+     {
+      "t": "swap",
+      "at": 12,
+      "seats": [
+       "Ann",
+       "Bo",
+       "Di",
+       "Cy"
+      ]
+     },
+     {
+      "t": "draw",
+      "at": 13
+     },
+     {
+      "t": "win",
+      "at": 14,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 3
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "jackpotTo": "Bo"
+     },
+     {
+      "t": "dealer",
+      "at": 15,
+      "seat": 1,
+      "streak": 0,
+      "resetRound": false,
+      "round": {
+       "wind": 1,
+       "hand": 3
+      }
+     },
+     {
+      "t": "draw",
+      "at": 16
+     },
+     {
+      "t": "win",
+      "at": 17,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 13
+       },
+       {
+        "seat": 1,
+        "tai": 16
+       },
+       {
+        "seat": 3,
+        "tai": 1
+       }
+      ],
+      "from": 2,
+      "source": "quick",
+      "multiTai": 10
+     },
+     {
+      "t": "dealer",
+      "at": 18,
+      "seat": 0,
+      "streak": 1,
+      "resetRound": true
+     },
+     {
+      "t": "win",
+      "at": 19,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 20
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "swap",
+      "at": 20,
+      "seats": [
+       "Di",
+       "Bo",
+       "Cy",
+       "Ann"
+      ]
+     },
+     {
+      "t": "win",
+      "at": 21,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 15
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 22
+     },
+     {
+      "t": "win",
+      "at": 23,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 14
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 24,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 3
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "jackpotTo": "Ann"
+     },
+     {
+      "t": "win",
+      "at": 25,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 4
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 26,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 24
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 27,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 1
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 28,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 14
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "settings",
+      "at": 29,
+      "settings": {
+       "base": 0,
+       "dealerTai": 0,
+       "streakTai": 0,
+       "fanXue": true,
+       "fanXueDouble": 5,
+       "fanXueTriple": 10,
+       "scoreCap": 999,
+       "drawKeepsDealer": true,
+       "jackpot": true,
+       "jackpotPerDraw": 10,
+       "lahRound": "up",
+       "tiRound": "up",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": null
+      }
+     },
+     {
+      "t": "draw",
+      "at": 30
+     },
+     {
+      "t": "win",
+      "at": 31,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 1
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 32,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 21
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "jackpotTo": "Di"
+     },
+     {
+      "t": "win",
+      "at": 33,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 3
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 34
+     },
+     {
+      "t": "win",
+      "at": 35,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 6
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 36,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 9,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "jackpotTo": "Cy"
+     },
+     {
+      "t": "win",
+      "at": 37,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 4
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 38,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 20
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     }
+    ],
+    "undone": [
+     {
+      "t": "win",
+      "at": 39,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 25,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "surrender",
+      "at": 40,
+      "holder": "Di",
+      "pulled": "Cy"
+     }
+    ],
+    "updatedAt": 41
+   },
+   {
+    "id": "ledger-3",
+    "startedAt": 0,
+    "seats": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ],
+    "firstDealer": 1,
+    "settings": {
+     "base": 0,
+     "dealerTai": 1,
+     "streakTai": 2,
+     "fanXue": true,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": true,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "settings",
+      "at": 1,
+      "settings": {
+       "base": 5,
+       "dealerTai": 2,
+       "streakTai": 1,
+       "fanXue": true,
+       "fanXueDouble": 5,
+       "fanXueTriple": 10,
+       "scoreCap": 999,
+       "drawKeepsDealer": true,
+       "jackpot": true,
+       "jackpotPerDraw": 5,
+       "lahRound": "up",
+       "tiRound": "up",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": 40
+      }
+     },
+     {
+      "t": "win",
+      "at": 2,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 22
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "bao": 0
+     },
+     {
+      "t": "draw",
+      "at": 3
+     },
+     {
+      "t": "win",
+      "at": 4,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 23
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 5,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 4
+       },
+       {
+        "seat": 3,
+        "tai": 5
+       }
+      ],
+      "from": 1,
+      "source": "quick",
+      "multiTai": 5
+     },
+     {
+      "t": "bonus",
+      "at": 6,
+      "seat": 3,
+      "amount": 6,
+      "kind": "獎"
+     },
+     {
+      "t": "surrender",
+      "at": 7,
+      "holder": "Cy",
+      "pulled": "Bo"
+     },
+     {
+      "t": "win",
+      "at": 8,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 23
+       },
+       {
+        "seat": 2,
+        "tai": 20
+       },
+       {
+        "seat": 3,
+        "tai": 17
+       }
+      ],
+      "from": 0,
+      "source": "quick",
+      "multiTai": 10
+     },
+     {
+      "t": "win",
+      "at": 9,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 10
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "dealer",
+      "at": 10,
+      "seat": 3,
+      "streak": 2,
+      "resetRound": true
+     },
+     {
+      "t": "draw",
+      "at": 11
+     },
+     {
+      "t": "zhaHu",
+      "at": 12,
+      "seat": 1,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 40
+       },
+       {
+        "player": "Bo",
+        "amount": 0
+       },
+       {
+        "player": "Cy",
+        "amount": 40
+       },
+       {
+        "player": "Di",
+        "amount": 40
+       }
+      ]
+     },
+     {
+      "t": "win",
+      "at": 13,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 19
+       },
+       {
+        "seat": 3,
+        "tai": 10
+       }
+      ],
+      "from": 0,
+      "source": "quick",
+      "multiTai": 5
+     },
+     {
+      "t": "surrender",
+      "at": 14,
+      "holder": "Cy",
+      "pulled": "Ann"
+     },
+     {
+      "t": "jackpot",
+      "at": 15,
+      "shares": [
+       {
+        "player": "Bo",
+        "amount": 19
+       }
+      ]
+     },
+     {
+      "t": "win",
+      "at": 16,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 11
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 17,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 4
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "bonus",
+      "at": 18,
+      "seat": 1,
+      "amount": 10,
+      "kind": "罰",
+      "other": 0
+     },
+     {
+      "t": "win",
+      "at": 19,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 14
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 20,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 11
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 21,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 4
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 22,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 10
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "bonus",
+      "at": 23,
+      "seat": 3,
+      "amount": 13,
+      "kind": "罰"
+     },
+     {
+      "t": "bonus",
+      "at": 24,
+      "seat": 1,
+      "amount": 7,
+      "kind": "獎",
+      "name": "花"
+     },
+     {
+      "t": "win",
+      "at": 25,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 19
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 26,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 12
+       },
+       {
+        "seat": 2,
+        "tai": 20
+       }
+      ],
+      "from": 3,
+      "source": "quick",
+      "multiTai": 5
+     },
+     {
+      "t": "draw",
+      "at": 27
+     },
+     {
+      "t": "draw",
+      "at": 28
+     },
+     {
+      "t": "win",
+      "at": 29,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 22
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "jackpotTo": "Cy"
+     },
+     {
+      "t": "win",
+      "at": 30,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 19
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 31,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 10
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "dealer",
+      "at": 32,
+      "seat": 0,
+      "streak": 1,
+      "resetRound": true,
+      "round": {
+       "wind": 1,
+       "hand": 3
+      }
+     },
+     {
+      "t": "win",
+      "at": 33,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 10
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "surrender",
+      "at": 34,
+      "holder": "Bo",
+      "pulled": "Cy"
+     },
+     {
+      "t": "zhaHu",
+      "at": 35,
+      "seat": 2,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 40
+       },
+       {
+        "player": "Bo",
+        "amount": 40
+       },
+       {
+        "player": "Cy",
+        "amount": 0
+       },
+       {
+        "player": "Di",
+        "amount": 40
+       }
+      ]
+     },
+     {
+      "t": "draw",
+      "at": 36
+     },
+     {
+      "t": "win",
+      "at": 37,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 14
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 38,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 13,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "jackpotTo": "Cy"
+     }
+    ],
+    "undone": [
+     {
+      "t": "win",
+      "at": 39,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 16,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 40,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 18
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     }
+    ],
+    "updatedAt": 41
+   },
+   {
+    "id": "ledger-4",
+    "startedAt": 0,
+    "seats": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ],
+    "firstDealer": 2,
+    "settings": {
+     "base": 0,
+     "dealerTai": 1,
+     "streakTai": 2,
+     "fanXue": true,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": true,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "zhaHu",
+      "at": 1,
+      "seat": 2,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 40
+       },
+       {
+        "player": "Bo",
+        "amount": 40
+       },
+       {
+        "player": "Cy",
+        "amount": 0
+       },
+       {
+        "player": "Di",
+        "amount": 40
+       }
+      ]
+     },
+     {
+      "t": "win",
+      "at": 2,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 24,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 3
+     },
+     {
+      "t": "win",
+      "at": 4,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 18
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "bonus",
+      "at": 5,
+      "seat": 3,
+      "amount": 27,
+      "kind": "罰",
+      "other": 2
+     },
+     {
+      "t": "dealer",
+      "at": 6,
+      "seat": 2,
+      "streak": 1,
+      "resetRound": true,
+      "round": {
+       "wind": 0,
+       "hand": 2
+      }
+     },
+     {
+      "t": "win",
+      "at": 7,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 21
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "zhaHu",
+      "at": 8,
+      "seat": 1,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 40
+       },
+       {
+        "player": "Bo",
+        "amount": 0
+       },
+       {
+        "player": "Cy",
+        "amount": 40
+       },
+       {
+        "player": "Di",
+        "amount": 40
+       }
+      ]
+     },
+     {
+      "t": "win",
+      "at": 9,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 2
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 10,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 4
+       },
+       {
+        "seat": 2,
+        "tai": 24
+       }
+      ],
+      "from": 3,
+      "source": "quick",
+      "multiTai": 5
+     },
+     {
+      "t": "bonus",
+      "at": 11,
+      "seat": 3,
+      "amount": 9,
+      "kind": "罰"
+     },
+     {
+      "t": "zhaHu",
+      "at": 12,
+      "seat": 3,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 40
+       },
+       {
+        "player": "Bo",
+        "amount": 40
+       },
+       {
+        "player": "Cy",
+        "amount": 40
+       },
+       {
+        "player": "Di",
+        "amount": 0
+       }
+      ]
+     },
+     {
+      "t": "swap",
+      "at": 13,
+      "seats": [
+       "Cy",
+       "Ann",
+       "Di",
+       "Bo"
+      ]
+     },
+     {
+      "t": "win",
+      "at": 14,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 14
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "dealer",
+      "at": 15,
+      "seat": 1,
+      "streak": 1,
+      "resetRound": false
+     },
+     {
+      "t": "win",
+      "at": 16,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 15
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "jackpotTo": "Di"
+     },
+     {
+      "t": "win",
+      "at": 17,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 3
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 18,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 11
+       },
+       {
+        "seat": 2,
+        "tai": 11
+       }
+      ],
+      "from": 0,
+      "source": "quick",
+      "multiTai": 5
+     },
+     {
+      "t": "win",
+      "at": 19,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 15
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 20,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 18
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 21,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 13
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 22,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 17
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 23
+     },
+     {
+      "t": "win",
+      "at": 24,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 1,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "jackpotTo": "Bo"
+     },
+     {
+      "t": "win",
+      "at": 25,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 25
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 26,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 19
+       },
+       {
+        "seat": 2,
+        "tai": 19
+       }
+      ],
+      "from": 1,
+      "source": "quick",
+      "multiTai": 5
+     },
+     {
+      "t": "win",
+      "at": 27,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 17
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "settings",
+      "at": 28,
+      "settings": {
+       "base": 0,
+       "dealerTai": 1,
+       "streakTai": 2,
+       "fanXue": true,
+       "fanXueDouble": 5,
+       "fanXueTriple": 10,
+       "scoreCap": 999,
+       "drawKeepsDealer": true,
+       "jackpot": true,
+       "jackpotPerDraw": 5,
+       "lahRound": "up",
+       "tiRound": "up",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": 40
+      }
+     },
+     {
+      "t": "bonus",
+      "at": 29,
+      "seat": 1,
+      "amount": 2,
+      "kind": "獎",
+      "other": 3,
+      "name": "花"
+     },
+     {
+      "t": "draw",
+      "at": 30
+     },
+     {
+      "t": "win",
+      "at": 31,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 9
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 32,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 17
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 33,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 19,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "jackpotTo": "Di"
+     },
+     {
+      "t": "bonus",
+      "at": 34,
+      "seat": 0,
+      "amount": 9,
+      "kind": "獎",
+      "other": 2,
+      "name": "花"
+     },
+     {
+      "t": "surrender",
+      "at": 35,
+      "holder": "Di",
+      "pulled": "Ann"
+     },
+     {
+      "t": "win",
+      "at": 36,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 7,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 37,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 12
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 38,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 4
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     }
+    ],
+    "undone": [
+     {
+      "t": "win",
+      "at": 39,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 24
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 40,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 1
+       },
+       {
+        "seat": 3,
+        "tai": 18
+       }
+      ],
+      "from": 2,
+      "source": "quick",
+      "multiTai": 5
+     }
+    ],
+    "updatedAt": 41
+   },
+   {
+    "id": "ledger-5",
+    "startedAt": 0,
+    "seats": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ],
+    "firstDealer": 2,
+    "settings": {
+     "base": 0,
+     "dealerTai": 1,
+     "streakTai": 2,
+     "fanXue": true,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": true,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "zhaHu",
+      "at": 1,
+      "seat": 0,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 0
+       },
+       {
+        "player": "Bo",
+        "amount": 40
+       },
+       {
+        "player": "Cy",
+        "amount": 40
+       },
+       {
+        "player": "Di",
+        "amount": 40
+       }
+      ]
+     },
+     {
+      "t": "bonus",
+      "at": 2,
+      "seat": 3,
+      "amount": 14,
+      "kind": "獎"
+     },
+     {
+      "t": "win",
+      "at": 3,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 23
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 4,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 24
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 5,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 8
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "settings",
+      "at": 6,
+      "settings": {
+       "base": 0,
+       "dealerTai": 0,
+       "streakTai": 0,
+       "fanXue": true,
+       "fanXueDouble": 5,
+       "fanXueTriple": 10,
+       "scoreCap": 999,
+       "drawKeepsDealer": true,
+       "jackpot": true,
+       "jackpotPerDraw": 10,
+       "lahRound": "up",
+       "tiRound": "up",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": null
+      }
+     },
+     {
+      "t": "bonus",
+      "at": 7,
+      "seat": 2,
+      "amount": 29,
+      "kind": "罰",
+      "name": "花"
+     },
+     {
+      "t": "win",
+      "at": 8,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 6
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 9,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 18
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "dealer",
+      "at": 10,
+      "seat": 1,
+      "streak": 2,
+      "resetRound": false
+     },
+     {
+      "t": "win",
+      "at": 11,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 11
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 12,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 3
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 13,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 9
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "surrender",
+      "at": 14,
+      "holder": "Ann",
+      "pulled": "Cy"
+     },
+     {
+      "t": "win",
+      "at": 15,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 8
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "bonus",
+      "at": 16,
+      "seat": 0,
+      "amount": 2,
+      "kind": "罰",
+      "name": "花"
+     },
+     {
+      "t": "win",
+      "at": 17,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 2
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "bonus",
+      "at": 18,
+      "seat": 0,
+      "amount": 2,
+      "kind": "罰"
+     },
+     {
+      "t": "win",
+      "at": 19,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 22
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 20,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 14
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "swap",
+      "at": 21,
+      "seats": [
+       "Ann",
+       "Di",
+       "Bo",
+       "Cy"
+      ]
+     },
+     {
+      "t": "win",
+      "at": 22,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 10
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "surrender",
+      "at": 23,
+      "holder": "Ann",
+      "pulled": "Bo"
+     },
+     {
+      "t": "win",
+      "at": 24,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 21
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "bonus",
+      "at": 25,
+      "seat": 0,
+      "amount": 21,
+      "kind": "罰"
+     },
+     {
+      "t": "win",
+      "at": 26,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 10
+       },
+       {
+        "seat": 2,
+        "tai": 20
+       },
+       {
+        "seat": 3,
+        "tai": 20
+       }
+      ],
+      "from": 1,
+      "source": "quick",
+      "multiTai": 10
+     },
+     {
+      "t": "bonus",
+      "at": 27,
+      "seat": 0,
+      "amount": 19,
+      "kind": "獎"
+     },
+     {
+      "t": "swap",
+      "at": 28,
+      "seats": [
+       "Ann",
+       "Cy",
+       "Bo",
+       "Di"
+      ]
+     },
+     {
+      "t": "win",
+      "at": 29,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 14
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 30,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 12
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 31,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 7
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 32,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 8
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 33,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 19
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 34
+     },
+     {
+      "t": "draw",
+      "at": 35
+     },
+     {
+      "t": "win",
+      "at": 36,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 17
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 37,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 18,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "jackpotTo": "Cy"
+     },
+     {
+      "t": "win",
+      "at": 38,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 7
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     }
+    ],
+    "undone": [
+     {
+      "t": "win",
+      "at": 39,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 20,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "bonus",
+      "at": 40,
+      "seat": 2,
+      "amount": 10,
+      "kind": "罰"
+     }
+    ],
+    "updatedAt": 41
+   },
+   {
+    "id": "ledger-6",
+    "startedAt": 0,
+    "seats": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ],
+    "firstDealer": 0,
+    "settings": {
+     "base": 0,
+     "dealerTai": 1,
+     "streakTai": 2,
+     "fanXue": true,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": true,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "swap",
+      "at": 1,
+      "seats": [
+       "Di",
+       "Ann",
+       "Bo",
+       "Cy"
+      ]
+     },
+     {
+      "t": "bonus",
+      "at": 2,
+      "seat": 2,
+      "amount": 20,
+      "kind": "罰",
+      "name": "花"
+     },
+     {
+      "t": "win",
+      "at": 3,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 21
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "swap",
+      "at": 4,
+      "seats": [
+       "Cy",
+       "Ann",
+       "Bo",
+       "Di"
+      ]
+     },
+     {
+      "t": "win",
+      "at": 5,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 4,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "bao": 1
+     },
+     {
+      "t": "win",
+      "at": 6,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 16
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "surrender",
+      "at": 7,
+      "holder": "Bo",
+      "pulled": "Cy"
+     },
+     {
+      "t": "win",
+      "at": 8,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 13
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 9,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 2,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "dealer",
+      "at": 10,
+      "seat": 0,
+      "streak": 1,
+      "resetRound": false
+     },
+     {
+      "t": "win",
+      "at": 11,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 13
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 12,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 9
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 13,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 6
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 14,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 23
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 15,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 8
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 16
+     },
+     {
+      "t": "swap",
+      "at": 17,
+      "seats": [
+       "Eve",
+       "Bo",
+       "Cy",
+       "Ann"
+      ]
+     },
+     {
+      "t": "win",
+      "at": 18,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 13
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 19,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 3
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 20,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 14
+       },
+       {
+        "seat": 2,
+        "tai": 6
+       },
+       {
+        "seat": 3,
+        "tai": 9
+       }
+      ],
+      "from": 0,
+      "source": "quick",
+      "multiTai": 10
+     },
+     {
+      "t": "win",
+      "at": 21,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 17
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 22
+     },
+     {
+      "t": "draw",
+      "at": 23
+     },
+     {
+      "t": "win",
+      "at": 24,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 9,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "bao": 0
+     },
+     {
+      "t": "swap",
+      "at": 25,
+      "seats": [
+       "Cy",
+       "Bo",
+       "Eve",
+       "Ann"
+      ]
+     },
+     {
+      "t": "win",
+      "at": 26,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 16
+       },
+       {
+        "seat": 1,
+        "tai": 13
+       },
+       {
+        "seat": 2,
+        "tai": 4
+       }
+      ],
+      "from": 3,
+      "source": "quick",
+      "multiTai": 10
+     },
+     {
+      "t": "win",
+      "at": 27,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 7
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 28,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 9,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "jackpotTo": "Eve"
+     },
+     {
+      "t": "win",
+      "at": 29,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 25
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "settings",
+      "at": 30,
+      "settings": {
+       "base": 0,
+       "dealerTai": 1,
+       "streakTai": 2,
+       "fanXue": false,
+       "fanXueDouble": 5,
+       "fanXueTriple": 10,
+       "scoreCap": 999,
+       "drawKeepsDealer": false,
+       "jackpot": false,
+       "jackpotPerDraw": 5,
+       "lahRound": "up",
+       "tiRound": "up",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": 40
+      }
+     },
+     {
+      "t": "win",
+      "at": 31,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 15
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 32,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 4
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 33,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 15
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 34,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 16
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 35,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 19
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 36
+     },
+     {
+      "t": "surrender",
+      "at": 37,
+      "holder": "Eve",
+      "pulled": "Ann"
+     },
+     {
+      "t": "win",
+      "at": 38,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 2
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 39,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 25
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "bao": 0
+     }
+    ],
+    "undone": [
+     {
+      "t": "win",
+      "at": 40,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 1
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     }
+    ],
+    "updatedAt": 41
+   },
+   {
+    "id": "ledger-7",
+    "startedAt": 0,
+    "seats": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ],
+    "firstDealer": 0,
+    "settings": {
+     "base": 0,
+     "dealerTai": 1,
+     "streakTai": 2,
+     "fanXue": true,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": true,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "win",
+      "at": 1,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 13
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 2,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 9
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 3,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 11,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "bao": 1
+     },
+     {
+      "t": "draw",
+      "at": 4
+     },
+     {
+      "t": "win",
+      "at": 5,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 19
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "draw",
+      "at": 6
+     },
+     {
+      "t": "win",
+      "at": 7,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 2
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 8,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 10
+       },
+       {
+        "seat": 3,
+        "tai": 19
+       }
+      ],
+      "from": 2,
+      "source": "quick",
+      "multiTai": 5
+     },
+     {
+      "t": "settings",
+      "at": 9,
+      "settings": {
+       "base": 0,
+       "dealerTai": 1,
+       "streakTai": 2,
+       "fanXue": true,
+       "fanXueDouble": 5,
+       "fanXueTriple": 10,
+       "scoreCap": 999,
+       "drawKeepsDealer": true,
+       "jackpot": true,
+       "jackpotPerDraw": 5,
+       "lahRound": "up",
+       "tiRound": "up",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": 40
+      }
+     },
+     {
+      "t": "win",
+      "at": 10,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 18,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "jackpotTo": "Cy",
+      "bao": 1
+     },
+     {
+      "t": "draw",
+      "at": 11
+     },
+     {
+      "t": "win",
+      "at": 12,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 7
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "surrender",
+      "at": 13,
+      "holder": "Ann",
+      "pulled": "Di"
+     },
+     {
+      "t": "win",
+      "at": 14,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 10
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 15
+     },
+     {
+      "t": "win",
+      "at": 16,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 8
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "surrender",
+      "at": 17,
+      "holder": "Di",
+      "pulled": "Ann"
+     },
+     {
+      "t": "win",
+      "at": 18,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 14
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 19,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 16
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 20,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 16
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "draw",
+      "at": 21
+     },
+     {
+      "t": "win",
+      "at": 22,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 20,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "jackpotTo": "Ann"
+     },
+     {
+      "t": "win",
+      "at": 23,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 24
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "bonus",
+      "at": 24,
+      "seat": 1,
+      "amount": 21,
+      "kind": "罰"
+     },
+     {
+      "t": "win",
+      "at": 25,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 10
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "bao": 2
+     },
+     {
+      "t": "swap",
+      "at": 26,
+      "seats": [
+       "Eve",
+       "Cy",
+       "Bo",
+       "Ann"
+      ]
+     },
+     {
+      "t": "draw",
+      "at": 27
+     },
+     {
+      "t": "win",
+      "at": 28,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 18,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 29,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 2
+       },
+       {
+        "seat": 1,
+        "tai": 11
+       },
+       {
+        "seat": 3,
+        "tai": 5
+       }
+      ],
+      "from": 2,
+      "source": "quick",
+      "multiTai": 10
+     },
+     {
+      "t": "zhaHu",
+      "at": 30,
+      "seat": 2,
+      "pays": [
+       {
+        "player": "Eve",
+        "amount": 40
+       },
+       {
+        "player": "Cy",
+        "amount": 40
+       },
+       {
+        "player": "Bo",
+        "amount": 0
+       },
+       {
+        "player": "Ann",
+        "amount": 40
+       }
+      ]
+     },
+     {
+      "t": "win",
+      "at": 31,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 2
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 32,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 16
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 33,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 1
+       },
+       {
+        "seat": 2,
+        "tai": 7
+       }
+      ],
+      "from": 0,
+      "source": "quick",
+      "multiTai": 5
+     },
+     {
+      "t": "win",
+      "at": 34,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 21
+       },
+       {
+        "seat": 1,
+        "tai": 21
+       }
+      ],
+      "from": 2,
+      "source": "quick",
+      "multiTai": 5
+     },
+     {
+      "t": "surrender",
+      "at": 35,
+      "holder": "Cy",
+      "pulled": "Bo"
+     },
+     {
+      "t": "win",
+      "at": 36,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 10
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 37,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 17
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 38,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 2
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "jackpotTo": "Cy"
+     },
+     {
+      "t": "win",
+      "at": 39,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 1
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 40,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 14
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     }
+    ],
+    "undone": [],
+    "updatedAt": 41
+   },
+   {
+    "id": "ledger-8",
+    "startedAt": 0,
+    "seats": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ],
+    "firstDealer": 1,
+    "settings": {
+     "base": 0,
+     "dealerTai": 1,
+     "streakTai": 2,
+     "fanXue": true,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": true,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "draw",
+      "at": 1
+     },
+     {
+      "t": "win",
+      "at": 2,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 25
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "jackpotTo": "Ann",
+      "bao": 2
+     },
+     {
+      "t": "win",
+      "at": 3,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 13
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 4,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 2
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 5,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 13
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 6,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 3
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 7,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 22
+       },
+       {
+        "seat": 3,
+        "tai": 20
+       }
+      ],
+      "from": 0,
+      "source": "quick",
+      "multiTai": 5
+     },
+     {
+      "t": "surrender",
+      "at": 8,
+      "holder": "Cy",
+      "pulled": "Di"
+     },
+     {
+      "t": "win",
+      "at": 9,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 19
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "surrender",
+      "at": 10,
+      "holder": "Bo",
+      "pulled": "Ann"
+     },
+     {
+      "t": "win",
+      "at": 11,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 20
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "zhaHu",
+      "at": 12,
+      "seat": 2,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 40
+       },
+       {
+        "player": "Bo",
+        "amount": 40
+       },
+       {
+        "player": "Cy",
+        "amount": 0
+       },
+       {
+        "player": "Di",
+        "amount": 40
+       }
+      ]
+     },
+     {
+      "t": "win",
+      "at": 13,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 9,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "bao": 2
+     },
+     {
+      "t": "draw",
+      "at": 14
+     },
+     {
+      "t": "win",
+      "at": 15,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 10
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 16,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 12,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "jackpotTo": "Bo"
+     },
+     {
+      "t": "win",
+      "at": 17,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 17
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "bonus",
+      "at": 18,
+      "seat": 2,
+      "amount": 14,
+      "kind": "罰",
+      "other": 3
+     },
+     {
+      "t": "surrender",
+      "at": 19,
+      "holder": "Cy",
+      "pulled": "Bo"
+     },
+     {
+      "t": "win",
+      "at": 20,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 1
+       },
+       {
+        "seat": 2,
+        "tai": 19
+       },
+       {
+        "seat": 3,
+        "tai": 13
+       }
+      ],
+      "from": 0,
+      "source": "quick",
+      "multiTai": 10
+     },
+     {
+      "t": "win",
+      "at": 21,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 16
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 22,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 22,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 23,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 2
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 24,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 6
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "bao": 3
+     },
+     {
+      "t": "win",
+      "at": 25,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 18
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "zhaHu",
+      "at": 26,
+      "seat": 0,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 0
+       },
+       {
+        "player": "Bo",
+        "amount": 40
+       },
+       {
+        "player": "Cy",
+        "amount": 40
+       },
+       {
+        "player": "Di",
+        "amount": 40
+       }
+      ]
+     },
+     {
+      "t": "win",
+      "at": 27,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 20
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "bonus",
+      "at": 28,
+      "seat": 2,
+      "amount": 25,
+      "kind": "罰"
+     },
+     {
+      "t": "win",
+      "at": 29,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 17
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 30,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 16,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 31,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 18
+       },
+       {
+        "seat": 3,
+        "tai": 23
+       }
+      ],
+      "from": 0,
+      "source": "quick",
+      "multiTai": 5
+     },
+     {
+      "t": "win",
+      "at": 32,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 12
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 33,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 16
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 34,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 22
+       },
+       {
+        "seat": 2,
+        "tai": 3
+       }
+      ],
+      "from": 0,
+      "source": "quick",
+      "multiTai": 5
+     },
+     {
+      "t": "zhaHu",
+      "at": 35,
+      "seat": 1,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 40
+       },
+       {
+        "player": "Bo",
+        "amount": 0
+       },
+       {
+        "player": "Cy",
+        "amount": 40
+       },
+       {
+        "player": "Di",
+        "amount": 40
+       }
+      ]
+     },
+     {
+      "t": "win",
+      "at": 36,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 2
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "settings",
+      "at": 37,
+      "settings": {
+       "base": 0,
+       "dealerTai": 1,
+       "streakTai": 2,
+       "fanXue": true,
+       "fanXueDouble": 0,
+       "fanXueTriple": 0,
+       "scoreCap": 999,
+       "drawKeepsDealer": true,
+       "jackpot": true,
+       "jackpotPerDraw": 5,
+       "lahRound": "down",
+       "tiRound": "down",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": 40
+      }
+     },
+     {
+      "t": "win",
+      "at": 38,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 18
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 39,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 20
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "bao": 1
+     },
+     {
+      "t": "win",
+      "at": 40,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 6
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     }
+    ],
+    "undone": [],
+    "updatedAt": 41
+   },
+   {
+    "id": "ledger-9",
+    "startedAt": 0,
+    "seats": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ],
+    "firstDealer": 0,
+    "settings": {
+     "base": 0,
+     "dealerTai": 1,
+     "streakTai": 2,
+     "fanXue": true,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": true,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "win",
+      "at": 1,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 22
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 2,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 1,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 3,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 5
+       },
+       {
+        "seat": 2,
+        "tai": 4
+       },
+       {
+        "seat": 3,
+        "tai": 18
+       }
+      ],
+      "from": 1,
+      "source": "quick",
+      "multiTai": 10
+     },
+     {
+      "t": "bonus",
+      "at": 4,
+      "seat": 0,
+      "amount": 2,
+      "kind": "獎",
+      "other": 1
+     },
+     {
+      "t": "win",
+      "at": 5,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 15
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "settings",
+      "at": 6,
+      "settings": {
+       "base": 0,
+       "dealerTai": 1,
+       "streakTai": 2,
+       "fanXue": true,
+       "fanXueDouble": 0,
+       "fanXueTriple": 0,
+       "scoreCap": 999,
+       "drawKeepsDealer": true,
+       "jackpot": true,
+       "jackpotPerDraw": 5,
+       "lahRound": "down",
+       "tiRound": "down",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": 40
+      }
+     },
+     {
+      "t": "settings",
+      "at": 7,
+      "settings": {
+       "base": 0,
+       "dealerTai": 1,
+       "streakTai": 2,
+       "fanXue": true,
+       "fanXueDouble": 0,
+       "fanXueTriple": 0,
+       "scoreCap": 999,
+       "drawKeepsDealer": true,
+       "jackpot": true,
+       "jackpotPerDraw": 5,
+       "lahRound": "down",
+       "tiRound": "down",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": 40
+      }
+     },
+     {
+      "t": "win",
+      "at": 8,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 9
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "surrender",
+      "at": 9,
+      "holder": "Cy",
+      "pulled": "Bo"
+     },
+     {
+      "t": "win",
+      "at": 10,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 10
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 11,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 11
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "surrender",
+      "at": 12,
+      "holder": "Di",
+      "pulled": "Ann"
+     },
+     {
+      "t": "win",
+      "at": 13,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 7
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 14,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 7,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "bao": 3
+     },
+     {
+      "t": "win",
+      "at": 15,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 23
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 16,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 7
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 17,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 10,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 18,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 1
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "settings",
+      "at": 19,
+      "settings": {
+       "base": 0,
+       "dealerTai": 1,
+       "streakTai": 2,
+       "fanXue": true,
+       "fanXueDouble": 5,
+       "fanXueTriple": 10,
+       "scoreCap": 999,
+       "drawKeepsDealer": true,
+       "jackpot": true,
+       "jackpotPerDraw": 5,
+       "lahRound": "up",
+       "tiRound": "up",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": 40
+      }
+     },
+     {
+      "t": "win",
+      "at": 20,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 21
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 21,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 15
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 22,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 5
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 23,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 15
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "swap",
+      "at": 24,
+      "seats": [
+       "Di",
+       "Ann",
+       "Bo",
+       "Cy"
+      ]
+     },
+     {
+      "t": "surrender",
+      "at": 25,
+      "holder": "Cy",
+      "pulled": "Bo"
+     },
+     {
+      "t": "bonus",
+      "at": 26,
+      "seat": 0,
+      "amount": 26,
+      "kind": "罰",
+      "name": "花"
+     },
+     {
+      "t": "bonus",
+      "at": 27,
+      "seat": 1,
+      "amount": 1,
+      "kind": "罰",
+      "name": "花"
+     },
+     {
+      "t": "win",
+      "at": 28,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 25
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 29,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 6
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 30,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 11
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 31,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 10
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "bonus",
+      "at": 32,
+      "seat": 2,
+      "amount": 1,
+      "kind": "獎"
+     },
+     {
+      "t": "win",
+      "at": 33,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 15,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "bonus",
+      "at": 34,
+      "seat": 2,
+      "amount": 21,
+      "kind": "獎",
+      "other": 0
+     },
+     {
+      "t": "win",
+      "at": 35,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 8,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 36
+     },
+     {
+      "t": "win",
+      "at": 37,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 6,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 38,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 21
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     }
+    ],
+    "undone": [
+     {
+      "t": "win",
+      "at": 39,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 16
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 40,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 6
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     }
+    ],
+    "updatedAt": 41
+   },
+   {
+    "id": "ledger-10",
+    "startedAt": 0,
+    "seats": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ],
+    "firstDealer": 2,
+    "settings": {
+     "base": 0,
+     "dealerTai": 1,
+     "streakTai": 2,
+     "fanXue": true,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": true,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "zhaHu",
+      "at": 1,
+      "seat": 3,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 40
+       },
+       {
+        "player": "Bo",
+        "amount": 40
+       },
+       {
+        "player": "Cy",
+        "amount": 40
+       },
+       {
+        "player": "Di",
+        "amount": 0
+       }
+      ]
+     },
+     {
+      "t": "win",
+      "at": 2,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 24,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "bao": 0
+     },
+     {
+      "t": "win",
+      "at": 3,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 16
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 4,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 12
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "bao": 0
+     },
+     {
+      "t": "surrender",
+      "at": 5,
+      "holder": "Bo",
+      "pulled": "Ann"
+     },
+     {
+      "t": "zhaHu",
+      "at": 6,
+      "seat": 0,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 0
+       },
+       {
+        "player": "Bo",
+        "amount": 40
+       },
+       {
+        "player": "Cy",
+        "amount": 40
+       },
+       {
+        "player": "Di",
+        "amount": 40
+       }
+      ]
+     },
+     {
+      "t": "swap",
+      "at": 7,
+      "seats": [
+       "Bo",
+       "Ann",
+       "Di",
+       "Cy"
+      ]
+     },
+     {
+      "t": "win",
+      "at": 8,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 11
+       },
+       {
+        "seat": 1,
+        "tai": 8
+       }
+      ],
+      "from": 2,
+      "source": "quick",
+      "multiTai": 5
+     },
+     {
+      "t": "bonus",
+      "at": 9,
+      "seat": 3,
+      "amount": 6,
+      "kind": "獎"
+     },
+     {
+      "t": "draw",
+      "at": 10
+     },
+     {
+      "t": "surrender",
+      "at": 11,
+      "holder": "Bo",
+      "pulled": "Di"
+     },
+     {
+      "t": "win",
+      "at": 12,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 17
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "bonus",
+      "at": 13,
+      "seat": 1,
+      "amount": 28,
+      "kind": "獎",
+      "other": 2,
+      "name": "花"
+     },
+     {
+      "t": "win",
+      "at": 14,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 1
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 15,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 10
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "jackpotTo": "Di"
+     },
+     {
+      "t": "win",
+      "at": 16,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 14
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 17,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 21
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 18,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 20
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "settings",
+      "at": 19,
+      "settings": {
+       "base": 0,
+       "dealerTai": 1,
+       "streakTai": 2,
+       "fanXue": false,
+       "fanXueDouble": 5,
+       "fanXueTriple": 10,
+       "scoreCap": 999,
+       "drawKeepsDealer": false,
+       "jackpot": false,
+       "jackpotPerDraw": 5,
+       "lahRound": "up",
+       "tiRound": "up",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": 40
+      }
+     },
+     {
+      "t": "settings",
+      "at": 20,
+      "settings": {
+       "base": 0,
+       "dealerTai": 0,
+       "streakTai": 0,
+       "fanXue": true,
+       "fanXueDouble": 5,
+       "fanXueTriple": 10,
+       "scoreCap": 999,
+       "drawKeepsDealer": true,
+       "jackpot": true,
+       "jackpotPerDraw": 10,
+       "lahRound": "up",
+       "tiRound": "up",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": null
+      }
+     },
+     {
+      "t": "win",
+      "at": 21,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 15
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 22
+     },
+     {
+      "t": "win",
+      "at": 23,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 25
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "jackpotTo": "Bo"
+     },
+     {
+      "t": "settings",
+      "at": 24,
+      "settings": {
+       "base": 0,
+       "dealerTai": 1,
+       "streakTai": 2,
+       "fanXue": false,
+       "fanXueDouble": 5,
+       "fanXueTriple": 10,
+       "scoreCap": 999,
+       "drawKeepsDealer": false,
+       "jackpot": false,
+       "jackpotPerDraw": 5,
+       "lahRound": "up",
+       "tiRound": "up",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": 40
+      }
+     },
+     {
+      "t": "surrender",
+      "at": 25,
+      "holder": "Bo",
+      "pulled": "Ann"
+     },
+     {
+      "t": "win",
+      "at": 26,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 17,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 27,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 18
+       },
+       {
+        "seat": 1,
+        "tai": 7
+       },
+       {
+        "seat": 2,
+        "tai": 24
+       }
+      ],
+      "from": 3,
+      "source": "quick",
+      "multiTai": 10
+     },
+     {
+      "t": "surrender",
+      "at": 28,
+      "holder": "Di",
+      "pulled": "Cy"
+     },
+     {
+      "t": "win",
+      "at": 29,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 11
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 30,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 12
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "surrender",
+      "at": 31,
+      "holder": "Cy",
+      "pulled": "Bo"
+     },
+     {
+      "t": "win",
+      "at": 32,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 9
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 33,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 23
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "zhaHu",
+      "at": 34,
+      "seat": 2,
+      "pays": [
+       {
+        "player": "Bo",
+        "amount": 40
+       },
+       {
+        "player": "Ann",
+        "amount": 40
+       },
+       {
+        "player": "Di",
+        "amount": 0
+       },
+       {
+        "player": "Cy",
+        "amount": 40
+       }
+      ]
+     },
+     {
+      "t": "dealer",
+      "at": 35,
+      "seat": 3,
+      "streak": 1,
+      "resetRound": true
+     },
+     {
+      "t": "win",
+      "at": 36,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 19
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 37,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 19,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "bao": 2
+     },
+     {
+      "t": "win",
+      "at": 38,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 20
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "bao": 3
+     },
+     {
+      "t": "win",
+      "at": 39,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 3
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "bao": 3
+     }
+    ],
+    "undone": [
+     {
+      "t": "win",
+      "at": 40,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 1
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     }
+    ],
+    "updatedAt": 41
+   },
+   {
+    "id": "ledger-31",
+    "startedAt": 0,
+    "seats": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ],
+    "firstDealer": 0,
+    "settings": {
+     "base": 0,
+     "dealerTai": 1,
+     "streakTai": 2,
+     "fanXue": true,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": true,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "settings",
+      "at": 1,
+      "settings": {
+       "base": 0,
+       "dealerTai": 1,
+       "streakTai": 2,
+       "fanXue": false,
+       "fanXueDouble": 5,
+       "fanXueTriple": 10,
+       "scoreCap": 999,
+       "drawKeepsDealer": false,
+       "jackpot": false,
+       "jackpotPerDraw": 5,
+       "lahRound": "up",
+       "tiRound": "up",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": 40
+      }
+     },
+     {
+      "t": "zhaHu",
+      "at": 2,
+      "seat": 1,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 128
+       },
+       {
+        "player": "Bo",
+        "amount": 0
+       },
+       {
+        "player": "Cy",
+        "amount": 128
+       },
+       {
+        "player": "Di",
+        "amount": 128
+       }
+      ]
+     },
+     {
+      "t": "bonus",
+      "at": 3,
+      "seat": 0,
+      "amount": 28,
+      "kind": "獎",
+      "other": 3,
+      "name": "花"
+     },
+     {
+      "t": "win",
+      "at": 4,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 6
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 5,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 4
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 6
+     },
+     {
+      "t": "win",
+      "at": 7,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 7
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "bonus",
+      "at": 8,
+      "seat": 1,
+      "amount": 5,
+      "kind": "罰",
+      "other": 3,
+      "name": "花"
+     },
+     {
+      "t": "swap",
+      "at": 9,
+      "seats": [
+       "Cy",
+       "Ann",
+       "Eve",
+       "Bo"
+      ]
+     },
+     {
+      "t": "zhaHu",
+      "at": 10,
+      "seat": 1,
+      "pays": [
+       {
+        "player": "Cy",
+        "amount": 128
+       },
+       {
+        "player": "Ann",
+        "amount": 0
+       },
+       {
+        "player": "Eve",
+        "amount": 128
+       },
+       {
+        "player": "Bo",
+        "amount": 128
+       }
+      ]
+     },
+     {
+      "t": "zhaHu",
+      "at": 11,
+      "seat": 1,
+      "pays": [
+       {
+        "player": "Cy",
+        "amount": 128
+       },
+       {
+        "player": "Ann",
+        "amount": 0
+       },
+       {
+        "player": "Eve",
+        "amount": 128
+       },
+       {
+        "player": "Bo",
+        "amount": 128
+       }
+      ]
+     },
+     {
+      "t": "bonus",
+      "at": 12,
+      "seat": 0,
+      "amount": 24,
+      "kind": "獎"
+     },
+     {
+      "t": "win",
+      "at": 13,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 5
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 14,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 10
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 15,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 4
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "bao": 2
+     },
+     {
+      "t": "draw",
+      "at": 16
+     },
+     {
+      "t": "win",
+      "at": 17,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 9
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 18
+     },
+     {
+      "t": "win",
+      "at": 19,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 5,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 20,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 5
+       },
+       {
+        "seat": 3,
+        "tai": 5
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "zhaHu",
+      "at": 21,
+      "seat": 3,
+      "pays": [
+       {
+        "player": "Cy",
+        "amount": 128
+       },
+       {
+        "player": "Ann",
+        "amount": 128
+       },
+       {
+        "player": "Eve",
+        "amount": 128
+       },
+       {
+        "player": "Bo",
+        "amount": 0
+       }
+      ]
+     },
+     {
+      "t": "settings",
+      "at": 22,
+      "settings": {
+       "base": 5,
+       "dealerTai": 2,
+       "streakTai": 1,
+       "fanXue": true,
+       "fanXueDouble": 5,
+       "fanXueTriple": 10,
+       "scoreCap": 999,
+       "drawKeepsDealer": true,
+       "jackpot": true,
+       "jackpotPerDraw": 5,
+       "lahRound": "up",
+       "tiRound": "up",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": 40
+      }
+     },
+     {
+      "t": "win",
+      "at": 23,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 3
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 24,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 9
+       },
+       {
+        "seat": 2,
+        "tai": 3
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 25,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 4
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 26,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 9
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 27,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 6,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "bonus",
+      "at": 28,
+      "seat": 1,
+      "amount": 8,
+      "kind": "獎",
+      "name": "花"
+     },
+     {
+      "t": "win",
+      "at": 29,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 4
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "bonus",
+      "at": 30,
+      "seat": 3,
+      "amount": 15,
+      "kind": "獎"
+     }
+    ],
+    "style": "hk",
+    "styleRules": {
+     "minFan": 3,
+     "limitFan": 10,
+     "payScale": "half",
+     "discardPays": "full",
+     "sevenPairs": false,
+     "flowers": true,
+     "concealedWithFlowers": false,
+     "multiWin": "first",
+     "dealerStays": true,
+     "fan": {}
+    },
+    "undone": [],
+    "updatedAt": 31
+   },
+   {
+    "id": "ledger-32",
+    "startedAt": 0,
+    "seats": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ],
+    "firstDealer": 2,
+    "settings": {
+     "base": 0,
+     "dealerTai": 1,
+     "streakTai": 2,
+     "fanXue": true,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": true,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "bonus",
+      "at": 1,
+      "seat": 3,
+      "amount": 25,
+      "kind": "罰",
+      "name": "花"
+     },
+     {
+      "t": "win",
+      "at": 2,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 3
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 3,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 4
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "zhaHu",
+      "at": 4,
+      "seat": 1,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 1024
+       },
+       {
+        "player": "Bo",
+        "amount": 0
+       },
+       {
+        "player": "Cy",
+        "amount": 1024
+       },
+       {
+        "player": "Di",
+        "amount": 1024
+       }
+      ]
+     },
+     {
+      "t": "win",
+      "at": 5,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 10
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 6,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 0
+       },
+       {
+        "seat": 3,
+        "tai": 3
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 7
+     },
+     {
+      "t": "dealer",
+      "at": 8,
+      "seat": 3,
+      "streak": 1,
+      "resetRound": false
+     },
+     {
+      "t": "bonus",
+      "at": 9,
+      "seat": 3,
+      "amount": 22,
+      "kind": "獎",
+      "other": 0
+     },
+     {
+      "t": "swap",
+      "at": 10,
+      "seats": [
+       "Eve",
+       "Bo",
+       "Ann",
+       "Cy"
+      ]
+     },
+     {
+      "t": "bonus",
+      "at": 11,
+      "seat": 2,
+      "amount": 20,
+      "kind": "獎",
+      "name": "花"
+     },
+     {
+      "t": "draw",
+      "at": 12
+     },
+     {
+      "t": "win",
+      "at": 13,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 3
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "bonus",
+      "at": 14,
+      "seat": 0,
+      "amount": 4,
+      "kind": "罰",
+      "other": 1
+     },
+     {
+      "t": "win",
+      "at": 15,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 2
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 16,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 6,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 17,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 4
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 18,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 0,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 19,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 5
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 20,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 3
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "bao": 0
+     },
+     {
+      "t": "win",
+      "at": 21,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 4
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "bao": 1
+     },
+     {
+      "t": "win",
+      "at": 22,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 2
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "bao": 1
+     },
+     {
+      "t": "win",
+      "at": 23,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 7
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 24,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 1
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "bao": 3
+     },
+     {
+      "t": "win",
+      "at": 25,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 3
+       },
+       {
+        "seat": 2,
+        "tai": 8
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 26,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 3
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 27,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 6
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "bao": 3
+     },
+     {
+      "t": "win",
+      "at": 28,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 2
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "bao": 2
+     }
+    ],
+    "style": "hk",
+    "styleRules": {
+     "minFan": 0,
+     "limitFan": 10,
+     "payScale": "full",
+     "discardPays": "full",
+     "sevenPairs": false,
+     "flowers": true,
+     "concealedWithFlowers": false,
+     "multiWin": "first",
+     "dealerStays": true,
+     "fan": {}
+    },
+    "undone": [
+     {
+      "t": "settings",
+      "at": 29,
+      "settings": {
+       "base": 0,
+       "dealerTai": 1,
+       "streakTai": 2,
+       "fanXue": true,
+       "fanXueDouble": 0,
+       "fanXueTriple": 0,
+       "scoreCap": 999,
+       "drawKeepsDealer": true,
+       "jackpot": true,
+       "jackpotPerDraw": 5,
+       "lahRound": "down",
+       "tiRound": "down",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": 40
+      }
+     },
+     {
+      "t": "win",
+      "at": 30,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 3
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     }
+    ],
+    "updatedAt": 31
+   },
+   {
+    "id": "ledger-33",
+    "startedAt": 0,
+    "seats": [
+     "Ann",
+     "Bo",
+     "Cy",
+     "Di"
+    ],
+    "firstDealer": 1,
+    "settings": {
+     "base": 0,
+     "dealerTai": 1,
+     "streakTai": 2,
+     "fanXue": true,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": true,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "win",
+      "at": 1,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 3
+       },
+       {
+        "seat": 3,
+        "tai": 5
+       }
+      ],
+      "from": 1,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 2,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 7
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "settings",
+      "at": 3,
+      "settings": {
+       "base": 5,
+       "dealerTai": 2,
+       "streakTai": 1,
+       "fanXue": true,
+       "fanXueDouble": 5,
+       "fanXueTriple": 10,
+       "scoreCap": 999,
+       "drawKeepsDealer": true,
+       "jackpot": true,
+       "jackpotPerDraw": 5,
+       "lahRound": "up",
+       "tiRound": "up",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": 40
+      }
+     },
+     {
+      "t": "win",
+      "at": 4,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 1
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 5,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 4,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick",
+      "bao": 2
+     },
+     {
+      "t": "settings",
+      "at": 6,
+      "settings": {
+       "base": 0,
+       "dealerTai": 1,
+       "streakTai": 2,
+       "fanXue": true,
+       "fanXueDouble": 5,
+       "fanXueTriple": 10,
+       "scoreCap": 999,
+       "drawKeepsDealer": true,
+       "jackpot": true,
+       "jackpotPerDraw": 5,
+       "lahRound": "up",
+       "tiRound": "up",
+       "showLah": true,
+       "seatReminder": true,
+       "highScore": 50,
+       "surrenderPrompt": 3,
+       "showTally": true,
+       "quickScan": true,
+       "chipsPrompt": true,
+       "tipsAutoHide": 30,
+       "bonusPresets": true,
+       "presetFlower": 5,
+       "presetGrass": 3,
+       "presetBoth": 8,
+       "presetKong": 5,
+       "presetChase": 5,
+       "presetChaseBig": 10,
+       "presetSnake": 5,
+       "presetTriple": 5,
+       "presetSevenOne": 30,
+       "presetOneSeven": 30,
+       "presetEightImmortals": 100,
+       "presetWrongCall": 5,
+       "zhaHu": 40
+      }
+     },
+     {
+      "t": "draw",
+      "at": 7
+     },
+     {
+      "t": "win",
+      "at": 8,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 3
+       }
+      ],
+      "from": 3,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 9,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 3
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 10,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 5
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 11
+     },
+     {
+      "t": "win",
+      "at": 12,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 8
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "draw",
+      "at": 13
+     },
+     {
+      "t": "win",
+      "at": 14,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 6,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 15,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 6
+       }
+      ],
+      "from": 2,
+      "source": "quick"
+     },
+     {
+      "t": "zhaHu",
+      "at": 16,
+      "seat": 1,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 64
+       },
+       {
+        "player": "Bo",
+        "amount": 0
+       },
+       {
+        "player": "Cy",
+        "amount": 64
+       },
+       {
+        "player": "Di",
+        "amount": 64
+       }
+      ]
+     },
+     {
+      "t": "win",
+      "at": 17,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 2,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 18,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 3
+       }
+      ],
+      "from": null,
+      "source": "quick"
+     },
+     {
+      "t": "zhaHu",
+      "at": 19,
+      "seat": 1,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 64
+       },
+       {
+        "player": "Bo",
+        "amount": 0
+       },
+       {
+        "player": "Cy",
+        "amount": 64
+       },
+       {
+        "player": "Di",
+        "amount": 64
+       }
+      ]
+     },
+     {
+      "t": "draw",
+      "at": 20
+     },
+     {
+      "t": "bonus",
+      "at": 21,
+      "seat": 1,
+      "amount": 12,
+      "kind": "罰"
+     },
+     {
+      "t": "zhaHu",
+      "at": 22,
+      "seat": 0,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 0
+       },
+       {
+        "player": "Bo",
+        "amount": 64
+       },
+       {
+        "player": "Cy",
+        "amount": 64
+       },
+       {
+        "player": "Di",
+        "amount": 64
+       }
+      ]
+     },
+     {
+      "t": "win",
+      "at": 23,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 7
+       },
+       {
+        "seat": 3,
+        "tai": 8
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "bonus",
+      "at": 24,
+      "seat": 0,
+      "amount": 9,
+      "kind": "罰"
+     },
+     {
+      "t": "win",
+      "at": 25,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 5
+       },
+       {
+        "seat": 3,
+        "tai": 5
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "win",
+      "at": 26,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 6
+       }
+      ],
+      "from": 0,
+      "source": "quick"
+     },
+     {
+      "t": "dealer",
+      "at": 27,
+      "seat": 2,
+      "streak": 1,
+      "resetRound": false,
+      "round": {
+       "wind": 1,
+       "hand": 3
+      }
+     },
+     {
+      "t": "zhaHu",
+      "at": 28,
+      "seat": 2,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 64
+       },
+       {
+        "player": "Bo",
+        "amount": 64
+       },
+       {
+        "player": "Cy",
+        "amount": 0
+       },
+       {
+        "player": "Di",
+        "amount": 64
+       }
+      ]
+     },
+     {
+      "t": "zhaHu",
+      "at": 29,
+      "seat": 0,
+      "pays": [
+       {
+        "player": "Ann",
+        "amount": 0
+       },
+       {
+        "player": "Bo",
+        "amount": 64
+       },
+       {
+        "player": "Cy",
+        "amount": 64
+       },
+       {
+        "player": "Di",
+        "amount": 64
+       }
+      ]
+     },
+     {
+      "t": "draw",
+      "at": 30
+     }
+    ],
+    "style": "hk",
+    "styleRules": {
+     "minFan": 1,
+     "limitFan": 8,
+     "payScale": "half",
+     "discardPays": "full",
+     "sevenPairs": false,
+     "flowers": true,
+     "concealedWithFlowers": false,
+     "multiWin": "first",
+     "dealerStays": true,
+     "fan": {}
+    },
+    "undone": [],
+    "updatedAt": 31
+   },
+   {
+    "id": "kit-1",
+    "startedAt": 0,
+    "seats": [
+     "A",
+     "B",
+     "C",
+     "D"
+    ],
+    "firstDealer": 0,
+    "settings": {
+     "base": 0,
+     "dealerTai": 0,
+     "streakTai": 0,
+     "fanXue": false,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": false,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "win",
+      "at": 87,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 21,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "correct-seat-wind",
+          "name": "正位風 (Seat wind)",
+          "tai": 2
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "riichi-instant-win",
+          "name": "一發",
+          "tai": 5
+         }
+        ]
+       }
+      ],
+      "from": 1,
+      "source": "scoring"
+     },
+     {
+      "t": "bonus",
+      "at": 110,
+      "seat": 3,
+      "amount": 5,
+      "kind": "獎",
+      "name": "暗槓"
+     },
+     {
+      "t": "win",
+      "at": 164,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 29,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "kong",
+          "name": "槓 (Kong)",
+          "tai": 2
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 4
+         },
+         {
+          "id": "consecutive-triplet-pair",
+          "name": "二連刻 (2 consecutive triplets/kongs)",
+          "tai": 5
+         },
+         {
+          "id": "cross-suit-same-run",
+          "name": "相逢 (Same run, different suits)",
+          "tai": 3
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": 1,
+      "source": "scoring"
+     },
+     {
+      "t": "bonus",
+      "at": 226,
+      "seat": 0,
+      "amount": 3,
+      "kind": "獎",
+      "name": "草"
+     },
+     {
+      "t": "win",
+      "at": 230,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 15,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "cross-suit-same-run",
+          "name": "相逢 (Same run, different suits)",
+          "tai": 3
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": 1,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 385,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 38,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 6
+         },
+         {
+          "id": "no-honors",
+          "name": "無字 (No honors)",
+          "tai": 2
+         },
+         {
+          "id": "no-fives",
+          "name": "缺五 (No fives)",
+          "tai": 10
+         },
+         {
+          "id": "cross-suit-same-run",
+          "name": "相逢 (Same run, different suits)",
+          "tai": 3
+         },
+         {
+          "id": "shanpon-wait",
+          "name": "對碰 (Shanpon)",
+          "tai": 2
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸 (Self-draw)",
+          "tai": 1
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "flower-draw",
+          "name": "花摸 (Self draw after flowers)",
+          "tai": 2
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "dealerExtra": 3
+     },
+     {
+      "t": "bonus",
+      "at": 387,
+      "seat": 3,
+      "amount": 5,
+      "kind": "獎",
+      "name": "圍骰"
+     },
+     {
+      "t": "bonus",
+      "at": 419,
+      "seat": 3,
+      "amount": 3,
+      "kind": "獎",
+      "name": "草"
+     },
+     {
+      "t": "win",
+      "at": 496,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 19,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 8
+         },
+         {
+          "id": "dragon-tile",
+          "name": "三元牌 (Dragon)",
+          "tai": 2
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸 (Self-draw)",
+          "tai": 1
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "draw",
+      "at": 652
+     },
+     {
+      "t": "win",
+      "at": 785,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 21,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 6
+         },
+         {
+          "id": "wrong-seat-wind",
+          "name": "爛位風 (Wrong wind)",
+          "tai": 2
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸 (Self-draw)",
+          "tai": 1
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "dealerExtra": 5
+     },
+     {
+      "t": "win",
+      "at": 886,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 38,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "kong",
+          "name": "槓 (Kong)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 6
+         },
+         {
+          "id": "no-honors",
+          "name": "無字 (No honors)",
+          "tai": 2
+         },
+         {
+          "id": "middle-tile-pair",
+          "name": "將眼 (Two, five, or eight as eyes)",
+          "tai": 2
+         },
+         {
+          "id": "two-hidden-triplets",
+          "name": "兩暗刻 (Two concealed triplets/kongs)",
+          "tai": 5
+         },
+         {
+          "id": "identical-sequences-open",
+          "name": "明般高 (Identical runs, open)",
+          "tai": 5
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "riichi-eat",
+          "name": "食叮",
+          "tai": 5
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": 1,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 962,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 14,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "dragon-tile",
+          "name": "三元牌 (Dragon)",
+          "tai": 2
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 3
+         }
+        ]
+       }
+      ],
+      "from": 2,
+      "source": "scoring"
+     },
+     {
+      "t": "bonus",
+      "at": 964,
+      "seat": 0,
+      "amount": 5,
+      "kind": "罰",
+      "name": "蛇骰"
+     },
+     {
+      "t": "bonus",
+      "at": 1000,
+      "seat": 2,
+      "amount": 5,
+      "kind": "獎",
+      "name": "花"
+     },
+     {
+      "t": "win",
+      "at": 1065,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 21,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 6
+         },
+         {
+          "id": "dragon-tile",
+          "name": "三元牌 (Dragon)",
+          "tai": 2
+         },
+         {
+          "id": "cross-suit-same-run",
+          "name": "相逢 (Same run, different suits)",
+          "tai": 3
+         },
+         {
+          "id": "shanpon-wait",
+          "name": "對碰 (Shanpon)",
+          "tai": 2
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸 (Self-draw)",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "dealerExtra": 5
+     },
+     {
+      "t": "win",
+      "at": 1113,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 21,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 4
+         },
+         {
+          "id": "correct-seat-wind",
+          "name": "正位風 (Seat wind)",
+          "tai": 2
+         },
+         {
+          "id": "middle-tile-pair",
+          "name": "將眼 (Two, five, or eight as eyes)",
+          "tai": 2
+         },
+         {
+          "id": "cross-suit-same-run",
+          "name": "相逢 (Same run, different suits)",
+          "tai": 3
+         },
+         {
+          "id": "shanpon-wait",
+          "name": "對碰 (Shanpon)",
+          "tai": 2
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": 0,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 1213,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 38,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 8
+         },
+         {
+          "id": "four-returns-to-one-open",
+          "name": "明四歸一 (Triplet + run, open)",
+          "tai": 5
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "visible-triple-win",
+          "name": "明絕 (Won on a tile already declared 3 times)",
+          "tai": 5
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "riichi-instant-win",
+          "name": "一發",
+          "tai": 5
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 3
+         }
+        ]
+       }
+      ],
+      "from": 1,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 1350,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 21,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-seat-wind",
+          "name": "爛位風 (Wrong wind)",
+          "tai": 2
+         },
+         {
+          "id": "dragon-tile",
+          "name": "三元牌 (Dragon)",
+          "tai": 2
+         },
+         {
+          "id": "middle-tile-pair",
+          "name": "將眼 (Two, five, or eight as eyes)",
+          "tai": 2
+         },
+         {
+          "id": "four-returns-to-one-open",
+          "name": "明四歸一 (Triplet + run, open)",
+          "tai": 5
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸 (Self-draw)",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "dealerExtra": 1
+     },
+     {
+      "t": "win",
+      "at": 1448,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 31,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "concealed-except-kongs",
+          "name": "門前清 (Concealed hand)",
+          "tai": 5
+         },
+         {
+          "id": "no-flowers",
+          "name": "無花 (No flowers)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-seat-wind",
+          "name": "爛位風 (Wrong wind)",
+          "tai": 2
+         },
+         {
+          "id": "correct-seat-wind",
+          "name": "正位風 (Seat wind)",
+          "tai": 2
+         },
+         {
+          "id": "three-hidden-triplets",
+          "name": "三暗刻 (Three concealed triplets/kongs)",
+          "tai": 15
+         }
+        ]
+       }
+      ],
+      "from": 1,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 1583,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 35,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 4
+         },
+         {
+          "id": "mixed-straight-open",
+          "name": "明雜龍 (Mixed straight, open)",
+          "tai": 8
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "visible-triple-win",
+          "name": "明絕 (Won on a tile already declared 3 times)",
+          "tai": 5
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸 (Self-draw)",
+          "tai": 1
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "riichi-instant-win",
+          "name": "一發",
+          "tai": 5
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "dealerExtra": 1
+     },
+     {
+      "t": "win",
+      "at": 1674,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 25,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "correct-seat-wind",
+          "name": "正位風 (Seat wind)",
+          "tai": 2
+         },
+         {
+          "id": "cross-suit-same-run",
+          "name": "相逢 (Same run, different suits)",
+          "tai": 3
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸 (Self-draw)",
+          "tai": 1
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "riichi-instant-win",
+          "name": "一發",
+          "tai": 5
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "dealerExtra": 1
+     }
+    ],
+    "updatedAt": 0
+   },
+   {
+    "id": "kit-2",
+    "startedAt": 0,
+    "seats": [
+     "A",
+     "B",
+     "C",
+     "D"
+    ],
+    "firstDealer": 0,
+    "settings": {
+     "base": 0,
+     "dealerTai": 0,
+     "streakTai": 0,
+     "fanXue": false,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": false,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "bonus",
+      "at": 8,
+      "seat": 3,
+      "amount": 5,
+      "kind": "獎",
+      "name": "暗槓"
+     },
+     {
+      "t": "win",
+      "at": 110,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 14,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "kong",
+          "name": "槓 (Kong)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 4
+         },
+         {
+          "id": "no-honors",
+          "name": "無字 (No honors)",
+          "tai": 2
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": 0,
+      "source": "scoring"
+     },
+     {
+      "t": "bonus",
+      "at": 165,
+      "seat": 3,
+      "amount": 5,
+      "kind": "獎",
+      "name": "暗槓"
+     },
+     {
+      "t": "win",
+      "at": 217,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 31,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "kong",
+          "name": "槓 (Kong)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 4
+         },
+         {
+          "id": "no-honors",
+          "name": "無字 (No honors)",
+          "tai": 2
+         },
+         {
+          "id": "cross-suit-same-triplet",
+          "name": "兩兄弟 (Same triplet/kong rank, different suits)",
+          "tai": 5
+         },
+         {
+          "id": "three-color-step-up-open",
+          "name": "明三色步步高 (3 suits, runs increasing by 1, open)",
+          "tai": 5
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": 1,
+      "source": "scoring"
+     },
+     {
+      "t": "bonus",
+      "at": 244,
+      "seat": 3,
+      "amount": 5,
+      "kind": "獎",
+      "name": "暗槓"
+     },
+     {
+      "t": "win",
+      "at": 318,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 44,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 4
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 4
+         },
+         {
+          "id": "no-honors",
+          "name": "無字 (No honors)",
+          "tai": 2
+         },
+         {
+          "id": "all-runs",
+          "name": "平胡 (All runs)",
+          "tai": 5
+         },
+         {
+          "id": "identical-sequences-open",
+          "name": "明般高 (Identical runs, open)",
+          "tai": 5
+         },
+         {
+          "id": "cross-suit-same-run",
+          "name": "相逢 (Same run, different suits)",
+          "tai": 6
+         },
+         {
+          "id": "three-color-step-up-open",
+          "name": "明三色步步高 (3 suits, runs increasing by 1, open)",
+          "tai": 10
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": 1,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 477,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 28,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "no-honors-no-flowers",
+          "name": "無字花 (No honors, no flowers)",
+          "tai": 10
+         },
+         {
+          "id": "cross-suit-same-triplet",
+          "name": "兩兄弟 (Same triplet/kong rank, different suits)",
+          "tai": 5
+         },
+         {
+          "id": "fake-single-wait",
+          "name": "假獨 (Fake single wait)",
+          "tai": 2
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸 (Self-draw)",
+          "tai": 1
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "dealerExtra": 3
+     },
+     {
+      "t": "win",
+      "at": 536,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 39,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "correct-seat-wind",
+          "name": "正位風 (Seat wind)",
+          "tai": 2
+         },
+         {
+          "id": "dragon-tile",
+          "name": "三元牌 (Dragon)",
+          "tai": 2
+         },
+         {
+          "id": "small-seven-suits",
+          "name": "小七門齊 (Small seven suits)",
+          "tai": 15
+         },
+         {
+          "id": "two-hidden-triplets",
+          "name": "兩暗刻 (Two concealed triplets/kongs)",
+          "tai": 5
+         },
+         {
+          "id": "consecutive-triplet-pair",
+          "name": "二連刻 (2 consecutive triplets/kongs)",
+          "tai": 5
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸 (Self-draw)",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "dealerExtra": 1
+     },
+     {
+      "t": "win",
+      "at": 654,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 29,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 4
+         },
+         {
+          "id": "no-honors",
+          "name": "無字 (No honors)",
+          "tai": 2
+         },
+         {
+          "id": "middle-tile-pair",
+          "name": "將眼 (Two, five, or eight as eyes)",
+          "tai": 2
+         },
+         {
+          "id": "cross-suit-same-run",
+          "name": "相逢 (Same run, different suits)",
+          "tai": 3
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "riichi-instant-win",
+          "name": "一發",
+          "tai": 5
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": 2,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 813,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 27,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 4
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "old-young-run",
+          "name": "老少上 (Terminal runs)",
+          "tai": 3
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "visible-triple-win",
+          "name": "明絕 (Won on a tile already declared 3 times)",
+          "tai": 5
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸 (Self-draw)",
+          "tai": 1
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "dealerExtra": 3
+     },
+     {
+      "t": "win",
+      "at": 968,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 30,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "no-honors",
+          "name": "無字 (No honors)",
+          "tai": 2
+         },
+         {
+          "id": "middle-tile-pair",
+          "name": "將眼 (Two, five, or eight as eyes)",
+          "tai": 2
+         },
+         {
+          "id": "four-returns-to-one-open",
+          "name": "明四歸一 (Triplet + run, open)",
+          "tai": 5
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "river-bottom-win",
+          "name": "河底撈魚 (Winning off the final discard)",
+          "tai": 5
+         }
+        ]
+       }
+      ],
+      "from": 0,
+      "source": "scoring"
+     },
+     {
+      "t": "bonus",
+      "at": 1030,
+      "seat": 2,
+      "amount": 3,
+      "kind": "獎",
+      "name": "草"
+     },
+     {
+      "t": "win",
+      "at": 1082,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 16,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "no-honors",
+          "name": "無字 (No honors)",
+          "tai": 2
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         }
+        ]
+       }
+      ],
+      "from": 1,
+      "source": "scoring"
+     },
+     {
+      "t": "draw",
+      "at": 1248
+     },
+     {
+      "t": "win",
+      "at": 1374,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 26,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 4
+         },
+         {
+          "id": "wrong-seat-wind",
+          "name": "爛位風 (Wrong wind)",
+          "tai": 2
+         },
+         {
+          "id": "cross-suit-same-run",
+          "name": "相逢 (Same run, different suits)",
+          "tai": 3
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 3
+         }
+        ]
+       }
+      ],
+      "from": 0,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 1478,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 33,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "dragon-tile",
+          "name": "三元牌 (Dragon)",
+          "tai": 2
+         },
+         {
+          "id": "middle-tile-pair",
+          "name": "將眼 (Two, five, or eight as eyes)",
+          "tai": 2
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "visible-triple-win",
+          "name": "明絕 (Won on a tile already declared 3 times)",
+          "tai": 5
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "riichi-instant-win",
+          "name": "一發",
+          "tai": 5
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 5
+         }
+        ]
+       }
+      ],
+      "from": 3,
+      "source": "scoring"
+     },
+     {
+      "t": "bonus",
+      "at": 1489,
+      "seat": 0,
+      "amount": 5,
+      "kind": "獎",
+      "name": "暗槓"
+     },
+     {
+      "t": "win",
+      "at": 1599,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 24,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "kong",
+          "name": "槓 (Kong)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-seat-wind",
+          "name": "爛位風 (Wrong wind)",
+          "tai": 2
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "riichi-eat",
+          "name": "食叮",
+          "tai": 5
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": 2,
+      "source": "scoring"
+     },
+     {
+      "t": "bonus",
+      "at": 1745,
+      "seat": 0,
+      "amount": 3,
+      "kind": "獎",
+      "name": "草"
+     },
+     {
+      "t": "draw",
+      "at": 1767
+     },
+     {
+      "t": "win",
+      "at": 1867,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 22,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 4
+         },
+         {
+          "id": "wrong-seat-wind",
+          "name": "爛位風 (Wrong wind)",
+          "tai": 2
+         },
+         {
+          "id": "middle-tile-pair",
+          "name": "將眼 (Two, five, or eight as eyes)",
+          "tai": 2
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         }
+        ]
+       }
+      ],
+      "from": 1,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 2015,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 45,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 4
+         },
+         {
+          "id": "no-honors",
+          "name": "無字 (No honors)",
+          "tai": 2
+         },
+         {
+          "id": "all-runs",
+          "name": "平胡 (All runs)",
+          "tai": 5
+         },
+         {
+          "id": "missing-one-suit",
+          "name": "缺一門 (Missing one suit)",
+          "tai": 10
+         },
+         {
+          "id": "middle-tile-pair",
+          "name": "將眼 (Two, five, or eight as eyes)",
+          "tai": 2
+         },
+         {
+          "id": "identical-sequences-open",
+          "name": "明般高 (Identical runs, open)",
+          "tai": 5
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "visible-triple-win",
+          "name": "明絕 (Won on a tile already declared 3 times)",
+          "tai": 5
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         }
+        ]
+       }
+      ],
+      "from": 0,
+      "source": "scoring"
+     }
+    ],
+    "updatedAt": 0
+   },
+   {
+    "id": "kit-3",
+    "startedAt": 0,
+    "seats": [
+     "A",
+     "B",
+     "C",
+     "D"
+    ],
+    "firstDealer": 0,
+    "settings": {
+     "base": 0,
+     "dealerTai": 0,
+     "streakTai": 0,
+     "fanXue": false,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": false,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "bonus",
+      "at": 5,
+      "seat": 2,
+      "amount": 3,
+      "kind": "獎",
+      "name": "草"
+     },
+     {
+      "t": "bonus",
+      "at": 78,
+      "seat": 2,
+      "amount": 5,
+      "kind": "獎",
+      "name": "暗槓"
+     },
+     {
+      "t": "draw",
+      "at": 160
+     },
+     {
+      "t": "bonus",
+      "at": 162,
+      "seat": 0,
+      "amount": 5,
+      "kind": "獎",
+      "name": "圍骰"
+     },
+     {
+      "t": "win",
+      "at": 238,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 23,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 4
+         },
+         {
+          "id": "no-honors",
+          "name": "無字 (No honors)",
+          "tai": 2
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "riichi-instant-win",
+          "name": "一發",
+          "tai": 5
+         }
+        ]
+       }
+      ],
+      "from": 1,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 355,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 23,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 6
+         },
+         {
+          "id": "no-honors",
+          "name": "無字 (No honors)",
+          "tai": 2
+         },
+         {
+          "id": "shanpon-wait",
+          "name": "對碰 (Shanpon)",
+          "tai": 2
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": 1,
+      "source": "scoring"
+     },
+     {
+      "t": "bonus",
+      "at": 357,
+      "seat": 2,
+      "amount": 5,
+      "kind": "罰",
+      "name": "蛇骰"
+     },
+     {
+      "t": "win",
+      "at": 475,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 85,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "eight-pairs",
+          "name": "嚦咕嚦咕 (Eight Pairs)",
+          "tai": 50
+         },
+         {
+          "id": "orphans-four-return-hidden",
+          "name": "暗四歸 (All 4 of a tile, concealed)",
+          "tai": 15
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 4
+         },
+         {
+          "id": "middle-tile-pair",
+          "name": "將眼 (Two, five, or eight as eyes)",
+          "tai": 6
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 1
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         }
+        ]
+       }
+      ],
+      "from": 1,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 557,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 38,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "all-runs",
+          "name": "平胡 (All runs)",
+          "tai": 5
+         },
+         {
+          "id": "cross-suit-same-run",
+          "name": "相逢 (Same run, different suits)",
+          "tai": 6
+         },
+         {
+          "id": "twin-cross-suit-runs",
+          "name": "雙姊妹 (2 distinct 相逢 instances)",
+          "tai": 5
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "riichi-instant-win",
+          "name": "一發",
+          "tai": 5
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 3
+         }
+        ]
+       }
+      ],
+      "from": 1,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 702,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 18,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "no-flowers",
+          "name": "無花 (No flowers)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-seat-wind",
+          "name": "爛位風 (Wrong wind)",
+          "tai": 2
+         },
+         {
+          "id": "middle-tile-pair",
+          "name": "將眼 (Two, five, or eight as eyes)",
+          "tai": 2
+         },
+         {
+          "id": "three-color-step-up-open",
+          "name": "明三色步步高 (3 suits, runs increasing by 1, open)",
+          "tai": 5
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         }
+        ]
+       }
+      ],
+      "from": 3,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 859,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 41,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "kong",
+          "name": "槓 (Kong)",
+          "tai": 2
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 4
+         },
+         {
+          "id": "four-returns-to-one-open",
+          "name": "明四歸一 (Triplet + run, open)",
+          "tai": 5
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "visible-triple-win",
+          "name": "明絕 (Won on a tile already declared 3 times)",
+          "tai": 5
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸 (Self-draw)",
+          "tai": 1
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "sea-bottom-win",
+          "name": "海底撈月 (Winning off the final tile, self draw)",
+          "tai": 10
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "dealerExtra": 1
+     },
+     {
+      "t": "win",
+      "at": 977,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 67,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "sixteen-unrelated",
+          "name": "十六不搭 (Sixteen Unrelated Tiles)",
+          "tai": 50
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸 (Self-draw)",
+          "tai": 1
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring",
+      "dealerExtra": 1
+     },
+     {
+      "t": "draw",
+      "at": 1137
+     },
+     {
+      "t": "win",
+      "at": 1215,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 24,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "no-flowers",
+          "name": "無花 (No flowers)",
+          "tai": 2
+         },
+         {
+          "id": "dragon-tile",
+          "name": "三元牌 (Dragon)",
+          "tai": 2
+         },
+         {
+          "id": "middle-tile-pair",
+          "name": "將眼 (Two, five, or eight as eyes)",
+          "tai": 2
+         },
+         {
+          "id": "old-young-run",
+          "name": "老少上 (Terminal runs)",
+          "tai": 3
+         },
+         {
+          "id": "four-returns-to-one-open",
+          "name": "明四歸一 (Triplet + run, open)",
+          "tai": 5
+         },
+         {
+          "id": "cross-suit-same-run",
+          "name": "相逢 (Same run, different suits)",
+          "tai": 3
+         },
+         {
+          "id": "shanpon-wait",
+          "name": "對碰 (Shanpon)",
+          "tai": 2
+         }
+        ]
+       }
+      ],
+      "from": 3,
+      "source": "scoring"
+     },
+     {
+      "t": "draw",
+      "at": 1395
+     },
+     {
+      "t": "win",
+      "at": 1549,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 58,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "no-honors",
+          "name": "無字 (No honors)",
+          "tai": 2
+         },
+         {
+          "id": "all-runs",
+          "name": "平胡 (All runs)",
+          "tai": 5
+         },
+         {
+          "id": "middle-tile-pair",
+          "name": "將眼 (Two, five, or eight as eyes)",
+          "tai": 2
+         },
+         {
+          "id": "all-simples",
+          "name": "斷么 (All simples)",
+          "tai": 10
+         },
+         {
+          "id": "cross-suit-same-run",
+          "name": "相逢 (Same run, different suits)",
+          "tai": 6
+         },
+         {
+          "id": "twin-cross-suit-runs",
+          "name": "雙姊妹 (2 distinct 相逢 instances)",
+          "tai": 5
+         },
+         {
+          "id": "three-color-step-up-open",
+          "name": "明三色步步高 (3 suits, runs increasing by 1, open)",
+          "tai": 5
+         },
+         {
+          "id": "visible-exhausted-multi-wait",
+          "name": "絕絕 (Multi-way wait narrowed to one visible copy)",
+          "tai": 10
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸 (Self-draw)",
+          "tai": 1
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 3
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 1639,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 59,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "no-honors",
+          "name": "無字 (No honors)",
+          "tai": 2
+         },
+         {
+          "id": "all-runs",
+          "name": "平胡 (All runs)",
+          "tai": 5
+         },
+         {
+          "id": "missing-one-suit",
+          "name": "缺一門 (Missing one suit)",
+          "tai": 10
+         },
+         {
+          "id": "pure-straight-open",
+          "name": "明清龍 (Pure straight, open)",
+          "tai": 10
+         },
+         {
+          "id": "cross-suit-same-run",
+          "name": "相逢 (Same run, different suits)",
+          "tai": 6
+         },
+         {
+          "id": "twin-cross-suit-runs",
+          "name": "雙姊妹 (2 distinct 相逢 instances)",
+          "tai": 5
+         },
+         {
+          "id": "genuine-single-wait",
+          "name": "獨獨 (Genuine single wait)",
+          "tai": 2
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 5
+         }
+        ]
+       }
+      ],
+      "from": 2,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 1749,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 58,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "concealed-except-kongs",
+          "name": "門前清 (Concealed hand)",
+          "tai": 5
+         },
+         {
+          "id": "correct-flower",
+          "name": "正花 (Correct flower)",
+          "tai": 4
+         },
+         {
+          "id": "wrong-flower",
+          "name": "爛花 (Wrong flower)",
+          "tai": 2
+         },
+         {
+          "id": "no-honors",
+          "name": "無字 (No honors)",
+          "tai": 2
+         },
+         {
+          "id": "missing-one-suit",
+          "name": "缺一門 (Missing one suit)",
+          "tai": 10
+         },
+         {
+          "id": "identical-sequences-hidden",
+          "name": "暗般高 (Identical runs, concealed)",
+          "tai": 8
+         },
+         {
+          "id": "cross-suit-same-run",
+          "name": "相逢 (Same run, different suits)",
+          "tai": 6
+         },
+         {
+          "id": "concealed-riichi",
+          "name": "門清叮 (Concealed hand riichi)",
+          "tai": 10
+         },
+         {
+          "id": "riichi-instant-win",
+          "name": "一發",
+          "tai": 5
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": 0,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 1871,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 33,
+        "patterns": [
+         {
+          "id": "base-tai",
+          "name": "底 (Base)",
+          "tai": 5
+         },
+         {
+          "id": "no-flowers",
+          "name": "無花 (No flowers)",
+          "tai": 2
+         },
+         {
+          "id": "wrong-seat-wind",
+          "name": "爛位風 (Wrong wind)",
+          "tai": 4
+         },
+         {
+          "id": "dragon-tile",
+          "name": "三元牌 (Dragon)",
+          "tai": 2
+         },
+         {
+          "id": "small-five-suits",
+          "name": "小五門齊 (Small five suits)",
+          "tai": 10
+         },
+         {
+          "id": "shanpon-wait",
+          "name": "對碰 (Shanpon)",
+          "tai": 2
+         },
+         {
+          "id": "riichi",
+          "name": "叮 (Riichi)",
+          "tai": 5
+         },
+         {
+          "id": "dealer-streak",
+          "name": "莊 (Dealer)",
+          "tai": 3
+         }
+        ]
+       }
+      ],
+      "from": 1,
+      "source": "scoring"
+     },
+     {
+      "t": "draw",
+      "at": 2031
+     }
+    ],
+    "updatedAt": 0
+   },
+   {
+    "id": "kit-21",
+    "startedAt": 0,
+    "seats": [
+     "A",
+     "B",
+     "C",
+     "D"
+    ],
+    "firstDealer": 0,
+    "settings": {
+     "base": 0,
+     "dealerTai": 0,
+     "streakTai": 0,
+     "fanXue": false,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": false,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "win",
+      "at": 142,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 3,
+        "patterns": [
+         {
+          "id": "round-wind",
+          "name": "圈風",
+          "tai": 1
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         },
+         {
+          "id": "seat-flower",
+          "name": "正花",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "draw",
+      "at": 330
+     },
+     {
+      "t": "draw",
+      "at": 518
+     },
+     {
+      "t": "win",
+      "at": 695,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 3,
+        "patterns": [
+         {
+          "id": "dragon",
+          "name": "三元牌",
+          "tai": 1
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         },
+         {
+          "id": "no-flowers",
+          "name": "無花",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "draw",
+      "at": 882
+     },
+     {
+      "t": "win",
+      "at": 1015,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 3,
+        "patterns": [
+         {
+          "id": "all-runs",
+          "name": "平糊",
+          "tai": 1
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         },
+         {
+          "id": "seat-flower",
+          "name": "正花",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 1180,
+      "winners": [
+       {
+        "seat": 2,
+        "tai": 3,
+        "patterns": [
+         {
+          "id": "all-runs",
+          "name": "平糊",
+          "tai": 1
+         },
+         {
+          "id": "seat-flower",
+          "name": "正花 ×2",
+          "tai": 2
+         }
+        ]
+       }
+      ],
+      "from": 3,
+      "source": "scoring"
+     },
+     {
+      "t": "draw",
+      "at": 1369
+     },
+     {
+      "t": "draw",
+      "at": 1560
+     },
+     {
+      "t": "win",
+      "at": 1675,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 5,
+        "patterns": [
+         {
+          "id": "all-triplets",
+          "name": "對對糊",
+          "tai": 3
+         },
+         {
+          "id": "dragon",
+          "name": "三元牌",
+          "tai": 1
+         },
+         {
+          "id": "no-flowers",
+          "name": "無花",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": 2,
+      "source": "scoring"
+     },
+     {
+      "t": "draw",
+      "at": 1865
+     },
+     {
+      "t": "win",
+      "at": 2036,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 3,
+        "patterns": [
+         {
+          "id": "all-runs",
+          "name": "平糊",
+          "tai": 1
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         },
+         {
+          "id": "seat-flower",
+          "name": "正花",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     }
+    ],
+    "updatedAt": 0,
+    "style": "hk"
+   },
+   {
+    "id": "kit-22",
+    "startedAt": 0,
+    "seats": [
+     "A",
+     "B",
+     "C",
+     "D"
+    ],
+    "firstDealer": 0,
+    "settings": {
+     "base": 0,
+     "dealerTai": 0,
+     "streakTai": 0,
+     "fanXue": false,
+     "fanXueDouble": 5,
+     "fanXueTriple": 10,
+     "scoreCap": 999,
+     "drawKeepsDealer": true,
+     "jackpot": false,
+     "jackpotPerDraw": 5,
+     "lahRound": "up",
+     "tiRound": "up",
+     "showLah": true,
+     "seatReminder": true,
+     "highScore": 50,
+     "surrenderPrompt": 3,
+     "showTally": true,
+     "quickScan": true,
+     "chipsPrompt": true,
+     "tipsAutoHide": 30,
+     "bonusPresets": true,
+     "presetFlower": 5,
+     "presetGrass": 3,
+     "presetBoth": 8,
+     "presetKong": 5,
+     "presetChase": 5,
+     "presetChaseBig": 10,
+     "presetSnake": 5,
+     "presetTriple": 5,
+     "presetSevenOne": 30,
+     "presetOneSeven": 30,
+     "presetEightImmortals": 100,
+     "presetWrongCall": 5,
+     "zhaHu": 40
+    },
+    "events": [
+     {
+      "t": "draw",
+      "at": 185
+     },
+     {
+      "t": "win",
+      "at": 320,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 3,
+        "patterns": [
+         {
+          "id": "all-runs",
+          "name": "平糊",
+          "tai": 1
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         },
+         {
+          "id": "no-flowers",
+          "name": "無花",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 449,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 3,
+        "patterns": [
+         {
+          "id": "all-runs",
+          "name": "平糊",
+          "tai": 1
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         },
+         {
+          "id": "no-flowers",
+          "name": "無花",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "draw",
+      "at": 637
+     },
+     {
+      "t": "win",
+      "at": 816,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 3,
+        "patterns": [
+         {
+          "id": "dragon",
+          "name": "三元牌",
+          "tai": 1
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         },
+         {
+          "id": "no-flowers",
+          "name": "無花",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 1001,
+      "winners": [
+       {
+        "seat": 3,
+        "tai": 3,
+        "patterns": [
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         },
+         {
+          "id": "last-tile",
+          "name": "海底撈月",
+          "tai": 1
+         },
+         {
+          "id": "seat-flower",
+          "name": "正花",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "draw",
+      "at": 1183
+     },
+     {
+      "t": "draw",
+      "at": 1369
+     },
+     {
+      "t": "win",
+      "at": 1463,
+      "winners": [
+       {
+        "seat": 1,
+        "tai": 4,
+        "patterns": [
+         {
+          "id": "dragon",
+          "name": "三元牌",
+          "tai": 1
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         },
+         {
+          "id": "seat-flower",
+          "name": "正花 ×2",
+          "tai": 2
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "draw",
+      "at": 1649
+     },
+     {
+      "t": "win",
+      "at": 1802,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 3,
+        "patterns": [
+         {
+          "id": "dragon",
+          "name": "三元牌",
+          "tai": 1
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         },
+         {
+          "id": "seat-flower",
+          "name": "正花",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     },
+     {
+      "t": "win",
+      "at": 1896,
+      "winners": [
+       {
+        "seat": 0,
+        "tai": 3,
+        "patterns": [
+         {
+          "id": "dragon",
+          "name": "三元牌",
+          "tai": 1
+         },
+         {
+          "id": "self-draw",
+          "name": "自摸",
+          "tai": 1
+         },
+         {
+          "id": "seat-flower",
+          "name": "正花",
+          "tai": 1
+         }
+        ]
+       }
+      ],
+      "from": null,
+      "source": "scoring"
+     }
+    ],
+    "updatedAt": 0,
+    "style": "hk"
+   }
+  ],
+  "roster": [
+   {
+    "name": "Ann"
+   },
+   {
+    "name": "Bo"
+   },
+   {
+    "name": "Cy"
+   },
+   {
+    "name": "Di"
+   },
+   {
+    "name": "Eve"
+   }
+  ],
+  "settings": {
+   "base": 0,
+   "dealerTai": 1,
+   "streakTai": 2,
+   "fanXue": true,
+   "fanXueDouble": 5,
+   "fanXueTriple": 10,
+   "scoreCap": 999,
+   "drawKeepsDealer": true,
+   "jackpot": true,
+   "jackpotPerDraw": 5,
+   "lahRound": "up",
+   "tiRound": "up",
+   "showLah": true,
+   "seatReminder": true,
+   "highScore": 50,
+   "surrenderPrompt": 3,
+   "showTally": true,
+   "quickScan": true,
+   "chipsPrompt": true,
+   "tipsAutoHide": 30,
+   "bonusPresets": true,
+   "presetFlower": 5,
+   "presetGrass": 3,
+   "presetBoth": 8,
+   "presetKong": 5,
+   "presetChase": 5,
+   "presetChaseBig": 10,
+   "presetSnake": 5,
+   "presetTriple": 5,
+   "presetSevenOne": 30,
+   "presetOneSeven": 30,
+   "presetEightImmortals": 100,
+   "presetWrongCall": 5,
+   "zhaHu": 50
+  }
+ }
+}
