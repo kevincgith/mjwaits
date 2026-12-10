@@ -2,10 +2,11 @@
 // - Scoring, Waits, Drills - and each style's table rules as its 設定 sheet
 // saved them. A game (Ledger, Play, an online table) keeps its own style.
 //
-// Styles other than HKTW are still being built, so each hides behind a
-// flag until it's tested end to end: open the app once with ?styles=hk (a
-// comma list; ?styles=off for none), and the header shows the style chip
-// from then on.
+// Styles other than HKTW are still being tried, so each hides behind a
+// flag: the developer sheet's Style switches (three taps on the logo, then
+// Tools), or the app opened once with ?styles=hk (a comma list; ?styles=off
+// for none). A style shown is offered in Play, the Ledger and online tables,
+// and the developer sheet picks the tools' style among those shown.
 
 import { DEFAULT_STYLE, STYLES, engineFor, isStyle, styleOf, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 
@@ -35,6 +36,15 @@ export function enabledStyles(search: string = typeof window === "undefined" ? "
   if (asked !== null) write(FLAG_KEY, asked === "off" ? "" : asked);
   const on = new Set((read(FLAG_KEY) ?? "").split(",").filter(isStyle));
   return STYLES.filter((s) => s === DEFAULT_STYLE || on.has(s));
+}
+
+/** Shows a style past HKTW, or hides it again (HKTW is always shown). */
+export function showStyle(style: MjStyle, on: boolean): MjStyle[] {
+  const shown = new Set(enabledStyles(""));
+  if (on) shown.add(style);
+  else shown.delete(style);
+  write(FLAG_KEY, STYLES.filter((s) => s !== DEFAULT_STYLE && shown.has(s)).join(","));
+  return enabledStyles("");
 }
 
 /** The tools' style, if it's still shown. */
