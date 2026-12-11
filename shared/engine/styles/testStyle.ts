@@ -43,6 +43,8 @@ const ZZ_ENGINE: StyleEngine<ZzRules, object> = {
   waits: (tiles, melds) => getWaits(tiles, melds),
   shanten: (tiles, melds) => shanten(tiles, melds),
   longShots: () => ({ orphans: Infinity, pairs: Infinity }),
+  // Its base, and 門清 while nothing's called: past that, a step back.
+  aimShanten: (v, least) => shanten(v.tiles, ZZ_SHAPE.melds - v.melds.length) + (1 + (v.melds.every((m) => m.concealed) ? 1 : 0) >= least ? 0 : 1),
 
   minWin: (r) => r.minPoints,
   maxWin: (r) => r.maxPoints,

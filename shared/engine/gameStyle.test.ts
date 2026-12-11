@@ -26,7 +26,7 @@ import {
   type GameState,
 } from "./game";
 import { allTileKinds, analyzeDiscardChoices, parseHand, tileKey, type HandShape, type Tile } from "./mahjong";
-import { botClaimFor, botThoughts, botTurnFor, profileById, rateDiscardsFor, shortOfLeastWin, specialRoutes } from "./bots";
+import { botClaimFor, botThoughts, botTurnFor, inMood, profileById, rateDiscardsFor, shortOfLeastWin, specialRoutes } from "./bots";
 import { DEFAULT_HK_RULES } from "./styles/hkScoring";
 import { HK_ENGINE } from "./styles/hk";
 
@@ -454,14 +454,57 @@ describe("HK at Play's table", () => {
     const p = base.players[1];
     // 平糊 + 門前清 + 無花: 3番 off a discard - worth a win at 3番起糊.
     expect(shortOfLeastWin(base, 1, parseHand("123456m789t234b5b"), p, 0)).toBe(0);
-    // At 6番起糊: not even a 自摸 gets there - set back more than a step.
-    const six = { ...base, styleRules: { ...COUNTS_CONCEALED, minFan: 6 } };
-    expect(shortOfLeastWin(six, 1, parseHand("123456m789t234b5b"), p, 0)).toBeGreaterThan(1);
-    // At 4番起糊: only on a 自摸.
+    // At 4番起糊: only on a 自摸 - no wait to sit on, more than a step back.
     const four = { ...base, styleRules: { ...COUNTS_CONCEALED, minFan: 4 } };
-    expect(shortOfLeastWin(four, 1, parseHand("123456m789t234b5b"), p, 0)).toBeCloseTo(0.4);
+    const selfOnly = shortOfLeastWin(four, 1, parseHand("123456m789t234b5b"), p, 0);
+    expect(selfOnly).toBeGreaterThan(1);
+    // At 6番起糊: not even a 自摸 gets there - further back still.
+    const six = { ...base, styleRules: { ...COUNTS_CONCEALED, minFan: 6 } };
+    expect(shortOfLeastWin(six, 1, parseHand("123456m789t234b5b"), p, 0)).toBeGreaterThan(selfOnly);
     // HKTW: any win counts.
     expect(shortOfLeastWin({ ...base, style: undefined, styleRules: undefined }, 1, parseHand("123456m789t234b5b555z"), p, 0)).toBe(0);
+  });
+
+  // Seat 1 to throw `hand`, holding `melds`, no flowers.
+  const toThrow = (hand: string, melds: GameState["players"][number]["melds"] = []): GameState => {
+    const s = hk();
+    const base: GameState = { ...s, firstGoAround: false, discardsMade: 8, players: s.players.map((p) => ({ ...p, melds: [], flowers: [], discards: [], played: true as const })) };
+    base.players[1] = { ...base.players[1], hand: parseHand(hand), melds };
+    base.phase = { kind: "turn", seat: 1, drawn: base.players[1].hand[base.players[1].hand.length - 1], replacement: null };
+    return base;
+  };
+
+  it("the bots build for 3番 off a discard, not a quick ready hand a 自摸 alone might pay", () => {
+    // 123m called: 無花 is all it has. Throwing 9m is ready at once - on a
+    // 1番 hand no one could pay. A 3t or 4t keeps 混一色 (萬 and honours).
+    const s = toThrow("456789m55z34t9m", [{ kind: "run", tiles: parseHand("123m"), concealed: false, from: 0 }]);
+    const best = rateDiscardsFor(s, 1, { ...profileById("veteran"), caution: 0 })[0];
+    expect(["t3", "t4"]).toContain(tileKey(best.tile));
+  });
+
+  it("HK's bots play the open, pushing game: less caution and slower to fold than at HKTW", () => {
+    const wall = profileById("wall");
+    const atHk = inMood(wall, hk(), 1);
+    expect(atHk.caution).toBeCloseTo(wall.caution * 0.45);
+    expect(atHk.foldAt).toBeCloseTo(Math.min(1, wall.foldAt * 1.4));
+    // HKTW: as the profile says.
+    expect(inMood(wall, newGame(), 1)).toBe(wall);
+  });
+
+  it("the bots pung a value pair toward 3番, and leave a pung that only spends 門前清", () => {
+    // Concealed, the hands have 無花 and 門前清 (2番); a call gives up 門前清.
+    const claimOn = (hand: string, tile: string): GameState => {
+      const s = toThrow(hand);
+      s.players[1] = { ...s.players[1], hand: parseHand(hand) };
+      s.phase = { kind: "claims", tile: parseHand(tile)[0], from: 0 };
+      return s;
+    };
+    // A 萬 hand with a 中 pair: 碰 中 is on the way to 混一色 + 中 (4番).
+    const flush = botClaimFor(claimOn("12345m789m77z5z1t", "7z"), 1, { ...profileById("veteran"), slip: 0 }, () => 0.99);
+    expect(flush?.kind).toBe("pung");
+    // A plain hand with a 9b pair: 碰 9b spends 門前清 for nothing.
+    const plain = botClaimFor(claimOn("123m456t78b99b234m", "9b"), 1, { ...profileById("veteran"), slip: 0 }, () => 0.99);
+    expect(plain).toBeNull();
   });
 });
 
