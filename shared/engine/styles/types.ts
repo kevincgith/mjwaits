@@ -9,7 +9,7 @@
 // no browser APIs (the Worker runs it too).
 
 import type { Tile } from "../mahjong";
-import type { BonusTile, ParsedScoringHand, Wind } from "../scoring";
+import type { BonusTile, MeldDeclaration, ParsedScoringHand, Wind } from "../scoring";
 import type { MjStyle, StyleLabel, StyleShape } from "./style";
 
 /** What a hand was won on - the part of the situation every style shares. */
@@ -55,6 +55,18 @@ export interface StyleWin {
 }
 
 /** A winner's meld as 包 reads it: who it came from (null: concealed). */
+/** A hand in progress, as a bot plans it (StyleEngine.aimShanten). */
+export interface AimView {
+  /** The concealed tiles. */
+  tiles: Tile[];
+  melds: readonly MeldDeclaration[];
+  bonus: BonusTile[];
+  seatWind: Wind;
+  roundWind: Wind;
+  /** Copies of a kind not in sight, as far as the bot can tell. */
+  unseen(t: Tile): number;
+}
+
 export interface BaoMeld {
   kind: "run" | "triplet" | "kong";
   tiles: Tile[];
@@ -145,6 +157,13 @@ export interface PlayFeatures {
    */
   callBack?: "barred" | "unless-bao";
   /**
+   * How the style's game is played, for the bots: factors on every bot's
+   * own caution (danger avoided when throwing) and foldAt (how ready the
+   * table must look before it folds; 1 and over, never). Undefined, the
+   * bots play as their profiles say (HKTW, where they were tuned).
+   */
+  botLean?: { caution: number; foldAt: number };
+  /**
    * 包自摸 off a kong: a 自摸 off the replacement of a kong claimed off a
    * discard is paid by that discarder alone (the table's 包自摸 setting).
    */
@@ -201,6 +220,13 @@ export type StyleEngine<R = unknown, X extends object = object> = StyleEngineBas
          * for one the style or table doesn't play.
          */
         longShots(tiles: Tile[], rules: R): LongShots;
+        /**
+         * Exchanges from ready on a hand that wins off a discard worth
+         * `least` or more (the style's unit) - the nearest of the plans
+         * that score that much, counting nothing for luck (自摸, 槓上).
+         * How the bots build for the table's least win.
+         */
+        aimShanten(view: AimView, least: number, rules: R): number;
       }
   );
 

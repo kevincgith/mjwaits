@@ -38,6 +38,7 @@ import {
   handWaits,
   leastWin,
   gameStyle,
+  playFeatures,
   tableRules,
   styleScoreWin,
 } from "./game";
@@ -345,8 +346,17 @@ export function learnedProfile(style: string): BotProfile {
 export const profileById = (id: string): BotProfile => BOT_PROFILES.find((p) => p.id === id) ?? BOT_PROFILES.find((p) => p.id === "veteran")!;
 
 // The profile as it plays right now: its settings moved by its temper, by
-// how far its game has swung (Feel.form). A small swing moves nothing.
+// how far its game has swung (Feel.form) - a small swing moves nothing -
+// and by how the style's game is played (PlayFeatures.botLean: HK's open,
+// pushing game).
 export function inMood(profile: BotProfile, s: GameState, seat: number): BotProfile {
+  const lean = playFeatures(s).botLean;
+  const out = moodOf(profile, s, seat);
+  if (!lean) return out;
+  return { ...out, caution: out.caution * lean.caution, foldAt: Math.min(1, out.foldAt * lean.foldAt) };
+}
+
+function moodOf(profile: BotProfile, s: GameState, seat: number): BotProfile {
   const form = s.feel?.form[seat] ?? 0;
   const shift = form < 0 ? profile.temper?.losing : profile.temper?.winning;
   const by = Math.abs(form);
@@ -525,28 +535,47 @@ const clamp = (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 // ---- A style's least win (HK's 起糊) --------------------------------------
 //
 // At a table where a win must be worth so much, a quick hand that can't get
-// there is no hand: the bots steer for value as they build, and keep a
-// cheap call off a hand that needs its 門前清.
+// there is no hand. As a person would, the bots pick the 番 early - a flush,
+// 對對糊, an honour pair to pung, 門前清 and 平糊 (the style's own plans,
+// StyleEngine.aimShanten) - and build to the nearest plan that's worth it:
+// a discard or a call is judged by how far it leaves the hand from that,
+// not from any ready hand, and a wait only a 自摸 could pay is no wait.
 
-// What `hand` (with `p`'s melds and flowers) looks like being worth, in the
-// style's unit, before it's ready: handValue's read (flush, pungs, honours,
-// 門清 - near enough HK's 番 too), its own flowers (or none at all), and
-// half a 番 for the 自摸 / 平糊 it may pick up.
-function fanEstimate(s: GameState, seat: number, hand: Tile[], p: Player): number {
-  const flowers = engineFor(gameStyle(s)).bonusValue(p.flowers, seatWind(seat, s.dealer), tableRules(s));
-  return 0.8 * handValue(s, seat, hand, p) + flowers + 0.5;
+// How far `hand` (with `p`'s melds and flowers) is from ready on a hand
+// worth the least win off a discard: the style's own plans (HK's 混一色,
+// 對對糊, honour pungs, 門前清 and 平糊...), counting nothing for a 自摸
+// that may never come. Null for a style with no least win to plan for.
+function aimShanten(s: GameState, seat: number, hand: Tile[], p: Player, unseen: Map<string, number>): number | null {
+  const engine = engineFor(gameStyle(s));
+  if (engine.builtIn) return null;
+  const view = { tiles: hand, melds: p.melds, bonus: p.flowers, seatWind: seatWind(seat, s.dealer), roundWind: s.roundWind, unseen: (t: Tile) => unseen.get(tileKey(t)) ?? 0 };
+  return engine.aimShanten(view, leastWin(s), tableRules(s));
 }
 
+// How far back, in shanten steps, a ready hand is set when its waits win
+// only on a 自摸, and when they don't win at all: a real player doesn't sit
+// on a wait that can't be paid off a discard - it's a step from a hand that
+// can, and keeps building.
+// (Tuned in HK self-play: the bots then sit ready mostly on waits a
+// discard pays, and 自摸 is about a third of their wins, as at a real table.)
+const SELF_DRAW_ONLY_SHORT = 1.6;
+const DEAD_WAIT_SHORT = 2.6;
+// Each step a plan for the least win needs beyond the plain shape, counted
+// a little over a plain step: a hand that can't be paid is worth less than
+// one that's simply slow.
+const PLAN_WEIGHT = 1.5;
+
 // How far short of the least win a hand held after a discard (`rest`, this
-// far from ready) falls, in shanten steps - 0 where any win counts or it
-// looks worth enough. Ready, it's scored on its waits: worth a win off a
-// discard, nothing; only on a 自摸, a little; never, more than a step back.
-export function shortOfLeastWin(s: GameState, seat: number, rest: Tile[], p: Player, sh: number): number {
+// far from ready) falls, in shanten steps - 0 where any win counts. Building,
+// it's the extra steps its nearest plan worth the least win needs; ready,
+// it's scored on its waits: worth a win off a discard, nothing; only on a
+// 自摸, more than a step back (no one sits waiting on luck); never, further.
+export function shortOfLeastWin(s: GameState, seat: number, rest: Tile[], p: Player, sh: number, unseen: Map<string, number> = unseenCounts(s, seat)): number {
   const least = leastWin(s);
   if (least <= 1) return 0;
   if (sh > 0) {
-    const short = least - fanEstimate(s, seat, rest, p);
-    return short <= 0 ? 0 : 0.35 * short * (sh <= 2 ? 1 : 0.5);
+    const aim = aimShanten(s, seat, rest, p, unseen);
+    return aim === null ? 0 : PLAN_WEIGHT * Math.max(0, aim - sh);
   }
   const waits = handWaits(s, rest, meldsNeeded(p, s));
   if (!waits.length) return 0;
@@ -560,7 +589,7 @@ export function shortOfLeastWin(s: GameState, seat: number, rest: Tile[], p: Pla
       // (Not scorable: no help.)
     }
   }
-  return selfDrawOnly ? 0.4 : 1.2;
+  return selfDrawOnly ? SELF_DRAW_ONLY_SHORT : DEAD_WAIT_SHORT;
 }
 
 // ---- Reading the table --------------------------------------------------
@@ -837,7 +866,7 @@ export function rateDiscardsFor(s: GameState, seat: number, profile: BotProfile)
     const d = danger(s, seat, t, profile.read, unseen, profile.focus, view, profile.pullSense ?? 1, profile.grudge ?? 0);
     // In shanten steps: one step = 1.
     // (At a table with a least win, a hand that can't reach it is set back.)
-    const build = -sh + 0.5 * profile.speed * (acc / (acc + 25)) + 0.07 * profile.greed * value - shortOfLeastWin(s, seat, rest, p, sh);
+    const build = -sh + 0.5 * profile.speed * (acc / (acc + 25)) + 0.07 * profile.greed * value - shortOfLeastWin(s, seat, rest, p, sh, unseen);
     out.push({ tile: t, shanten: sh, acceptance: acc, value, danger: d, score: 0, build });
   }
   const best = out.reduce((a, b) => (b.build > a.build ? b : a));
@@ -939,17 +968,26 @@ export function botClaimFor(s: GameState, seat: number, own: BotProfile, rng: Rn
     // 叮 declared (that hand couldn't win again), nor off someone it has a
     // score to settle with.
     // (A 拉 or 踢 on the discarder counts toward it.)
-    // (minTai is in HKTW's 台, where 10 makes a big win: another style's
-    // unit scaled to it - never past that style's big win, where a limit's near.)
+    // (minTai is in HKTW's 台, where 10 makes a big win. At a table with a
+    // least win, a win is already a hand built for it: the most it lets go
+    // is a bare least win, while the wall's deep.)
     const engine = engineFor(gameStyle(s));
-    const bar = engine.builtIn ? profile.minTai : Math.min((profile.minTai * engine.bigWin) / 10, engine.bigWin);
+    const least = leastWin(s);
+    const bar = engine.builtIn ? profile.minTai : least > 1 ? least + Math.max(0, profile.minTai) / 30 : Math.min((profile.minTai * engine.bigWin) / 10, engine.bigWin);
     if (profile.minTai > 0 && !p.riichi && !bearsGrudge(s, seat, from, profile) && liveTilesLeft(s) > 36 && winTai(s, seat) + lahAddOn(s.lahs, seat, from).amount < bar) return null;
     return { kind: "win" };
   }
   const melds = meldsNeeded(p, s);
-  const now = shanten(p.hand, melds, specialRoutes(s, seat, profile, unseenCounts(rememberedView(s, seat, profile.memory), seat)));
+  const unseen = unseenCounts(rememberedView(s, seat, profile.memory), seat);
+  const now = shanten(p.hand, melds, specialRoutes(s, seat, profile, unseen));
   if (folding(s, seat, now, profile)) return null;
   const valueNow = handValue(s, seat, p.hand, p);
+  // At a table with a least win (HK's 起糊) a call is judged by how far it
+  // leaves the hand from a hand worth that much - what it gives up (門前清,
+  // a flush) counted in, so no flat price for opening the hand.
+  const planned = leastWin(s) > 1;
+  const distance = (rest: Tile[], pl: Player, sh: number) => (planned && Number.isFinite(sh) ? sh + shortOfLeastWin(s, seat, rest, pl, sh, unseen) : sh);
+  const distNow = distance(p.hand, p, now);
   const concealed = p.melds.every((m) => m.concealed);
 
   // Shanten and value after the call and its best discard.
@@ -963,23 +1001,26 @@ export function botClaimFor(s: GameState, seat: number, own: BotProfile, rng: Rn
     const p2: Player = { ...p, melds: [...p.melds, meld] };
     if (kind === "kong") {
       const sh = shanten(rest, melds - 1);
-      return { sh, value: handValue(s, seat, rest, p2), short: shortOfLeastWin(s, seat, rest, p2, sh) };
+      return { sh, value: handValue(s, seat, rest, p2), dist: distance(rest, p2, sh) };
     }
+    // The best discard after it: nearest ready (or, planning, nearest a
+    // hand worth the least win), then the most value.
     let sh = Infinity;
+    let dist = Infinity;
     let value = 0;
-    let best: Tile[] = rest;
     for (const t of rest) {
       if (!waived && barred(t)) continue;
       const r2 = removeTiles(rest, [t]);
       const s2 = shanten(r2, melds - 1);
+      const d2 = distance(r2, p2, s2);
       const v2 = handValue(s, seat, r2, p2);
-      if (s2 < sh || (s2 === sh && v2 > value)) {
+      if (d2 < dist || (d2 === dist && v2 > value)) {
         sh = s2;
+        dist = d2;
         value = v2;
-        best = r2;
       }
     }
-    return { sh, value, short: sh === Infinity ? 0 : shortOfLeastWin(s, seat, best, p2, sh) };
+    return { sh, value, dist };
   };
 
   let best: { claim: Claim; score: number } | null = null;
@@ -987,16 +1028,14 @@ export function botClaimFor(s: GameState, seat: number, own: BotProfile, rng: Rn
     if (o.kind === "win") continue;
     const used = o.kind === "chow" ? o.tiles : o.kind === "kong" ? [tile, tile, tile] : [tile, tile];
     const res = after(used, o.kind === "chow" ? "run" : o.kind === "kong" ? "kong" : "triplet");
-    const gain = now - res.sh;
+    const gain = distNow - res.dist;
     let score = gain * (0.55 + 0.45 * profile.callAppetite) + 0.25 * profile.greed * (res.value - valueNow);
     // Giving up 門清 costs a tai (more with a self-draw); the patient player feels it.
-    if (concealed) score -= (1 - profile.callAppetite) * 0.7 + 0.1;
+    if (concealed && !planned) score -= (1 - profile.callAppetite) * 0.7 + 0.1;
     if (o.kind === "chow") score -= 0.15;
     if (o.kind === "kong") score += 0.6; // 槓 scores and draws a replacement
-    if (isValueHonor(tile, s, seat) && o.kind !== "chow") score += 0.5;
+    if (isValueHonor(tile, s, seat) && o.kind !== "chow") score += planned ? 0.2 : 0.5;
     if (gain < 0) score -= 1;
-    // A call that leaves the hand short of the table's least win (HK's 起糊).
-    score -= 1.5 * res.short;
     if (!best || score > best.score) best = { claim: o, score };
   }
   if (!best) return null;

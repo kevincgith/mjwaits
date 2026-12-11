@@ -7,6 +7,7 @@ import { STYLE_LABEL, STYLE_SHAPE } from "./style";
 import { hkShanten, hkSpecialDistances, hkWaits, isHkComplete } from "./hkShape";
 import { DEFAULT_HK_RULES, HK_PATTERN_BY_ID, hkBonusFan, hkRulesOf, scoreHkHand, type HkContext, type HkRules } from "./hkScoring";
 import { hkBao, hkFalseWin, hkPayments } from "./hkMoney";
+import { hkAimShanten } from "./hkAim";
 
 export type HkSituationExtra = Pick<HkContext, "kongDraw" | "kongOnKong" | "lastTile" | "robKong" | "heavenly" | "flowerWin">;
 
@@ -25,6 +26,7 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
   waits: (tiles, meldsNeeded, rules) => hkWaits(tiles, meldsNeeded, shapeRules(rules)),
   shanten: (tiles, meldsNeeded, rules) => hkShanten(tiles, meldsNeeded, shapeRules(rules)),
   longShots: (tiles, rules) => hkSpecialDistances(tiles, shapeRules(rules)),
+  aimShanten: hkAimShanten,
 
   minWin: (rules) => Math.max(0, rules.minFan),
   maxWin: (rules) => rules.limitFan,
@@ -86,6 +88,10 @@ export const HK_ENGINE: StyleEngine<HkRules, HkSituationExtra> = {
     // HKMA: a passed-up pung's 跟張, or the tile you just threw, may be
     // called - unless the call would make its thrower answer for 包.
     callBack: "unless-bao",
+    // HK is an open, pushing game: in self-play bots at well under half
+    // their HKTW caution, and slower to fold, won clearly more off bots
+    // playing as tuned for HKTW (and far fewer hands ran dry).
+    botLean: { caution: 0.45, foldAt: 1.4 },
     kongBao: false,
     // HKMA rule 14: 槓後自摸不用包 - no 十二章包 / 大三元包 on a 槓上自摸.
     baoOnKongDraw: false,
