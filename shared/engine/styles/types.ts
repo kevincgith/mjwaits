@@ -65,8 +65,6 @@ export interface StyleWin {
   discarder: number | null;
   /** 包自摸: on a self-draw, the one seat that pays everyone's share. */
   bao?: number | null;
-  /** Which 包 it is (Bao.rule), where the style pays them differently (JP: a double 大四喜). */
-  baoRule?: string;
   /** The score's points (StyleScore.points), for a style that pays by them. */
   points?: number;
   /** The dealer, the counters (本場) and the sticks on the table (供託), for a match style. */

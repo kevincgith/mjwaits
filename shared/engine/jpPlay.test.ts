@@ -249,6 +249,30 @@ describe("JP at Play's table", () => {
       expect(won.phase.result.gameEnd).toBeUndefined();
       expect(nextHand(won).roundWind).toBe(2);
     });
+    it("in West: the dealer keeping the deal comes first - someone else at 30000 plays on", () => {
+      // Seat 2 deals and wins 5800 off seat 1; seat 0 already has 31000.
+      const won = winAt(3, 2, [31000, 26000, 20000, 23000]);
+      if (won.phase.kind !== "over") throw new Error("not over");
+      expect(won.phase.result.gameEnd).toBeUndefined();
+      const next = nextHand(won);
+      expect([next.roundWind, next.dealer, next.match?.honba]).toEqual([3, 2, 1]);
+    });
+    it("in West: the dealer on top at 30000 stops it", () => {
+      const won = winAt(3, 2, [20000, 26000, 29000, 25000]);
+      if (won.phase.kind !== "over") throw new Error("not over");
+      expect(won.phase.result.gameEnd?.[0].seat).toBe(2);
+    });
+    it("in West: a dealer tied on top ends it when nearer the first dealer", () => {
+      // West 1: seat 0 deals (the first dealer), wins 5800 off seat 1 to 31000 - level with seat 3.
+      const s = table({ 0: "234567m234t45b55t" }, { roundWind: 3, dealer: 0, styleRules: { westRound: true }, match: { points: [25200, 20000, 22800, 31000], honba: 0, sticks: 0 } });
+      s.players[0].riichi = { state: "riichi", discard: 0, ippatsu: false };
+      s.players[0].discards = [t("1z")];
+      s.dora = { indicators: Array(5).fill(t("1z")), ura: Array(5).fill(t("1z")), shown: 1 };
+      const won = resolveClaims(onDiscard(s, 1, "3b"), [{ kind: "win" }, null, null, null]);
+      if (won.phase.kind !== "over") throw new Error("not over");
+      expect(won.match!.points[0]).toBe(31000);
+      expect(won.phase.result.gameEnd?.[0].seat).toBe(0);
+    });
     it("bust still ends it at once", () => {
       const won = winAt(3, 1, [26000, 1000, 27000, 46000]);
       if (won.phase.kind !== "over") throw new Error("not over");
@@ -414,5 +438,42 @@ describe("JP rules as Tenhou plays them (a review's findings)", () => {
     const claim = onDiscard(table({ 1: "111m234567m55b6z" }), 0, "1m");
     claim.players[0].melds = s.players[0].melds;
     expect(claimOptions(claim, 1).some((c) => c.kind === "kong")).toBe(false);
+  });
+});
+
+describe("JP as Tenhou plays it (checked against its rules page)", () => {
+  const junk = "1357m1357t1357b7z";
+
+  it("国士無双 can't rob a concealed kong", () => {
+    const s = onTurn(table({ 0: junk, 1: "9m19t19b12345677z", 2: "1111m234t567b89b5z", 3: junk }), 2, "6z");
+    const k = applyTurnMove(s, { kind: "concealedKong", tile: t("1m") });
+    expect(k.phase.kind).toBe("turn");
+  });
+
+  it("喰い替え: no 吃 that would leave only barred tiles to throw", () => {
+    const melds = ["2z", "3z", "4z"].map((x) => ({ kind: "triplet" as const, tiles: parseHand(x + x + x), concealed: false, from: 0 }));
+    // 4456m: 吃 7m with 56 bars 7 and 4 - and leaves 44.
+    const s = onDiscard(table({ 0: junk, 1: "4456m", 2: junk, 3: junk }), 0, "7m");
+    s.players[1].melds = melds;
+    expect(claimOptions(s, 1).some((c) => c.kind === "chow")).toBe(false);
+    // 4556m: leaves 45 - the 5 may go.
+    const ok = onDiscard(table({ 0: junk, 1: "4556m", 2: junk, 3: junk }), 0, "7m");
+    ok.players[1].melds = melds;
+    expect(claimOptions(ok, 1).some((c) => c.kind === "chow")).toBe(true);
+  });
+
+  it("an added kong's indicator turns before the next kong's replacement draw", () => {
+    const s = onTurn(table({ 0: junk, 1: "1111m2z234t56b", 2: junk, 3: junk }), 1, "9b");
+    s.players[1].melds = [{ kind: "triplet", tiles: parseHand("222z"), concealed: false, from: 0 }];
+    const added = applyTurnMove(s, { kind: "addedKong", tile: t("2z") });
+    expect([added.dora?.shown, added.dora?.pending]).toEqual([1, 1]);
+    const both = applyTurnMove(added, { kind: "concealedKong", tile: t("1m") });
+    expect([both.dora?.shown, both.dora?.pending]).toEqual([3, undefined]);
+  });
+
+  it("four kongs at most, with the abortive draws off too", () => {
+    const s = onTurn(table({ 1: "1111m234567m55b" }, { styleRules: { abortiveDraws: false } }), 1, "7z");
+    s.players[0].melds = ["2z", "3z", "4z", "5z"].map((k) => ({ kind: "kong" as const, tiles: parseHand(k + k + k + k), concealed: true, from: null }));
+    expect(kongOptions(s.players[1], s.phase, s)).toEqual([]);
   });
 });

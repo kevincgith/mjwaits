@@ -28,8 +28,9 @@ export interface JpWin {
   sticks: number;
   /**
    * 包 (責任払い): the seat responsible for a 大三元 / 大四喜, and the 基本点
-   * that yakuman is worth. On a ツモ they pay it all; on another's ロン they
-   * and the discarder pay half each. The rest of the hand is paid as usual.
+   * they answer for (JP_ENGINE: the whole hand, as Tenhou). On a ツモ they pay
+   * it all; on another's ロン they and the discarder pay half each; and they
+   * pay the 本場. Any 基本点 past it is paid as usual.
    */
   pao?: { seat: number; basic: number } | null;
 }
@@ -75,10 +76,11 @@ export function jpWinPayments(win: JpWin, seats = 4): number[] {
     }
   }
   // 本場: 300 off a discard (from the discarder), 100 from each on a ツモ -
-  // on a 包 ツモ the responsible player pays them all.
+  // under 包 the responsible player pays them all, ロン or ツモ (Tenhou:
+  // 積み棒は包).
   if (win.honba > 0) {
-    if (discarder !== null) move(discarder, HONBA_POINTS * win.honba);
-    else if (pao && paoBasic > 0) move(pao.seat, HONBA_POINTS * win.honba);
+    if (pao && paoBasic > 0) move(pao.seat, HONBA_POINTS * win.honba);
+    else if (discarder !== null) move(discarder, HONBA_POINTS * win.honba);
     else for (let s = 0; s < seats; s++) if (s !== winner) move(s, (HONBA_POINTS / (seats - 1)) * win.honba);
   }
   // The sticks come off the table, not a player: the winner just gains them.

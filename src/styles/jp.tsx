@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { DEFAULT_JP_RULES, type JpRules } from "@mjwaits/shared/engine/styles/jpRules";
 import type { JpSituationExtra } from "@mjwaits/shared/engine/styles/jp";
 import type { StyleScore } from "@mjwaits/shared/engine/styles/index";
+import { JP_YAKU, type JpYaku } from "@mjwaits/shared/engine/styles/jpScoring";
 import type { StyleRulesSheetProps, StyleSituationProps, StyleUi } from "./types";
 
 type JpSituation = JpSituationExtra & { selfDraw: boolean };
@@ -122,9 +123,9 @@ function JpRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<JpRules
     row(label, <Choice label={label} value={onOff(rules[key] as boolean)} options={[["on", on], ["off", off]]} onChange={(v) => set({ [key]: v === "on" } as Partial<JpRules>)} />);
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet hk-rules-sheet" role="dialog" aria-modal="true" aria-label="Riichi rules" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet hk-rules-sheet" role="dialog" aria-modal="true" aria-label="日麻 rules" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-header">
-          <span className="sheet-title">Riichi rules</span>
+          <span className="sheet-title">日麻 設定 Rules</span>
           <button type="button" className="sheet-close" onClick={onClose} aria-label="Close">
             ✕
           </button>
@@ -163,6 +164,7 @@ function JpRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<JpRules
           {toggle("Bust ends the game", "bust")}
           {toggle("Dealer in 1st can stop at the end", "agariyame")}
           {toggle(`West round if nobody has ${rules.returnPoints}`, "westRound")}
+          <YakuList rules={rules} />
           <div className="hk-rule-row">
             <span />
             <button type="button" className="sheet-switch" onClick={() => onChange(DEFAULT_JP_RULES)} disabled={JSON.stringify(rules) === JSON.stringify(DEFAULT_JP_RULES)}>
@@ -172,6 +174,55 @@ function JpRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<JpRules
         </div>
       </div>
     </div>
+  );
+}
+
+// What a 役 is worth at this table: 飜 concealed, and called (or not at all).
+function yakuValue(y: JpYaku, rules: JpRules): string {
+  if (y.yakuman) return y.open === null ? "役滿 · concealed only" : "役滿";
+  const open = y.id === "tanyao" && !rules.openTanyao ? null : y.open;
+  if (open === null) return `${y.closed} han · concealed only`;
+  return open === y.closed ? `${y.closed} han` : `${y.closed} han · ${open} called`;
+}
+
+// The 役 at a glance, by what they're worth concealed, and how a hand's
+// 飜 and 符 come to points - a newcomer's reference beside the table rules.
+function YakuList({ rules }: { rules: JpRules }) {
+  const groups: [string, JpYaku[]][] = [
+    ["1 han", JP_YAKU.filter((y) => !y.yakuman && y.closed === 1)],
+    ["2 han", JP_YAKU.filter((y) => !y.yakuman && y.closed === 2)],
+    ["3 han", JP_YAKU.filter((y) => !y.yakuman && y.closed === 3)],
+    ["6 han", JP_YAKU.filter((y) => !y.yakuman && y.closed === 6)],
+    ["役滿 Yakuman", JP_YAKU.filter((y) => y.yakuman)],
+  ];
+  return (
+    <>
+      <div className="sheet-subhead">計分 How a hand scores</div>
+      <ul className="jp-score-notes">
+        <li>A win needs at least one 役 (yaku). 寶牌 dora add han but are never a 役 on their own.</li>
+        <li>Han and fu (符, from the sets and the wait) make the points. A 平和 ron is 30 fu, most other wins 30-40.</li>
+        <li>
+          Limits: 滿貫 5 han, or 4 han {rules.kiriage ? "30" : "40"}+ fu, or 3 han {rules.kiriage ? "60" : "70"}+ fu; 跳滿 6-7; 倍滿 8-10; 三倍滿 11-12; 13 and more{" "}
+          {rules.kazoe ? "役滿" : "三倍滿"}.
+        </li>
+        <li>Calling a tile (上 / 碰 / 明槓) makes the hand open: 立直 and some 役 are concealed-only, others drop a han.</li>
+        <li>振聽 Furiten: with a wait in your own pond, or a win passed up, you can only win by 自摸.</li>
+      </ul>
+      <div className="sheet-subhead">役 Yaku</div>
+      {groups.map(([head, list]) => (
+        <div key={head} className="jp-yaku-group">
+          <div className="jp-yaku-head">{head}</div>
+          {list.map((y) => (
+            <div className="hk-rule-row jp-yaku-row" key={y.id}>
+              <span>
+                {y.zh} <span className="section-title-en">{y.en}</span>
+              </span>
+              <span className="jp-yaku-han">{yakuValue(y, rules)}</span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </>
   );
 }
 

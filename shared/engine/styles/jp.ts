@@ -78,20 +78,23 @@ export const JP_ENGINE: StyleEngine<JpRules, JpSituationExtra> = {
 
   // A win: its 基本点 (or, keyed in by 飜 alone, 30符's), the 本場 and sticks
   // to this winner, and 包 for a 大三元 / 大四喜 (half off a discard).
-  payments: (win, rules, seats) =>
-    jpWinPayments(
+  payments: (win, rules, seats) => {
+    const basic = win.points ?? jpBasicPoints(Math.max(0, win.value), 30, win.value >= 13 && !rules.kazoe ? Math.floor(win.value / 13) : 0, rules).basic;
+    return jpWinPayments(
       {
         winner: win.winner,
         discarder: win.discarder,
         dealer: win.dealer ?? -1,
-        basic: win.points ?? jpBasicPoints(Math.max(0, win.value), 30, win.value >= 13 && !rules.kazoe ? Math.floor(win.value / 13) : 0, rules).basic,
+        basic,
         honba: win.honba ?? 0,
         sticks: win.sticks ?? 0,
-        // (A 大四喜 counted a double yakuman: 包 answers for both.)
-        pao: win.bao != null ? { seat: win.bao, basic: YAKUMAN_BASIC * (win.baoRule === "大四喜包" && rules.doubleYakuman ? 2 : 1) } : null,
+        // 包 answers for the whole hand, any other yakuman with it included
+        // (Tenhou: 複合役満を含む得点). At least a yakuman's worth.
+        pao: win.bao != null ? { seat: win.bao, basic: Math.max(basic, YAKUMAN_BASIC) } : null,
       },
       seats
-    ),
+    );
+  },
 
   play: (rules) => ({
     bonusTiles: false,
@@ -105,8 +108,8 @@ export const JP_ENGINE: StyleEngine<JpRules, JpSituationExtra> = {
     multiWin: rules.multiWin === "all",
     // At a 流局 the dealer stays when tenpai (the match decides: see `match`).
     winKeepsDealer: true,
-    // 国士無双 may rob a concealed kong.
-    concealedKongRobbedBy: "kokushi",
+    // (No 搶槓 of a concealed kong, 国士無双 included - Tenhou: 他家が暗槓した牌
+    // では国士無双はあがれない. Mahjong Soul allows it.)
     // No kong in the turn a 吃 / 碰 began.
     kongAfterClaim: false,
     callBack: "free",

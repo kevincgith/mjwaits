@@ -947,10 +947,10 @@ export type KongMove = Extract<TurnMove, { kind: "concealedKong" | "addedKong" }
 
 // A turn begun by claiming a run or a pung (上 / 碰) - the only turns with
 // tiles barred from the discard that follows (食替).
-// 四開槓's table (PlayFeatures.match.abortiveDraws): four kongs made - one
-// player's four, or the hand went on - is all there are; no fifth.
+// A match style's table (JP): four kongs made - one player's four, or the
+// hand went on (四開槓 off) - is all there are; no fifth.
 function kongsAllMade(t: TableStyle & { players?: Player[] }): boolean {
-  if (!t.players || !playFeatures(t).match?.abortiveDraws) return false;
+  if (!t.players || !playFeatures(t).match) return false;
   return t.players.reduce((n, p) => n + p.melds.filter((m) => m.kind === "kong").length, 0) >= 4;
 }
 
@@ -1039,10 +1039,14 @@ export function claimOptions(s: GameState, seat: number): Claim[] {
   // locked 叮 hand can only win - as can anyone robbing a kong.
   if (liveTilesLeft(s) === 0 || p.riichi || s.phase.robKong) return opts;
   const held = tileCount(p.hand, tile);
+  // 喰い替え (JP, as Tenhou): no 吃 / 碰 that would leave nothing but barred
+  // tiles to throw - elsewhere the bar is waived then (forbiddenDiscards).
+  const swapStrict = !!playFeatures(s).riichiRules;
+  const leavesThrow = (used: Tile[], ban: Tile[]) => !swapStrict || removeTiles(p.hand, used).some((t) => !ban.some((b) => sameTile(b, t)));
   // A passed pung, or the tile just thrown (no claim back - see callBackBarred).
   const passed = hasPassedPung(p, tile) || (!!p.threw && sameTile(p.threw, tile));
   if (held >= 3 && !kongsAllMade(s) && !(passed && callBackBarred(s, seat, from, "kong", [tile, tile, tile, tile]))) opts.push({ kind: "kong" });
-  if (held >= 2 && !(passed && callBackBarred(s, seat, from, "triplet", [tile, tile, tile]))) opts.push({ kind: "pung" });
+  if (held >= 2 && leavesThrow([tile, tile], [tile]) && !(passed && callBackBarred(s, seat, from, "triplet", [tile, tile, tile]))) opts.push({ kind: "pung" });
   if (seat === (from + 1) % SEATS && tile.suit !== "z") {
     const has = (r: number) => r >= 1 && r <= 9 && p.hand.some((h) => h.suit === tile.suit && h.rank === r);
     const t = (r: number): Tile => ({ suit: tile.suit, rank: r });
@@ -1051,7 +1055,8 @@ export function claimOptions(s: GameState, seat: number): Claim[] {
       [tile.rank - 1, tile.rank + 1],
       [tile.rank + 1, tile.rank + 2],
     ]) {
-      if (has(a) && has(b) && !(runBarred(p.threw, tile, a, b) && callBackBarred(s, seat, from, "run", [t(a), tile, t(b)]))) opts.push({ kind: "chow", tiles: [t(a), t(b)] });
+      if (has(a) && has(b) && leavesThrow([t(a), t(b)], swapDiscardBan(tile, [t(a), t(b)])) && !(runBarred(p.threw, tile, a, b) && callBackBarred(s, seat, from, "run", [t(a), tile, t(b)])))
+        opts.push({ kind: "chow", tiles: [t(a), t(b)] });
     }
   }
   return opts;
@@ -1262,12 +1267,18 @@ function settleMatch(s: GameState) {
   const dealerTop = pts.every((p, i) => i === s.dealer || p < pts[s.dealer]);
   const stays = dealerStays(s, result);
   const bust = match.bust && pts.some((p) => p < 0);
-  let over = bust || (lastHand && (!stays || (match.dealerStopsLast && dealerTop && (result.winner !== null || !!result.tenpai?.[s.dealer]))));
-  // 西入: nobody at the mark, a round more - over at the first hand that
-  // leaves someone there, or that round's last hand as the last round's is.
+  const stopsTop = match.dealerStopsLast && dealerTop && (result.winner !== null || !!result.tenpai?.[s.dealer]);
+  let over = bust || (lastHand && (!stays || stopsTop));
+  // 西入: nobody at the mark, a round more - sudden death: over at the first
+  // hand that leaves someone there, or at that round's last hand as the last
+  // round's is. The dealer keeping the deal comes first (Tenhou): it plays on
+  // unless the dealer is the one on top, at the mark.
   if (match.extendTo !== undefined && !bust) {
     const reached = pts.some((p) => p >= match.extendTo!);
-    if (s.roundWind > match.rounds) over = reached || (lastOf(match.rounds + 1) && !stays);
+    // (Here the dealer may sit before a tied seat - on top by the standings' tie-break.)
+    const dealerFirst = !!engine.standings && engine.standings(pts, first, 0, tableRules(s))[0].seat === s.dealer;
+    const dealerStops = !!match.dealerStopsLast && dealerFirst && (result.winner !== null || !!result.tenpai?.[s.dealer]);
+    if (s.roundWind > match.rounds) over = stays ? dealerStops && pts[s.dealer] >= match.extendTo : reached || lastOf(match.rounds + 1);
     else if (over && !reached) over = false;
   }
   if (!over || !engine.standings) return;
@@ -1340,8 +1351,7 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
       if (p.overWater && (playFeatures(s).passedWinBar === "furiten" || !isWinningHand(p, move.tile, s))) delete p.overWater;
       // An open kong's new dora indicator turns with its maker's discard.
       if (s.dora?.pending) {
-        s.dora.shown = Math.min(s.dora.indicators.length, s.dora.shown + s.dora.pending);
-        delete s.dora.pending;
+        turnPendingDora(s);
       }
       // 追: the same tile thrown by four players in a row - the first of them
       // (the one after this seat) pays the rest.
@@ -1422,6 +1432,15 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
 // than one, the first in turn order, as with a discard. Otherwise the kong
 // stands and its replacement is drawn. Only an added kong can be robbed.
 
+// An open or added kong's new indicator waits for its maker's discard - or
+// for the next kong, whose replacement draw comes after it (Tenhou: 打牌
+// または続く嶺上の直前).
+function turnPendingDora(s: GameState) {
+  if (!s.dora?.pending) return;
+  s.dora.shown = Math.min(s.dora.indicators.length, s.dora.shown + s.dora.pending);
+  delete s.dora.pending;
+}
+
 // The concealed kong made (its fourth tile already out of hand); then the replacement draw.
 function completeConcealedKong(s: GameState, seat: number, tile: Tile): GameState {
   const p = s.players[seat];
@@ -1430,7 +1449,9 @@ function completeConcealedKong(s: GameState, seat: number, tile: Tile): GameStat
   p.melds.push({ kind: "kong", tiles: [tile, ...taken], concealed: true, from: null });
   if (playFeatures(s).tableBonuses) (s.tableBonuses ??= []).push({ seat, name: "暗槓", deltas: collectFromEach(seat, CONCEALED_KONG_BONUS), paid: false });
   s.firstGoAround = false;
-  // (Dora: a concealed kong's new indicator turns at once.)
+  // (Dora: a concealed kong's new indicator turns at once - after any an
+  // earlier kong left waiting.)
+  turnPendingDora(s);
   if (s.dora) s.dora.shown = Math.min(s.dora.indicators.length, s.dora.shown + 1);
   callMade(s);
   return kongReplacement(s, seat);
@@ -1455,6 +1476,7 @@ function completeAddedKong(s: GameState, seat: number, tile: Tile): GameState {
   const m = s.players[seat].melds.find((m) => m.kind === "triplet" && sameTile(m.tiles[0], tile))!;
   m.kind = "kong";
   m.tiles.push(tile);
+  turnPendingDora(s);
   if (s.dora) s.dora.pending = (s.dora.pending ?? 0) + 1;
   callMade(s);
   return kongReplacement(s, seat);
@@ -1512,8 +1534,8 @@ export function claimMatters(state: GameState, decisions: (Claim | null | undefi
 
 // 食替: straight after a call you can't throw the tile you just claimed - nor,
 // after a chow taken at one end of the run, the tile at the run's far side
-// that the same two tiles also wait on (claim 7 with 89: 6 is barred too;
-// claim 7 with 68: only 7). Pass `with` only for a chow.
+// that the same two tiles also wait on (claim 4 with 56: 7 is barred too;
+// claim 7 with 89, or 7 with 68: only 7). Pass `with` only for a chow.
 export function swapDiscardBan(claimed: Tile, withTiles?: Tile[]): Tile[] {
   const ban = [claimed];
   if (withTiles) {
@@ -1744,6 +1766,7 @@ export function resolveClaims(state: GameState, decisions: (Claim | null)[]): Ga
   const { rest, taken } = takeTiles(p.hand, [tile, tile, tile]);
   p.hand = rest;
   p.melds.push({ kind: "kong", tiles: [tile, ...taken], concealed: false, from });
+  turnPendingDora(s);
   if (s.dora) s.dora.pending = (s.dora.pending ?? 0) + 1;
   // (包自摸: the chain remembers whose discard it began with.)
   return afterDraw(s, best, drawInto(s, best, true, true), kongBaoOn(s) ? { kongs: 0, flowers: 0, bao: from } : undefined, 1, "kong");
@@ -1989,9 +2012,8 @@ function finishStyleWins(s: GameState, seats: number[], from: number | null, til
     const value = w.styleScore?.total ?? engine.minWin(rules);
     // A match: the dealer, and the 本場 and sticks - to the first winner in turn order.
     const match = s.match ? { dealer: s.dealer, honba: i === 0 ? s.match.honba : 0, sticks: i === 0 ? s.match.sticks : 0, ...(w.styleScore?.points !== undefined ? { points: w.styleScore.points } : {}) } : {};
-    const wFound = i === 0 ? found : baoOf(w.winner);
-    const wBao = wFound?.seat ?? null;
-    engine.payments({ winner: w.winner, value, discarder: from, bao: wBao, ...(wFound ? { baoRule: wFound.rule } : {}), ...match }, rules, SEATS).forEach((d, i) => (deltas[i] += d));
+    const wBao = i === 0 ? bao : (baoOf(w.winner)?.seat ?? null);
+    engine.payments({ winner: w.winner, value, discarder: from, bao: wBao, ...match }, rules, SEATS).forEach((d, i) => (deltas[i] += d));
   });
   delete s.fanXueDue;
   const [first, ...rest] = scored;

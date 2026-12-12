@@ -10,6 +10,10 @@
 // *safer*, never "genbutsu" as in riichi. Two kinds of tile are sure,
 // though (see sureSafe): against a declared 叮, anything thrown since - and
 // against anyone, the discard that's just gone by unclaimed.
+// JP (日麻, passedWinBar "furiten") has フリテン: a player can't ron a tile
+// in their own pond, so there their pond is safe for good (現物). (筋 too
+// would be a real read there - measured, it changed nothing: deal-ins come
+// down to whether to push, not which tile.)
 
 import {
   claimOptions,
@@ -695,9 +699,14 @@ export function tileRisk(s: GameState, viewer: number, o: number, tile: Tile, re
 //   and hasn't thrown since.
 // `view`: the ponds as this player remembers them (see rememberedView) - a
 // forgotten discard gives nothing away.
+// - with フリテン (JP): a tile in `o`'s own pond (claimed-away ones too) - 現物.
 export function sureSafe(s: GameState, o: number, tile: Tile, view: GameState = s): boolean {
   const last = s.chase;
   if (last && sameTile(last.tile, tile) && s.phase.kind === "turn") return true;
+  if (playFeatures(s).passedWinBar === "furiten") {
+    const own = view.players[o];
+    if (own.discards.some((d) => sameTile(d, tile)) || s.players[o].claimedAway?.some((d) => sameTile(d, tile))) return true;
+  }
   const r = s.players[o].riichi;
   if (!r) return false;
   for (let i = 0; i < SEATS; i++) {

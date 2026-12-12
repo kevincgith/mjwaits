@@ -444,8 +444,8 @@ const barredWhy = (c: Claim, p: { riichi?: { passed?: boolean }; passedPung?: Ti
         ? tile && hasPassedPung(p, tile) ? "passed this pung - not again till you draw" : "you just threw this tile - not back till you draw"
         : f.passedWinBar === "furiten"
           ? p.riichi?.passed
-            ? "Furiten - you passed a win after riichi: no ron this hand (tsumo still wins)"
-            : "Furiten - a wait is in your pond, or you passed a win: no ron (tsumo still wins)"
+            ? "振聽 Furiten - you passed a win after 立直: no 食胡 this hand (自摸 still wins)"
+            : "振聽 Furiten - a wait is in your pond, or you passed a win: no 食胡 (自摸 still wins)"
         : p.riichi?.passed
           ? "叮: passed a win - no more this hand"
           : f.passedWinBar === "same-tile"
@@ -4983,18 +4983,18 @@ export function PlayPanel({
             <span className="play-bar-prompt">
               {furitenBar
                 ? me.riichi.passed
-                  ? "Riichi · furiten - you passed a win: none off a discard this hand (tsumo still wins)"
+                  ? "立直 · 振聽 Furiten - you passed a win: none off a discard this hand (自摸 still wins)"
                   : // (Furiten only when a wait really is in the pond - on a turn, the hand before its draw.)
                     furiten(me.hand.length % 3 === 1 ? me : { ...me, hand: me.hand.slice(0, -1) }, game)
-                    ? "Riichi · furiten - a wait is in your pond: tsumo only"
-                    : "Riichi - your hand is locked"
+                    ? "立直 · 振聽 Furiten - a wait is in your pond: 自摸 only"
+                    : "立直 - your hand is locked"
                 : me.riichi.passed
                   ? `${riichiWord} - you passed a win: no more wins this hand`
                   : `${riichiWord} - your hand is locked`}
             </span>
           )}
           {furitenBar && !me.riichi && !over && seated && furiten(me, game) && handWaits(game, me.hand.length % 3 === 1 ? me.hand : me.hand.slice(0, -1), meldsNeeded(me, game)).length > 0 && (
-            <span className="play-bar-prompt">{me.overWater ? "Furiten - you passed a win: none off a discard till your next discard" : "Furiten - a wait is in your pond: tsumo only"}</span>
+            <span className="play-bar-prompt">{me.overWater ? "振聽 Furiten - you passed a win: none off a discard till your next discard" : "振聽 Furiten - a wait is in your pond: 自摸 only"}</span>
           )}
           {me.overWater && !me.riichi && !over && !furitenBar && <span className="play-bar-prompt">過水 - no win till you throw or kong a tile that doesn't win</span>}
           {me.passedWin && !over && <span className="play-bar-prompt">過水 - no win on that tile again till your next draw</span>}
