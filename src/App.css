@@ -16924,6 +16924,33 @@ button.sc-stat:active {
   color: var(--text-muted);
 }
 
+/* JP 設定: the 役 reference under the table rules. */
+.jp-score-notes {
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 1.1rem;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.jp-yaku-head {
+  margin-top: 0.5rem;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.jp-yaku-row {
+  min-height: 0;
+  padding: 0.15rem 0;
+}
+.jp-yaku-han {
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 /* A Ledger game's style, when it isn't HKTW (the board's round box, the
    new-game picker). */
 .sc-status-style {

@@ -31,12 +31,12 @@ Each rule below is marked:
 | Hand size | = | 13 each, dealer starts on 14 |
 | Win shape | ≠ | 4 melds + 1 pair, 七対子 (7 different pairs) or 国士無双 |
 | Dead wall (王牌) | JP | 14 tiles: the dora indicators (表 5, 裏 5) and the 4 kong replacements (嶺上牌). A kong's replacement comes from it, and the live wall gives its last tile to keep it at 14 - so each kong ends the hand one draw sooner |
-| Dora | JP | one indicator turned at the deal; the next tile in order is dora (9→1, 北→東, 白→發→中→白). Each kong turns another (カンドラ): a concealed kong at once, an open or added kong after its discard (Tenhou). 裏ドラ under each turned indicator, shown to a winner in リーチ only. Dora add 飜 but never make a hand a win |
-| Calls | = | チー from the left only; ポン / 明槓 / 暗槓 / 加槓 from anyone. Up to 4 kongs a hand |
+| Dora | JP | one indicator turned at the deal; the next tile in order is dora (9→1, 北→東, 白→發→中→白). Each kong turns another (カンドラ): a concealed kong at once, an open or added kong after its discard - or before the next kong's replacement draw, whichever comes first (Tenhou: 打牌または続く嶺上の直前). 裏ドラ under each turned indicator, shown to a winner in リーチ only. Dora add 飜 but never make a hand a win |
+| Calls | = | チー from the left only; ポン / 明槓 / 暗槓 / 加槓 from anyone. Up to 4 kongs a hand (no fifth, with 四開槓 on or off) |
 | Claim priority | = | ロン > ポン/カン > チー |
 | Two wins off one discard | opt | **ダブロン** (both win, both paid); 三家和 (three) is an abortive draw. Off: 頭ハネ, the first in turn order |
-| 搶槓 | JP | an added kong, by any winning hand; a concealed kong only by 国士無双 (Tenhou) |
-| 喰い替え | ≠ | no discarding the called tile, nor (after a チー) the tile at the run's other end (筋喰い替え) - HKTW's 食換 plus the 筋 |
+| 搶槓 | JP | an added kong, by any winning hand; never a concealed kong, 国士無双 included (Tenhou: 他家が暗槓した牌では国士無双はあがれない; Mahjong Soul allows it) |
+| 喰い替え | ≠ | no discarding the called tile, nor (after a チー) the tile at the run's other end (筋喰い替え) - HKTW's 食換 plus the 筋. A call that would leave nothing but barred tiles to throw isn't offered (Tenhou) |
 | Rounds | opt | **東南戦** (East then South, 8+ hands); 東風戦. 西入 off (an option) |
 | Dealer | JP | 連荘 when the dealer wins, or is tenpai at a 流局 (聴牌連荘); otherwise the deal passes. Each 連荘 or 流局 adds a 本場 |
 | Abortive draws (途中流局) | opt | **on**: 九種九牌 (a first turn, no calls yet, with 9+ different terminals/honours - the player may call it), 四風連打 (all four throw the same wind on the first go-around), 四家立直 (all four in リーチ), 四開槓 (four kongs by more than one player), 三家和. With four kongs made (one player's four, the hand going on), no fifth kong may be made. The dealer stays, a 本場 is added, riichi sticks stay on the table |
@@ -131,9 +131,9 @@ Yakuman (役満, 13飜 each, opt **combine**: two yakuman pay double):
 | 本場 | JP | each adds 300 to a win (100 from each on a ツモ), to the first winner only at a ダブロン |
 | 供託 | JP | riichi sticks go to the winner (the first in turn order at a ダブロン); left at the game's end, to the top player |
 | 流局 tenpai | JP | 3000 from the noten players to the tenpai ones (1/3: 1000 each, 2/2: 1500, 3/1: 1000). A hand whose every wait is the player's own four isn't tenpai. All tenpai or none: nothing |
-| 包 (責任払い) | JP | 大三元 (the 3rd dragon set's thrower) and 大四喜 (the 4th wind set's): on a ツモ they pay it all; on a ロン by someone else, they and the discarder pay half each. With double yakuman on, 大四喜's 包 answers for both |
+| 包 (責任払い) | JP | 大三元 (the 3rd dragon set's thrower) and 大四喜 (the 4th wind set's): on a ツモ they pay it all; on a ロン by someone else, they and the discarder pay half each. They answer for the whole hand, any other yakuman with it included, and pay the 本場 (Tenhou: 複合役満を含む得点…積み棒は包; M-League and Mahjong Soul make them answer for their own yakuman only) |
 | 飛び | opt | **on**: the game ends when a player goes below 0 |
-| アガリ止め | opt | **on**: in the last hand the dealer may stop after a win or tenpai if in first place (the bots always stop; the player is asked) |
+| アガリ止め | opt | **on**: in the last hand the dealer may stop after a win or tenpai if in first place - the game simply ends, for bots and players alike (Tenhou stops it the same way) |
 | Ties | JP | the same points: the seat nearer the first dealer ranks higher |
 | Chombo (錯和) | JP | a false ロン / ツモ: the offender pays a mangan (dealer 4000 all, else 2000 / 4000), the hand is replayed, no 本場 |
 
@@ -190,7 +190,11 @@ table bonus), so saved games and the protocol are unchanged.
 - Bots: shanten by JP's shape; a hand with no 役 in reach doesn't call (no 後付け gamble beyond
   役牌 / タンヤオ / 混一色 / 対々 plans); riichi when tenpai and concealed with a fair wait;
   fold against riichi by genbutsu / suji / kabe (their danger model already counts discards
-  after a 叮). `aimShanten` with a least of 1 = "has a 役".
+  after a 叮). `aimShanten` with a least of 1 = "has a 役". With フリテン a player's own
+  pond (claimed-away tiles too) is sure-safe against them (`sureSafe`, 現物). Measured
+  (2026-12-12, 4,000 hands a seed, seeds 11/12): 現物 alone, and with a stronger 筋 read,
+  moved deal-ins nothing beyond noise - which tile matters less than whether to push - so
+  筋 stays as in HKTW; 現物 stays because it's simply true.
 - Arena: `npm run arena -- --style jp --session 8` plays the bots at JP (its wall, red fives,
   money); Net/hand is then the points moved, sticks and the draw's pay-in included. On
   2026-12-12 (1,600 hands a seed, seeds 3/5/9): wins 15-25%, deal-ins 10-15%, riichi 13-29%,
@@ -211,6 +215,9 @@ table bonus), so saved games and the protocol are unchanged.
 - Scoring tab: JP chips (立直, 雙立直, 一發, 自摸, 嶺上開花, 搶槓, 海底撈月 / 河底撈魚, 天和,
   地和; 寶牌, 裏寶牌, 赤五 counters), the result in 飜 / 符, its limit (滿貫 ...), and what it
   pays as the hand was won (Ron, or Tsumo when 自摸 is on).
+- The 設定 sheet ends with a newcomer's reference: how a hand scores (役 needed, 飜 / 符,
+  the limits as this table's 切り上げ / 数え set them, open hands, 振聽) and every 役 by its
+  value, concealed and called (open 斷么九 as the table sets it).
 - Hidden behind Developer → Tools → Style (`mjwaits.styles`), like HK.
 
 ## 6. Build order (smaller PRs, each its own branch)
@@ -236,6 +243,40 @@ everything above as defaults. Open for Kevin once he's played it:
 3. 西入 (Tenhou plays on into West when nobody has 30000): built as an option (設定 "West
    round"), off by default as M-League. On, the last hand ending with nobody at the return
    points plays on into West (East into South for 東風戦), sudden death: the first hand that
-   ends with someone there ends the game, and West's (South's) last hand ends it regardless.
+   ends with someone there ends the game, and West's (South's) last hand ends it - but the
+   dealer keeping the deal comes first (Tenhou: 親の連荘がある場合は連荘を優先), so it plays on
+   unless the dealer is the one on top at the mark and アガリ止め is on (a tie on top goes
+   to the seat nearer the first dealer, as in the standings).
 4. Red fives: 3 by default, as M-League (設定 can turn them off).
 5. A keyed-in JP game's standings: shown live on the Ledger cards (place and ウマ / オカ score).
+
+## 8. Checked against other rule sets and references (2026-12-12)
+
+Kevin asked to compare the app with the popular JP games and the research on JP mahjong. A
+review read Tenhou's rules page (tenhou.net/man), Mahjong Soul's ranked rules, M-League's
+official rules (m-league.jp/about), Microsoft Research's Suphx paper (Li et al. 2020,
+arXiv 2003.13590, trained and ranked on Tenhou's rules) and the mjx / Mortal / NAGA work, and
+ran the open-source Python `mahjong` library's own test cases through the app's scorer.
+
+- **Scoring: matches.** 118 of 118 hand cases (yaku, han, fu, every yakuman, 24 hands from
+  real Tenhou games), 47 of 47 points-table cases and 16 of 16 well-known values agree.
+- **Fixed where the app broke the Tenhou rules it says it follows:** 国士無双 robbing a
+  concealed kong; 包 covering only its own yakuman and the discarder paying the 本場 on a
+  包 ロン; 西入 ending on the dealer's 連荘; an open / added kong's dora waiting past a second
+  kong; a チー / ポン offered that left only 喰い替え-barred tiles; a fifth kong with 四開槓 off.
+  Each has a test.
+- **Where M-League plays differently** (options the app could add if wanted): 切り上げ満貫 on,
+  no 数え役満, no abortive draws, no 飛び, no 流し満貫, 頭ハネ, kan dora turned at once,
+  riichi with any points, tied players splitting the place points, chombo -20 off the
+  final score, 包 for 四槓子 too, and declaring noten at a draw.
+- **Where Mahjong Soul plays differently:** 三家和 is paid, not a draw; 国士 may rob a
+  concealed kong; a wait all in sight isn't tenpai at the draw; 包 answers for its own
+  yakuman only.
+- **For the bots, from the AI work:** play for the final place, not the points (Suphx learns
+  from the final rank; in the last hands 4th must push for enough to move up, 1st can fold
+  early); push-or-fold is the decision that matters (what the arena measured here too); and
+  fold against an open hand that's clearly ready, not only against riichi.
+- **Placement play, measured:** a version where, in the last hand, 1st place well clear folds
+  sooner and 4th never folds and plays for value made no difference in about 1,200 games per
+  seed (average place +0.01 for Veteran, -0.04 for Speedster: noise), so it isn't in. The
+  arena now reports games, average place and average final score for JP (`--session 200`).

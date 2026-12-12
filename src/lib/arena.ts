@@ -36,6 +36,10 @@ export interface BotStats {
   lahLost: number;
   surrenders: number;
   biggestWin: number;
+  // A match style (JP): games finished, and the places and final scores (ウマ / オカ) in them.
+  games: number;
+  placeSum: number;
+  gameScore: number;
 }
 
 export interface ArenaResult {
@@ -91,7 +95,7 @@ export function playFrom(start: GameState, seats: BotProfile[], rng: Rng, observ
 }
 
 export function emptyStats(p: BotProfile): BotStats {
-  return { id: p.id, name: p.name, hands: 0, wins: 0, selfDraws: 0, dealIns: 0, taiWon: 0, taiLost: 0, dealInTai: 0, winTurns: 0, calls: 0, riichis: 0, lahWon: 0, lahLost: 0, surrenders: 0, biggestWin: 0 };
+  return { id: p.id, name: p.name, hands: 0, wins: 0, selfDraws: 0, dealIns: 0, taiWon: 0, taiLost: 0, dealInTai: 0, winTurns: 0, calls: 0, riichis: 0, lahWon: 0, lahLost: 0, surrenders: 0, biggestWin: 0, games: 0, placeSum: 0, gameScore: 0 };
 }
 
 // `walls` deals, each played under 4 rotations: 4 x walls hands in all,
@@ -151,6 +155,12 @@ function tally(end: GameState, botAt: (seat: number) => number, stats: BotStats[
       if (d > 0) stats[botAt(seat)].taiWon += d;
       if (d < 0) stats[botAt(seat)].taiLost -= d;
     }
+  for (const g of r.gameEnd ?? []) {
+    const st = stats[botAt(g.seat)];
+    st.games++;
+    st.placeSum += g.place;
+    st.gameScore += g.score;
+  }
   if (r.winner === null) return;
   const win = stats[botAt(r.winner)];
   win.wins++;
@@ -177,14 +187,14 @@ function tally(end: GameState, botAt: (seat: number) => number, stats: BotStats[
 }
 
 export function mergeResults(parts: ArenaResult[]): ArenaResult {
-  const out: ArenaResult = { hands: 0, draws: 0, stats: parts[0].stats.map((s) => ({ ...s, hands: 0, wins: 0, selfDraws: 0, dealIns: 0, taiWon: 0, taiLost: 0, dealInTai: 0, winTurns: 0, calls: 0, riichis: 0, lahWon: 0, lahLost: 0, surrenders: 0, biggestWin: 0 })), ms: 0 };
+  const out: ArenaResult = { hands: 0, draws: 0, stats: parts[0].stats.map((s) => ({ ...s, hands: 0, wins: 0, selfDraws: 0, dealIns: 0, taiWon: 0, taiLost: 0, dealInTai: 0, winTurns: 0, calls: 0, riichis: 0, lahWon: 0, lahLost: 0, surrenders: 0, biggestWin: 0, games: 0, placeSum: 0, gameScore: 0 })), ms: 0 };
   for (const p of parts) {
     out.hands += p.hands;
     out.draws += p.draws;
     out.ms = Math.max(out.ms, p.ms);
     p.stats.forEach((s, i) => {
       const o = out.stats[i];
-      for (const k of ["hands", "wins", "selfDraws", "dealIns", "taiWon", "taiLost", "dealInTai", "winTurns", "calls", "riichis", "lahWon", "lahLost", "surrenders"] as const) o[k] += s[k];
+      for (const k of ["hands", "wins", "selfDraws", "dealIns", "taiWon", "taiLost", "dealInTai", "winTurns", "calls", "riichis", "lahWon", "lahLost", "surrenders", "games", "placeSum", "gameScore"] as const) o[k] += s[k];
       o.biggestWin = Math.max(o.biggestWin, s.biggestWin);
     });
   }
@@ -222,5 +232,9 @@ export function formatArena(r: ArenaResult): string {
     `${r.hands} hands (${r.hands / 4} walls x 4 seatings), ${pct(r.draws, r.hands)} drawn, ${(r.ms / 1000).toFixed(1)}s`,
     line(head),
     ...rows.map(line),
+    // A match style: whole games, by average place.
+    ...(r.stats.some((s) => s.games)
+      ? ["", "Games (avg place, avg final score):", ...[...r.stats].sort((a, b) => a.placeSum / (a.games || 1) - b.placeSum / (b.games || 1)).map((s) => `  ${s.name.padEnd(widths[0])}  ${String(s.games).padStart(5)}  ${(s.placeSum / (s.games || 1)).toFixed(3)}  ${(s.gameScore / (s.games || 1)).toFixed(2)}`)]
+      : []),
   ].join("\n");
 }

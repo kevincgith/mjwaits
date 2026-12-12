@@ -289,14 +289,19 @@ describe("JP scoring - no winning tile given (Scoring, before one's marked)", ()
   });
 });
 
-describe("包 for a double 大四喜", () => {
-  it("covers both yakuman where 大四喜 counts double", async () => {
+describe("包 as Tenhou pays it", () => {
+  it("answers for the whole hand, any other yakuman with it (複合役満を含む)", async () => {
     const { JP_ENGINE } = await import("./jp");
-    const rules = { ...DEFAULT_JP_RULES, doubleYakuman: true };
-    // A non-dealer's double-yakuman ron, 64000: half from the discarder, half from 包.
+    const rules = { ...DEFAULT_JP_RULES };
+    // 大三元 + 字一色, a non-dealer's ron off seat 2, seat 3 responsible: 64000, half each.
     const win = { winner: 1, value: 26, discarder: 2, dealer: 0, points: 16000, honba: 0, sticks: 0, bao: 3 };
-    expect(JP_ENGINE.payments!({ ...win, baoRule: "大四喜包" }, rules, 4)).toEqual([0, 64000, -32000, -32000]);
-    // 大三元 is one yakuman whatever else the hand has: 包 answers for 8000 of it.
-    expect(JP_ENGINE.payments!({ ...win, baoRule: "大三元包" }, rules, 4)).toEqual([0, 64000, -48000, -16000]);
+    expect(JP_ENGINE.payments!(win, rules, 4)).toEqual([0, 64000, -32000, -32000]);
+    // ツモ: all of it from the responsible seat.
+    expect(JP_ENGINE.payments!({ ...win, discarder: null }, rules, 4)).toEqual([0, 64000, 0, -64000]);
+  });
+
+  it("the 本場 too, ロン or ツモ (積み棒は包)", () => {
+    // 2本場, 大三元 ron off seat 2 with seat 3 responsible.
+    expect(jpWinPayments({ winner: 1, discarder: 2, dealer: 0, basic: 8000, honba: 2, sticks: 0, pao: { seat: 3, basic: 8000 } })).toEqual([0, 32600, -16000, -16600]);
   });
 });
