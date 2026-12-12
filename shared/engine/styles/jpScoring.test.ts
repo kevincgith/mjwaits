@@ -261,3 +261,42 @@ describe("JP money invariants", () => {
     expect(jpChombo(2, 3).reduce((a, b) => a + b, 0)).toBe(0);
   });
 });
+
+describe("JP scoring - no winning tile given (Scoring, before one's marked)", () => {
+  it("reads the hand on its best wait - pinfu here - and says the wait mattered", () => {
+    const r = score("234567m234t45688b");
+    expect(lines(r)).toEqual(["pinfu:1", "tanyao:1"]);
+    expect([r?.han, r?.fu]).toEqual([2, 30]);
+    expect(r?.bestWait).toBe(true);
+  });
+
+  it("is the same as marking that best tile", () => {
+    const marked = score("234567m234t45688b", { winningTile: tile("4b") });
+    const unmarked = score("234567m234t45688b");
+    expect([unmarked?.han, unmarked?.fu, unmarked?.basic]).toEqual([marked?.han, marked?.fu, marked?.basic]);
+    expect(marked?.bestWait).toBeUndefined();
+  });
+
+  it("no flag when every tile reads the same (七対子: always 25符, 単騎)", () => {
+    const r = score("1199m3355t2288b66z");
+    expect(lines(r)?.[0]).toBe("chiitoitsu:2");
+    expect(r?.fu).toBe(25);
+    expect(r?.bestWait).toBeUndefined();
+  });
+
+  it("an incomplete hand is still no hand", () => {
+    expect(score("234567m234t45689b")).toBeNull();
+  });
+});
+
+describe("包 for a double 大四喜", () => {
+  it("covers both yakuman where 大四喜 counts double", async () => {
+    const { JP_ENGINE } = await import("./jp");
+    const rules = { ...DEFAULT_JP_RULES, doubleYakuman: true };
+    // A non-dealer's double-yakuman ron, 64000: half from the discarder, half from 包.
+    const win = { winner: 1, value: 26, discarder: 2, dealer: 0, points: 16000, honba: 0, sticks: 0, bao: 3 };
+    expect(JP_ENGINE.payments!({ ...win, baoRule: "大四喜包" }, rules, 4)).toEqual([0, 64000, -32000, -32000]);
+    // 大三元 is one yakuman whatever else the hand has: 包 answers for 8000 of it.
+    expect(JP_ENGINE.payments!({ ...win, baoRule: "大三元包" }, rules, 4)).toEqual([0, 64000, -48000, -16000]);
+  });
+});

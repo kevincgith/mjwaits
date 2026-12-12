@@ -56,7 +56,7 @@ export interface StyleLabel {
 export const STYLE_LABEL: Record<MjStyle, StyleLabel> = {
   hktw: { zh: "港台", en: "HKTW", name: "港式台牌", fullName: "港式台灣牌", unit: "番", limit: "Limit" },
   hk: { zh: "港式", en: "HK", name: "港式", fullName: "港式", unit: "番", limit: "爆棚" },
-  // JP is shown in English (Riichi, han, yakuman), not Japanese. Its unit has
-  // a leading space so "3 han" reads right where a count runs into it.
-  jp: { zh: "Riichi", en: "JP", name: "Riichi", fullName: "Japanese riichi", unit: " han", limit: "Yakuman" },
+  // JP in 漢字 as Hong Kong players call it (日麻), no kana. Its unit has a
+  // leading space so "3 han" reads right where a count runs into it.
+  jp: { zh: "日麻", en: "JP", name: "日麻", fullName: "日本立直麻雀", unit: " han", limit: "役滿" },
 };

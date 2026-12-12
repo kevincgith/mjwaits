@@ -8,7 +8,8 @@
 // hands), as at a real table; each whole session is replayed under the four
 // seatings.
 
-import { botClaim, botTurnMove, applyTurnMove, dealHand, fullWall, nextHand, resolveClaims, SEATS, surrender, type Claim, type GameState, type TurnMove, type WallTile } from "@mjwaits/shared/engine/game";
+import { botClaim, botTurnMove, applyTurnMove, dealHand, fullWall, nextHand, playFeatures, resolveClaims, SEATS, surrender, type Claim, type GameState, type TurnMove, type WallTile } from "@mjwaits/shared/engine/game";
+import type { MjStyle } from "@mjwaits/shared/engine/styles/style";
 import { botClaimFor, botSurrenders, botTurnMoveFor, profileById, seededRng, type BotProfile, type Rng } from "@mjwaits/shared/engine/bots";
 
 // The original single-minded bot, kept as a yardstick.
@@ -44,8 +45,10 @@ export interface ArenaResult {
   ms: number;
 }
 
-function shuffledWall(rng: Rng): WallTile[] {
-  const w = fullWall();
+// `style`: a style past HKTW (JP: no bonus tiles, its red fives).
+function shuffledWall(rng: Rng, style?: MjStyle): WallTile[] {
+  const f = style ? playFeatures({ style }) : null;
+  const w = f ? fullWall(f.bonusTiles, f.redFives ?? 0) : fullWall();
   for (let i = w.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [w[i], w[j]] = [w[j], w[i]];
@@ -93,7 +96,7 @@ export function emptyStats(p: BotProfile): BotStats {
 
 // `walls` deals, each played under 4 rotations: 4 x walls hands in all,
 // in sessions of `session` hands (see the top of this file).
-export function runArena(bots: BotProfile[], walls: number, seed = 1, observe?: Observer, session = 1): ArenaResult {
+export function runArena(bots: BotProfile[], walls: number, seed = 1, observe?: Observer, session = 1, style?: MjStyle): ArenaResult {
   if (bots.length !== SEATS) throw new Error("The arena needs four bots");
   const t0 = Date.now();
   const rng = seededRng(seed);
@@ -101,14 +104,15 @@ export function runArena(bots: BotProfile[], walls: number, seed = 1, observe?: 
   let hands = 0;
   let draws = 0;
   for (let w = 0; w < walls; w += session) {
-    const sessionWalls = Array.from({ length: Math.min(session, walls - w) }, () => shuffledWall(rng));
+    const sessionWalls = Array.from({ length: Math.min(session, walls - w) }, () => shuffledWall(rng, style));
     const firstDealer = (w / session) % SEATS;
     for (let rot = 0; rot < SEATS; rot++) {
       // Bot b sits at seat (b + rot) % 4.
       const seats = Array.from({ length: SEATS }, (_, seat) => bots[(seat - rot + SEATS) % SEATS]);
       const botAt = (seat: number) => (seat - rot + SEATS) % SEATS;
-      let start = dealHand({ dealer: firstDealer, roundWind: 1, dealerStreak: 0 }, sessionWalls[0].slice(), rng);
+      let start = dealHand({ dealer: firstDealer, roundWind: 1, dealerStreak: 0, ...(style ? { style } : {}) }, sessionWalls[0].slice(), rng);
       for (let h = 0; h < sessionWalls.length; h++) {
+        const before = start.match?.points.slice();
         const { end, calls } = playFrom(start, seats, rng, observe);
         hands++;
         for (let seat = 0; seat < SEATS; seat++) {
@@ -118,7 +122,7 @@ export function runArena(bots: BotProfile[], walls: number, seed = 1, observe?: 
           if (end.players[seat].riichi) st.riichis++;
         }
         if (end.phase.kind !== "over") break;
-        tally(end, botAt, stats);
+        tally(end, botAt, stats, before);
         if (end.phase.result.winner === null) draws++;
         if (h === sessionWalls.length - 1) break;
         // Between hands: anyone allowed to 投降 decides, then the next deal.
@@ -135,21 +139,31 @@ export function runArena(bots: BotProfile[], walls: number, seed = 1, observe?: 
   return { hands, draws, stats, ms: Date.now() - t0 };
 }
 
-function tally(end: GameState, botAt: (seat: number) => number, stats: BotStats[]) {
+// `before`: a match style's points as the hand began - its net is then what
+// the points moved (riichi sticks, the draw's ready pay-in and all).
+function tally(end: GameState, botAt: (seat: number) => number, stats: BotStats[], before?: number[]) {
   if (end.phase.kind !== "over") return;
   const r = end.phase.result;
+  const matchNet = !!(before && end.match);
+  if (matchNet)
+    for (let seat = 0; seat < SEATS; seat++) {
+      const d = end.match!.points[seat] - before![seat];
+      if (d > 0) stats[botAt(seat)].taiWon += d;
+      if (d < 0) stats[botAt(seat)].taiLost -= d;
+    }
   if (r.winner === null) return;
   const win = stats[botAt(r.winner)];
   win.wins++;
   if (r.from === null) win.selfDraws++;
   win.winTurns += end.players[r.winner].discards.length;
-  win.biggestWin = Math.max(win.biggestWin, r.score?.total ?? 0);
-  for (let seat = 0; seat < SEATS; seat++) {
-    const d = r.deltas[seat];
-    const st = stats[botAt(seat)];
-    if (d > 0) st.taiWon += d;
-    if (d < 0) st.taiLost -= d;
-  }
+  win.biggestWin = Math.max(win.biggestWin, r.styleScore?.total ?? r.score?.total ?? 0);
+  if (!matchNet)
+    for (let seat = 0; seat < SEATS; seat++) {
+      const d = r.deltas[seat];
+      const st = stats[botAt(seat)];
+      if (d > 0) st.taiWon += d;
+      if (d < 0) st.taiLost -= d;
+    }
   for (const p of r.pairs ?? []) {
     if (!p.lah) continue;
     stats[botAt(Number(p.winner))].lahWon += p.lah;

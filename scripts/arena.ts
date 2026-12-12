@@ -1,6 +1,7 @@
 // npm run arena -- [--walls 200] [--bots veteran,speedster,hunter,wall] [--seed 1] [--workers 8]
 //                  [--tweak veteran2:veteran.caution=0.4,foldAt=0.6] [--calibrate] [--list]
 //                  [--session 16]   (hands per session: 拉, dealer and 連莊 carry over)
+//                  [--style jp]     (a style past HKTW: its wall, rules and money)
 //
 // --tweak adds a variant: a new id, the profile it copies, and the settings
 // it changes - so tunings can be played off against each other.
@@ -14,6 +15,7 @@ import { BASELINE, formatArena, mergeResults, runArena, type ArenaResult } from 
 import { BOT_PROFILES, flushSuit, profileById, tileRisk, type BotProfile } from "@mjwaits/shared/engine/bots";
 import { isWinningHand, meldsNeeded, SEATS, unseenCounts } from "@mjwaits/shared/engine/game";
 import { shanten } from "@mjwaits/shared/engine/mahjong";
+import type { MjStyle } from "@mjwaits/shared/engine/styles/style";
 
 type Tweaks = Record<string, { from: string; set: Record<string, number> }>;
 
@@ -65,7 +67,7 @@ if (isMainThread) {
     per.map(
       (n, i) =>
         new Promise<{ result: ArenaResult; calib?: Record<string, [number, number]> }>((resolve, reject) => {
-          const w = new Worker(new URL(import.meta.url), { workerData: { ids, walls: n, seed: seed * 1000 + i, calibrate: args.includes("--calibrate"), tweak: opt("tweak", ""), session: Number(opt("session", "1")) } });
+          const w = new Worker(new URL(import.meta.url), { workerData: { ids, walls: n, seed: seed * 1000 + i, calibrate: args.includes("--calibrate"), tweak: opt("tweak", ""), session: Number(opt("session", "1")), style: opt("style", "") } });
           w.once("message", resolve);
           w.once("error", reject);
         })
@@ -107,7 +109,7 @@ if (isMainThread) {
     }
   }
 } else {
-  const { ids, walls, seed, calibrate, tweak, session } = workerData as { ids: string[]; walls: number; seed: number; calibrate: boolean; tweak: string; session: number };
+  const { ids, walls, seed, calibrate, tweak, session, style } = workerData as { ids: string[]; walls: number; seed: number; calibrate: boolean; tweak: string; session: number; style: string };
   const lookup = lookupWith(parseTweaks(tweak));
   const calib: Record<string, [number, number]> = {};
   const bucket = (d: number) => (d <= 3 ? "0-3" : d <= 6 ? "4-6" : d <= 9 ? "7-9" : d <= 12 ? "10-12" : d <= 15 ? "13-15" : "16+");
@@ -155,7 +157,8 @@ if (isMainThread) {
           }
         }
       : undefined,
-    session
+    session,
+    (style || undefined) as MjStyle | undefined
   );
   parentPort!.postMessage({ result, calib });
 }

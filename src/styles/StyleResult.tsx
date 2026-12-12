@@ -28,7 +28,7 @@ export function StyleResult({
       <div className="result-total" ref={resultRef} onClick={onJump}>
         <span className="result-total-label">
           Total
-          {score.limit && <span className="rules-badge">{label.limit}</span>}
+          {score.limit && <span className="rules-badge">{score.limitName ?? label.limit}</span>}
           {!score.isWin &&
             (onRules ? (
               <button type="button" className="rules-badge is-warning" onClick={(e) => (e.stopPropagation(), onRules())}>
@@ -51,6 +51,7 @@ export function StyleResult({
       <div className="card style-breakdown">
         <StyleLines score={score} label={label} />
         {pointsNote && <div className="hint style-points">{pointsNote}</div>}
+        {score.note && <div className="hint style-note">{score.note}</div>}
       </div>
     </>
   );

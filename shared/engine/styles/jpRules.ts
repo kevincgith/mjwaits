@@ -32,6 +32,12 @@ export interface JpRules {
   bust: boolean;
   /** アガリ止め: the dealer in first place may end the last hand after a win or tenpai. */
   agariyame: boolean;
+  /**
+   * 西入 (Tenhou): nobody at the return points after the last hand, the game
+   * plays on a round more (West; South after East only), ending as soon as a
+   * hand leaves someone there - at that round's last hand at the latest.
+   */
+  westRound: boolean;
 }
 
 export const DEFAULT_JP_RULES: JpRules = {
@@ -51,6 +57,8 @@ export const DEFAULT_JP_RULES: JpRules = {
   nagashi: true,
   bust: true,
   agariyame: true,
+  // (M-League plays no 西入.)
+  westRound: false,
 };
 
 /** Saved rules (from storage or a link: anything) over the defaults. */
@@ -82,5 +90,6 @@ export function jpRulesOf(saved: unknown): JpRules {
     nagashi: bool(s.nagashi, d.nagashi),
     bust: bool(s.bust, d.bust),
     agariyame: bool(s.agariyame, d.agariyame),
+    westRound: bool(s.westRound, d.westRound),
   };
 }

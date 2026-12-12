@@ -66,6 +66,9 @@ export type JpExtraId = "dora" | "ura" | "red";
 
 export interface JpYaku {
   id: JpYakuId;
+  /** As Hong Kong players call it (traditional characters, no kana) - what the app shows. */
+  zh: string;
+  /** The Japanese name, as the rulebooks write it (docs only). */
   ja: string;
   en: string;
   /** 飜 with a concealed hand. */
@@ -78,56 +81,56 @@ export interface JpYaku {
 
 // Display order: the order a breakdown lists them in.
 export const JP_YAKU: JpYaku[] = [
-  { id: "tenhou", ja: "天和", en: "Blessing of heaven", closed: 13, open: null, yakuman: true },
-  { id: "chiihou", ja: "地和", en: "Blessing of earth", closed: 13, open: null, yakuman: true },
-  { id: "kokushi", ja: "国士無双", en: "Thirteen orphans", closed: 13, open: null, yakuman: true },
-  { id: "suuankou", ja: "四暗刻", en: "Four concealed triplets", closed: 13, open: null, yakuman: true },
-  { id: "daisangen", ja: "大三元", en: "Big three dragons", closed: 13, open: 13, yakuman: true },
-  { id: "daisuushii", ja: "大四喜", en: "Big four winds", closed: 13, open: 13, yakuman: true },
-  { id: "shousuushii", ja: "小四喜", en: "Little four winds", closed: 13, open: 13, yakuman: true },
-  { id: "tsuuiisou", ja: "字一色", en: "All honours", closed: 13, open: 13, yakuman: true },
-  { id: "chinroutou", ja: "清老頭", en: "All terminals", closed: 13, open: 13, yakuman: true },
-  { id: "ryuuiisou", ja: "緑一色", en: "All green", closed: 13, open: 13, yakuman: true },
-  { id: "chuuren", ja: "九蓮宝燈", en: "Nine gates", closed: 13, open: null, yakuman: true },
-  { id: "suukantsu", ja: "四槓子", en: "Four kongs", closed: 13, open: 13, yakuman: true },
-  { id: "double-riichi", ja: "ダブル立直", en: "Double riichi", closed: 2, open: null },
-  { id: "riichi", ja: "立直", en: "Riichi", closed: 1, open: null },
-  { id: "ippatsu", ja: "一発", en: "Ippatsu", closed: 1, open: null },
-  { id: "menzen-tsumo", ja: "門前清自摸和", en: "Concealed self-draw", closed: 1, open: null },
-  { id: "pinfu", ja: "平和", en: "Pinfu", closed: 1, open: null },
-  { id: "tanyao", ja: "断么九", en: "All simples", closed: 1, open: 1 },
-  { id: "iipeikou", ja: "一盃口", en: "Pure double run", closed: 1, open: null },
-  { id: "haku", ja: "役牌 白", en: "White dragon", closed: 1, open: 1 },
-  { id: "hatsu", ja: "役牌 發", en: "Green dragon", closed: 1, open: 1 },
-  { id: "chun", ja: "役牌 中", en: "Red dragon", closed: 1, open: 1 },
-  { id: "seat-wind", ja: "自風", en: "Seat wind", closed: 1, open: 1 },
-  { id: "round-wind", ja: "場風", en: "Round wind", closed: 1, open: 1 },
-  { id: "rinshan", ja: "嶺上開花", en: "Win on a kong draw", closed: 1, open: 1 },
-  { id: "chankan", ja: "搶槓", en: "Robbing a kong", closed: 1, open: 1 },
-  { id: "haitei", ja: "海底摸月", en: "Last tile self-draw", closed: 1, open: 1 },
-  { id: "houtei", ja: "河底撈魚", en: "Last discard", closed: 1, open: 1 },
-  { id: "chiitoitsu", ja: "七対子", en: "Seven pairs", closed: 2, open: null },
-  { id: "sanshoku", ja: "三色同順", en: "Mixed triple run", closed: 2, open: 1 },
-  { id: "ittsu", ja: "一気通貫", en: "Straight", closed: 2, open: 1 },
-  { id: "toitoi", ja: "対々和", en: "All triplets", closed: 2, open: 2 },
-  { id: "sanankou", ja: "三暗刻", en: "Three concealed triplets", closed: 2, open: 2 },
-  { id: "sanshoku-doukou", ja: "三色同刻", en: "Triple triplets", closed: 2, open: 2 },
-  { id: "sankantsu", ja: "三槓子", en: "Three kongs", closed: 2, open: 2 },
-  { id: "shousangen", ja: "小三元", en: "Little three dragons", closed: 2, open: 2 },
-  { id: "honroutou", ja: "混老頭", en: "All terminals and honours", closed: 2, open: 2 },
-  { id: "chanta", ja: "混全帯么九", en: "Outside hand", closed: 2, open: 1 },
-  { id: "junchan", ja: "純全帯么九", en: "Terminals in every set", closed: 3, open: 2 },
-  { id: "ryanpeikou", ja: "二盃口", en: "Twice pure double run", closed: 3, open: null },
-  { id: "honitsu", ja: "混一色", en: "Half flush", closed: 3, open: 2 },
-  { id: "chinitsu", ja: "清一色", en: "Full flush", closed: 6, open: 5 },
+  { id: "tenhou", zh: "天和", ja: "天和", en: "Blessing of heaven", closed: 13, open: null, yakuman: true },
+  { id: "chiihou", zh: "地和", ja: "地和", en: "Blessing of earth", closed: 13, open: null, yakuman: true },
+  { id: "kokushi", zh: "國士無雙", ja: "国士無双", en: "Thirteen orphans", closed: 13, open: null, yakuman: true },
+  { id: "suuankou", zh: "四暗刻", ja: "四暗刻", en: "Four concealed triplets", closed: 13, open: null, yakuman: true },
+  { id: "daisangen", zh: "大三元", ja: "大三元", en: "Big three dragons", closed: 13, open: 13, yakuman: true },
+  { id: "daisuushii", zh: "大四喜", ja: "大四喜", en: "Big four winds", closed: 13, open: 13, yakuman: true },
+  { id: "shousuushii", zh: "小四喜", ja: "小四喜", en: "Little four winds", closed: 13, open: 13, yakuman: true },
+  { id: "tsuuiisou", zh: "字一色", ja: "字一色", en: "All honours", closed: 13, open: 13, yakuman: true },
+  { id: "chinroutou", zh: "清老頭", ja: "清老頭", en: "All terminals", closed: 13, open: 13, yakuman: true },
+  { id: "ryuuiisou", zh: "綠一色", ja: "緑一色", en: "All green", closed: 13, open: 13, yakuman: true },
+  { id: "chuuren", zh: "九蓮寶燈", ja: "九蓮宝燈", en: "Nine gates", closed: 13, open: null, yakuman: true },
+  { id: "suukantsu", zh: "四槓子", ja: "四槓子", en: "Four kongs", closed: 13, open: 13, yakuman: true },
+  { id: "double-riichi", zh: "雙立直", ja: "ダブル立直", en: "Double riichi", closed: 2, open: null },
+  { id: "riichi", zh: "立直", ja: "立直", en: "Riichi", closed: 1, open: null },
+  { id: "ippatsu", zh: "一發", ja: "一発", en: "Ippatsu", closed: 1, open: null },
+  { id: "menzen-tsumo", zh: "門前清自摸", ja: "門前清自摸和", en: "Concealed self-draw", closed: 1, open: null },
+  { id: "pinfu", zh: "平和", ja: "平和", en: "Pinfu", closed: 1, open: null },
+  { id: "tanyao", zh: "斷么九", ja: "断么九", en: "All simples", closed: 1, open: 1 },
+  { id: "iipeikou", zh: "一盃口", ja: "一盃口", en: "Pure double run", closed: 1, open: null },
+  { id: "haku", zh: "役牌 白", ja: "役牌 白", en: "White dragon", closed: 1, open: 1 },
+  { id: "hatsu", zh: "役牌 發", ja: "役牌 發", en: "Green dragon", closed: 1, open: 1 },
+  { id: "chun", zh: "役牌 中", ja: "役牌 中", en: "Red dragon", closed: 1, open: 1 },
+  { id: "seat-wind", zh: "門風", ja: "自風", en: "Seat wind", closed: 1, open: 1 },
+  { id: "round-wind", zh: "圈風", ja: "場風", en: "Round wind", closed: 1, open: 1 },
+  { id: "rinshan", zh: "嶺上開花", ja: "嶺上開花", en: "Win on a kong draw", closed: 1, open: 1 },
+  { id: "chankan", zh: "搶槓", ja: "搶槓", en: "Robbing a kong", closed: 1, open: 1 },
+  { id: "haitei", zh: "海底撈月", ja: "海底摸月", en: "Last tile self-draw", closed: 1, open: 1 },
+  { id: "houtei", zh: "河底撈魚", ja: "河底撈魚", en: "Last discard", closed: 1, open: 1 },
+  { id: "chiitoitsu", zh: "七對子", ja: "七対子", en: "Seven pairs", closed: 2, open: null },
+  { id: "sanshoku", zh: "三色同順", ja: "三色同順", en: "Mixed triple run", closed: 2, open: 1 },
+  { id: "ittsu", zh: "一氣通貫", ja: "一気通貫", en: "Straight", closed: 2, open: 1 },
+  { id: "toitoi", zh: "對對和", ja: "対々和", en: "All triplets", closed: 2, open: 2 },
+  { id: "sanankou", zh: "三暗刻", ja: "三暗刻", en: "Three concealed triplets", closed: 2, open: 2 },
+  { id: "sanshoku-doukou", zh: "三色同刻", ja: "三色同刻", en: "Triple triplets", closed: 2, open: 2 },
+  { id: "sankantsu", zh: "三槓子", ja: "三槓子", en: "Three kongs", closed: 2, open: 2 },
+  { id: "shousangen", zh: "小三元", ja: "小三元", en: "Little three dragons", closed: 2, open: 2 },
+  { id: "honroutou", zh: "混老頭", ja: "混老頭", en: "All terminals and honours", closed: 2, open: 2 },
+  { id: "chanta", zh: "混全帶么九", ja: "混全帯么九", en: "Outside hand", closed: 2, open: 1 },
+  { id: "junchan", zh: "純全帶么九", ja: "純全帯么九", en: "Terminals in every set", closed: 3, open: 2 },
+  { id: "ryanpeikou", zh: "二盃口", ja: "二盃口", en: "Twice pure double run", closed: 3, open: null },
+  { id: "honitsu", zh: "混一色", ja: "混一色", en: "Half flush", closed: 3, open: 2 },
+  { id: "chinitsu", zh: "清一色", ja: "清一色", en: "Full flush", closed: 6, open: 5 },
 ];
 
 export const JP_YAKU_BY_ID = new Map(JP_YAKU.map((y) => [y.id, y]));
 
-export const JP_EXTRA: Record<JpExtraId, { ja: string; en: string }> = {
-  dora: { ja: "ドラ", en: "Dora" },
-  ura: { ja: "裏ドラ", en: "Ura dora" },
-  red: { ja: "赤ドラ", en: "Red five" },
+export const JP_EXTRA: Record<JpExtraId, { zh: string; ja: string; en: string }> = {
+  dora: { zh: "寶牌", ja: "ドラ", en: "Dora" },
+  ura: { zh: "裏寶牌", ja: "裏ドラ", en: "Ura dora" },
+  red: { zh: "赤寶牌", ja: "赤ドラ", en: "Red five" },
 };
 
 // What a yaku drops when it counts: the bigger hand takes the place of the
@@ -188,12 +191,13 @@ export const DEFAULT_JP_CONTEXT: JpContext = {
 
 export type JpLimit = "mangan" | "haneman" | "baiman" | "sanbaiman" | "yakuman";
 
-export const JP_LIMIT_NAME: Record<JpLimit, { ja: string; en: string }> = {
-  mangan: { ja: "満貫", en: "Mangan" },
-  haneman: { ja: "跳満", en: "Haneman" },
-  baiman: { ja: "倍満", en: "Baiman" },
-  sanbaiman: { ja: "三倍満", en: "Sanbaiman" },
-  yakuman: { ja: "役満", en: "Yakuman" },
+/** Each limit's name: `zh` as Hong Kong players write it (what the app shows), `ja` for the docs. */
+export const JP_LIMIT_NAME: Record<JpLimit, { zh: string; ja: string; en: string }> = {
+  mangan: { zh: "滿貫", ja: "満貫", en: "Mangan" },
+  haneman: { zh: "跳滿", ja: "跳満", en: "Haneman" },
+  baiman: { zh: "倍滿", ja: "倍満", en: "Baiman" },
+  sanbaiman: { zh: "三倍滿", ja: "三倍満", en: "Sanbaiman" },
+  yakuman: { zh: "役滿", ja: "役満", en: "Yakuman" },
 };
 
 export interface JpLine {
@@ -224,6 +228,11 @@ export interface JpScore {
   isWin: boolean;
   lines: JpLine[];
   reading: JpReading;
+  /**
+   * No winning tile given, and which tile it was would change the score: this
+   * is the hand read on its best one (平和's two-sided wait, a 単騎's 符…).
+   */
+  bestWait?: boolean;
 }
 
 // ---- Tiles -----------------------------------------------------------------
@@ -496,6 +505,23 @@ const better = (a: JpScore, b: JpScore) =>
  * complete hand with no 役 scores with `isWin` false (and its dora shown).
  */
 export function scoreJpHand(parsed: ParsedScoringHand, ctx: JpContext = DEFAULT_JP_CONTEXT, rules: JpRules = DEFAULT_JP_RULES): JpScore | null {
+  // No winning tile given (Scoring, before one's marked): it was one of the
+  // hand's own free tiles, so each is tried and the best reading kept - with
+  // a flag when the choice mattered, so the screen can ask for the tile.
+  if (!ctx.winningTile) {
+    const kinds = parsed.freeTiles.filter((x, i, all) => all.findIndex((y) => same(x, y)) === i);
+    let best: JpScore | null = null;
+    let first: JpScore | null = null;
+    let differs = false;
+    for (const k of kinds) {
+      const r = scoreJpHand(parsed, { ...ctx, winningTile: { suit: k.suit, rank: k.rank } }, rules);
+      if (!r) continue;
+      if (!first) first = r;
+      else if (r.isWin !== first.isWin || r.basic !== first.basic || r.han !== first.han || r.fu !== first.fu) differs = true;
+      if (!best || better(r, best) < 0) best = r;
+    }
+    return best && differs ? { ...best, bestWait: true } : best;
+  }
   const declared: ResolvedMeld[] = parsed.declaredMelds.map((m) => ({ tiles: m.tiles, kind: m.kind, concealed: m.concealed }));
   const meldsNeeded = JP_MELDS - declared.length;
   if (meldsNeeded < 0) return null;
