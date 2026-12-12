@@ -47,11 +47,11 @@ export const JP_ENGINE: StyleEngine<JpRules, JpSituationExtra> = {
       total: r.yakuman ? 13 * r.yakuman : r.han,
       limit: r.limit !== null,
       isWin: r.isWin,
-      ...(r.isWin ? {} : { notWinReason: "役なし · 1飜縛り" }),
+      ...(r.isWin ? {} : { notWinReason: "No yaku - a win needs at least 1 han" }),
       lines: r.lines.map((l) => {
         const y = JP_YAKU_BY_ID.get(l.id as never);
         const name = y ?? JP_EXTRA[l.id as keyof typeof JP_EXTRA];
-        return { id: l.id, zh: name.ja, en: name.en, count: l.count ?? 1, value: y?.yakuman ? ("limit" as const) : l.han };
+        return { id: l.id, zh: name.en, en: "", count: l.count ?? 1, value: y?.yakuman ? ("limit" as const) : l.han };
       }),
       fu: r.fu,
       points: r.basic,

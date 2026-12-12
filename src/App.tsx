@@ -9180,6 +9180,8 @@ function ScoringPanel({
               tai: result.total,
               removedDealerTai: 0,
               patterns: result.lines.map((l) => ({ id: l.id, name: l.zh.slice(0, PATTERN_NAME_MAX), tai: l.value === "limit" ? result.total : l.value })),
+              // A style with 符 (JP): the hand's, so the Ledger pays it as scored.
+              ...(result.fu !== undefined && !result.limit ? { fu: result.fu } : {}),
               scoring: snapshot(),
             });
           }}

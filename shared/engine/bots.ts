@@ -571,9 +571,13 @@ const PLAN_WEIGHT = 1.5;
 // it's the extra steps its nearest plan worth the least win needs; ready,
 // it's scored on its waits: worth a win off a discard, nothing; only on a
 // 自摸, more than a step back (no one sits waiting on luck); never, further.
+// The least win a bot plans for: JP's 1飜 (a 役) and up; elsewhere only one
+// above 1 (HK at 1番 plays as any hand wins, as it always has).
+const planFloor = (s: GameState) => (playFeatures(s).riichiRules ? 0 : 1);
+
 export function shortOfLeastWin(s: GameState, seat: number, rest: Tile[], p: Player, sh: number, unseen: Map<string, number> = unseenCounts(s, seat)): number {
   const least = leastWin(s);
-  if (least <= 0) return 0;
+  if (least <= planFloor(s)) return 0;
   if (sh > 0) {
     const aim = aimShanten(s, seat, rest, p, unseen);
     return aim === null ? 0 : PLAN_WEIGHT * Math.max(0, aim - sh);
@@ -999,7 +1003,7 @@ export function botClaimFor(s: GameState, seat: number, own: BotProfile, rng: Rn
   // At a table with a least win (HK's 起糊) a call is judged by how far it
   // leaves the hand from a hand worth that much - what it gives up (門前清,
   // a flush) counted in, so no flat price for opening the hand.
-  const planned = leastWin(s) > 0;
+  const planned = leastWin(s) > planFloor(s);
   const distance = (rest: Tile[], pl: Player, sh: number) => (planned && Number.isFinite(sh) ? sh + shortOfLeastWin(s, seat, rest, pl, sh, unseen) : sh);
   const distNow = distance(p.hand, p, now);
   const concealed = p.melds.every((m) => m.concealed);

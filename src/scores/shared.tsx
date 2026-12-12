@@ -37,6 +37,7 @@ export interface RecordRequest {
   seatWind: number; // 1-4, the winner's 門風 as entered in Scoring
   selfDraw: boolean;
   tai: number; // without what this Ledger game adds itself (see ledgerHandOff)
+  fu?: number; // JP: the hand's 符, as Scoring worked it out
   patterns: PatternNote[];
   removedDealerTai: number;
   removedMultiTai?: number; // 雙響/三響's, taken out the same way

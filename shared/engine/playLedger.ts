@@ -108,10 +108,10 @@ export function playEvents(before: GameState | null, after: GameState, seats: st
       out.push({ t: "draw", at, ...(tenpai ? { tenpai } : {}), ...(r.nagashi?.length ? { nagashi: r.nagashi } : {}), ...(r.abortive ? { abortive: r.abortive } : {}) });
       if (jackpot && jackpot.perDraw > 0) out.push({ t: "jackpotIn", at, shares: seats.map((player) => ({ player, amount: jackpot.perDraw })) });
     } else {
-      const winners = [{ winner: r.winner, score: r.score, styleScore: r.styleScore }, ...(r.alsoWon ?? [])].map((w) => {
+      const winners = [{ winner: r.winner, score: r.score, styleScore: r.styleScore } as { winner: number; score: typeof r.score; styleScore?: typeof r.styleScore; bao?: number }, ...(r.alsoWon ?? [])].map((w) => {
         const view = winScoreView(w);
         // (Unscored: what the table paid it - the least win, 0 at HKTW's.)
-        return { seat: w.winner, tai: view?.total ?? leastWin(after), ...(view ? { patterns: view.patterns } : {}), ...(w.styleScore?.points !== undefined ? { points: w.styleScore.points } : {}) };
+        return { seat: w.winner, tai: view?.total ?? leastWin(after), ...(view ? { patterns: view.patterns } : {}), ...(w.styleScore?.points !== undefined ? { points: w.styleScore.points } : {}), ...(w.bao !== undefined ? { bao: w.bao } : {}) };
       });
       // 莊 the dealer paid on top of another player's 自摸.
       const dealerExtra = (r.pairs ?? []).reduce((n, p) => n + p.dealer, 0);

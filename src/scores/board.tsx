@@ -3,11 +3,13 @@
 
 import { DEFAULT_STYLE, STYLE_LABEL } from "@mjwaits/shared/engine/styles/index";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ENGINE_PAYS_UNUSED, enginePays, matchOf } from "@mjwaits/shared/engine/ledger";
+import { ENGINE_PAYS_UNUSED, enginePays, matchOf, matchStandings } from "@mjwaits/shared/engine/ledger";
 import { DEFAULT_SETTINGS, SEATS, drawKeepsDealer, previewWin, canRedo, redoEvent, replay, deleteEvent, replaceEvent, undoEvent, stepAt, handAt, withEvent, withEvents, type HandResult, type ReplayState, type ScoreEvent, type ScoreGame, type ScoreStore, chipMoves, playTimes } from "@mjwaits/shared/engine/ledger";
 import { changeKind, provisionalEast, sameEvent } from "../lib/scoreViews";
 import { WIND_CHARS, SEAT_AREAS, facing, FIT_MIN, FIT_GAP, type RecordRequest, type ScoreHandRequest, type SeatingResult, fmt, signed, tone, colorOf, Icons, Monogram, Sheet, withRoster } from "./shared";
-import { type HandInitial, type HandMode, HandSheet, SeatsSheet, LahSheet, JackpotSheet, NameSheet, SettleSheet, SettingsSheet, Confirm, TenpaiSheet } from "./sheets";
+import type { JpRules } from "@mjwaits/shared/engine/styles/jpRules";
+import { rulesFor, styleOf } from "@mjwaits/shared/engine/styles/index";
+import { keyedJpFu, type HandInitial, type HandMode, HandSheet, SeatsSheet, LahSheet, JackpotSheet, NameSheet, SettleSheet, SettingsSheet, Confirm, TenpaiSheet } from "./sheets";
 import { playerColor } from "../lib/picture";
 import { readBackedUpAt, saveBackupFile, handsSinceBackup, BACKUP_NUDGE_HANDS } from "./stats";
 
@@ -294,13 +296,15 @@ export function RecentRows({
 }
 
 // The 食胡 sheet set up as a recorded win was, for fixing it.
-export function winInitial(ev: Extract<ScoreEvent, { t: "win" }>): HandInitial {
+// (A JP win: each winner's 符 back from its points, under the table's rules.)
+export function winInitial(ev: Extract<ScoreEvent, { t: "win" }>, jpRules?: JpRules): HandInitial {
   const first = ev.winners[0];
+  const fuOf = (w: (typeof ev.winners)[number]) => (jpRules ? { fu: keyedJpFu(w.tai, w.points, jpRules) } : {});
   const base = { from: ev.from, jackpot: ev.jackpotTo !== undefined, patterns: first.patterns ?? [], patternsFor: first.seat, rules: first.rules };
   // (A 雙響/三響: every winner's own patterns come back with them.)
   return ev.winners.length > 1
-    ? { ...base, selfDraw: false, entries: ev.winners.map((w) => ({ seat: w.seat, tai: String(w.tai), ...(w.patterns?.length ? { patterns: w.patterns, ...(w.rules ? { rules: w.rules } : {}) } : {}) })) }
-    : { ...base, selfDraw: ev.from === null, tai: first.tai };
+    ? { ...base, selfDraw: false, entries: ev.winners.map((w) => ({ seat: w.seat, tai: String(w.tai), ...fuOf(w), ...(w.patterns?.length ? { patterns: w.patterns, ...(w.rules ? { rules: w.rules } : {}) } : {}) })) }
+    : { ...base, selfDraw: ev.from === null, tai: first.tai, ...fuOf(first) };
 }
 
 // One entry picked in 最近: fix it (a hand) or delete it. Delete takes a
@@ -502,6 +506,7 @@ export function Board({
     ].filter(Boolean);
     const dealerNote = taken.length ? ` (${taken.join(", ")} taken out — Ledger adds its own)` : "";
     const rulesNote = request.rules ? " · scored under custom farn rules" : "";
+    const taiWord = matchOf(state) ? " han" : " farn";
     // A 雙響/三響: the sheet comes back whole, with only the scored winner's
     // tai (and patterns) new. Who dealt in stands - one discard, several
     // winners, so Scoring's 自摸 doesn't apply.
@@ -525,7 +530,7 @@ export function Board({
           zhaHu: request.reopenOnly
             ? request.zhaHu
             : request.zhaHu.map((x) => ({ player: x.player, amount: Math.max(floor, worth(state.seats.indexOf(x.player))) })),
-          ...(request.reopenOnly ? {} : { note: `From Scoring: ${request.tai} farn${dealerNote} - each pays what it's worth to them, ${fmt(floor)} at least.` }),
+          ...(request.reopenOnly ? {} : { note: `From Scoring: ${request.tai}${taiWord}${dealerNote} - each pays what it's worth to them, ${fmt(floor)} at least.` }),
         },
       });
       onRequestDone();
@@ -547,10 +552,10 @@ export function Board({
           // others keep what they had.)
           entries: request.reopenOnly
             ? draft.entries
-            : draft.entries.map((e) => (e.seat === scored ? { seat: e.seat, tai: String(request.tai), patterns: request.patterns, ...(request.rules ? { rules: request.rules } : {}) } : e)),
+            : draft.entries.map((e) => (e.seat === scored ? { seat: e.seat, tai: String(request.tai), ...(request.fu !== undefined ? { fu: request.fu } : {}), patterns: request.patterns, ...(request.rules ? { rules: request.rules } : {}) } : e)),
           patternsFor: scored,
           ...(request.reopenOnly || request.scoring === undefined ? {} : { scoring: request.scoring }),
-          ...(request.reopenOnly ? {} : { note: `From Scoring: ${state.seats[scored]} ${request.tai} farn${dealerNote}${rulesNote}.` }),
+          ...(request.reopenOnly ? {} : { note: `From Scoring: ${state.seats[scored]} ${request.tai}${taiWord}${dealerNote}${rulesNote}.` }),
         },
       });
       onRequestDone();
@@ -567,6 +572,7 @@ export function Board({
       initial: {
         selfDraw: request.selfDraw,
         tai: request.tai,
+        ...(request.fu !== undefined ? { fu: request.fu } : {}),
         patterns: request.patterns,
         rules: request.rules,
         ...(request.scoring !== undefined ? { scoring: request.scoring } : {}),
@@ -574,8 +580,8 @@ export function Board({
         ...(request.seat !== undefined ? { from: request.selfDraw ? null : request.from === null || request.from === undefined ? -1 : request.from, jackpot: request.jackpot } : {}),
         note:
           request.seat !== undefined
-            ? `From Scoring: ${request.tai} farn${dealerNote}${rulesNote}.`
-            : `From Scoring: ${request.tai} farn${dealerNote}${rulesNote}. Winner picked by 門風 ${WIND_CHARS[request.seatWind - 1]}.`,
+            ? `From Scoring: ${request.tai}${taiWord}${dealerNote}${rulesNote}.`
+            : `From Scoring: ${request.tai}${taiWord}${dealerNote}${rulesNote}. Winner picked by 門風 ${WIND_CHARS[request.seatWind - 1]}.`,
       },
     });
     onRequestDone();
@@ -678,6 +684,7 @@ export function Board({
   };
 
   const last = state.hands[state.hands.length - 1];
+  const standings = matchStandings(state);
   // This game's 胡 / 摸 / 銃 per player, for the line at the foot of each card.
   const counts = useMemo(() => {
     const m = new Map<string, { wins: number; selfDraws: number; dealIns: number }>();
@@ -803,9 +810,19 @@ export function Board({
           {game.style && game.style !== DEFAULT_STYLE && <span className="sc-status-style">{STYLE_LABEL[game.style].zh}</span>}
           <span className="sc-status-round">{state.label}</span>
           <span className="sc-status-meta sc-status-wrap">
-            <span>局{state.hands.length + 1}</span>
-            <span>東{state.east}</span>
-            <span>圈{state.circle}</span>
+            <span>{standings ? `Hand ${state.hands.length + 1}` : `局${state.hands.length + 1}`}</span>
+            {/* A match (JP) counts 本場 and the sticks on the table, not 東 / 圈. */}
+            {standings ? (
+              <>
+                <span>{state.honba} honba</span>
+                <span>{Math.round(state.pot / 1000)} sticks</span>
+              </>
+            ) : (
+              <>
+                <span>東{state.east}</span>
+                <span>圈{state.circle}</span>
+              </>
+            )}
           </span>
           {/* The day this game started - today, for tonight's game. */}
           <span className="sc-status-meta">{new Date(game.startedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>
@@ -821,6 +838,9 @@ export function Board({
         )}
         {state.seats.map((player, seat) => {
           const total = state.totals[player] ?? 0;
+          // A match style (JP): points from the start points, and the place
+          // and ウマ / オカ score were the game to end now.
+          const standing = standings?.find((st) => st.seat === seat);
           const tally = counts.get(player) ?? { wins: 0, selfDraws: 0, dealIns: 0 };
           // Every 拉 this player is in, either side, with the seat of the other player.
           const pins = state.lahs
@@ -849,7 +869,7 @@ export function Board({
                   }
                   setSheet({ kind: "hand", seat });
                 }}
-                aria-label={`${player}, ${fmt(total)}. Record a hand for ${player} - hold for 自摸`}
+                aria-label={`${player}, ${standing ? `${standing.points} points, place ${standing.place}` : fmt(total)}. Record a hand for ${player} - hold for 自摸`}
               >
                 {/* 起莊: a gold corner on the seat this 圈 started from, so it's clear when 北風北 comes. */}
                 {isQi && (
@@ -858,14 +878,28 @@ export function Board({
                 {/* A long name gets a little smaller, so it isn't cut off. 莊N: N = 連莊. */}
                 <span className="sc-card-top">
                   <span className="sc-card-name">{player}</span>
-                  {isDealer && (
+                  {isDealer && standings && (
+                    <span className="sc-zhuang-tag" aria-label="Dealer">
+                      Dealer
+                    </span>
+                  )}
+                  {isDealer && !standings && (
                     <span className="sc-zhuang-tag" aria-label={state.streak > 0 ? `莊連${state.streak}` : "莊"}>
                       {state.streak > 0 ? `莊${state.streak}` : "莊"}
                     </span>
                   )}
                 </span>
                 <span className="sc-card-score" data-anchor="score">
-                  <span className={`sc-card-total ${tone(total)}`}>{fmt(total)}</span>
+                  {standing ? (
+                    <span className="sc-card-total is-points">{standing.points}</span>
+                  ) : (
+                    <span className={`sc-card-total ${tone(total)}`}>{fmt(total)}</span>
+                  )}
+                  {standing && (
+                    <span className={`sc-place ${tone(standing.score)}`} title="Place and final score (uma / oka) if the game ended now">
+                      {["1st", "2nd", "3rd", "4th"][standing.place - 1]} {signed(standing.score)}
+                    </span>
+                  )}
                   {delta !== undefined && delta !== 0 && (
                     <span key={last.eventIndex} className={`sc-delta ${tone(delta)}`} title="Last hand">
                       <span className="sc-delta-label">上局</span> {signed(delta)}
@@ -1013,7 +1047,7 @@ export function Board({
           canEdit={["win", "bonus", "zhaHu", "jackpot", "jackpotIn"].includes(game.events[sheet.index]?.t ?? "")}
           onEdit={() => {
             const ev = game.events[sheet.index];
-            if (ev?.t === "win") setSheet({ kind: "hand", seat: ev.winners[0].seat, initial: winInitial(ev), editIndex: sheet.index });
+            if (ev?.t === "win") setSheet({ kind: "hand", seat: ev.winners[0].seat, initial: winInitial(ev, matchOf(state) ? (rulesFor(styleOf(state.style), state.styleRules) as JpRules) : undefined), editIndex: sheet.index });
             if (ev?.t === "bonus")
               setSheet({
                 kind: "hand",
@@ -1051,7 +1085,7 @@ export function Board({
           onClose={close}
         />
       )}
-      {sheet?.kind === "draw" && matchOf(state) && <TenpaiSheet store={store} state={state} onDone={(ev) => add(ev, "Recorded 流局")} onClose={close} />}
+      {sheet?.kind === "draw" && matchOf(state) && <TenpaiSheet store={store} state={state} onDone={(ev) => add(ev, "Recorded the draw")} onClose={close} />}
       {sheet?.kind === "draw" && !matchOf(state) && (
         <Confirm
           title="流局？"

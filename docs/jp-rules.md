@@ -139,6 +139,18 @@ Yakuman (役満, 13飜 each, opt **combine**: two yakuman pay double):
 
 ## 5. Impact on the app
 
+**Shown in English.** Everything a player sees at a JP table, on its Scoring chips, rules sheet and
+Ledger games is in English, using the usual English riichi terms: Riichi, Tsumo, Ron, Dora,
+Furiten, Tenpai, han / fu, Mangan ... Yakuman, honba, uma / oka, "East 1". The table's calls,
+bursts and chips (胡, 自摸, 碰, 上, 槓, 過, 出銃, 剩, 聽) and the bots' tile names (5索) stay in
+the app's Chinese, as at every other table. The app's own menus stay as they
+are in every style. The game's data keeps
+its Japanese names (the 役 table's `ja`, an abortive draw's `abortive`, the 立直 table bonus), so
+saved games and the protocol are unchanged; the UI maps them. This document uses the Japanese
+terms as the rulebooks do. Kevin's ask is no Japanese kana on
+screen; Chinese (漢字, the app's Cantonese labels such as 流局, 食胡, 自摸, 莊) is fine, so the
+Ledger's own Chinese labels stay as they are in a JP game.
+
 ### Engine - hand shape and scoring (`shared/engine/styles/jp*.ts`)
 
 - **`jpShape.ts`**: 4 melds + pair (mahjong.ts's search, as HK), 七対子 and 国士無双 on 14
@@ -184,8 +196,9 @@ Yakuman (役満, 13飜 each, opt **combine**: two yakuman pay double):
 - Ledger: Play's JP record (戰況) - wins with their points, 流局 with who was tenpai, riichi
   sticks through the pot, 本場. A JP game keyed in by hand: the win sheet takes 飜 and a 符 pick
   (its points from both; the sticks go to the first winner), the bonus sheet has 立直 (the stick
-  onto the table), and 流局 asks who was ready (or 途中流局, called off). Totals stay a net from 0
-  (no start points); the final ウマ / オカ isn't worked out for a keyed game.
+  onto the table), and 流局 asks who was ready (or 途中流局, called off). Each seat's card shows its
+  points (25000 plus its net) and its place with the ウマ / オカ score were the game to end now
+  (the sticks on the table to the top); the status shows 本場 and 供託 in place of 東 / 圈.
 - Scoring tab: JP chips (リーチ, 一発, ツモ, 嶺上, 海底/河底, 搶槓, dora count, 裏ドラ count),
   the result in 飜 / 符 / points.
 - Hidden behind Developer → Tools → Style (`mjwaits.styles`), like HK.
@@ -212,4 +225,4 @@ everything above as defaults. Open for Kevin once he's played it:
 2. ウマ: M-League's 10-30, or Tenhou's 10-20 / WRC's 5-15.
 3. 西入 (Tenhou plays on into West when nobody has 30000) - not built.
 4. Red fives: 3 by default, as M-League (設定 can turn them off).
-5. A keyed-in JP game's final standings (ウマ / オカ) in the Ledger - not built.
+5. A keyed-in JP game's standings: shown live on the Ledger cards (place and ウマ / オカ score).
