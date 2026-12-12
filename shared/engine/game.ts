@@ -202,7 +202,8 @@ export interface HandResult {
   robKong?: true; // 搶槓: won on `from`'s kong tile, not a discard
   // 一炮多響: the other winners off the same discard, in turn order after
   // `winner`. Their payments are in `deltas` and `pairs` with the first's.
-  alsoWon?: { winner: number; score: ScoreResult | null; styleScore?: StyleScore | null; scoreError: string | null }[];
+  // (bao: that winner's own 包 seat, where it differs from the first's - JP's ダブロン.)
+  alsoWon?: { winner: number; score: ScoreResult | null; styleScore?: StyleScore | null; scoreError: string | null; bao?: number }[];
   // 反雪 paid on this 自摸: each of the last 雙響 / 三響's winners to the
   // player who dealt into it (see GameState.fanXueDue). In `deltas` too.
   fanXue?: { from: number; to: number; amount: number }[];
@@ -462,7 +463,8 @@ function removeTiles(hand: Tile[], tiles: Tile[]): Tile[] {
 // The hand's own copy of a tile (a red five's mark and all): a red five
 // asked for, or a plain one where the hand holds one.
 function ownTile(hand: Tile[], t: Tile): Tile {
-  return hand.find((h) => sameTile(h, t) && !h.red === !t.red) ?? hand.find((h) => sameTile(h, t)) ?? t;
+  const own = hand.find((h) => sameTile(h, t) && !h.red === !t.red) ?? hand.find((h) => sameTile(h, t));
+  return own ? { ...own } : { suit: t.suit, rank: t.rank };
 }
 
 function cloneState(s: GameState): GameState {
@@ -1265,8 +1267,10 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
   const phase = state.phase;
   const seat = phase.seat;
   const p = s.players[seat];
-  // The tile moved is the hand's own (a red five stays red, a plain one plain).
-  if ((move.kind === "discard" || move.kind === "concealedKong" || move.kind === "addedKong") && p.hand.some((h) => h.red)) move = { ...move, tile: ownTile(p.hand, move.tile) };
+  // The tile moved is the hand's own (a red five stays red, a plain one plain) -
+  // and a move can't make a red five of a plain one: a red the hand doesn't
+  // hold becomes the hand's plain copy. (No red anywhere: the move as sent.)
+  if ((move.kind === "discard" || move.kind === "concealedKong" || move.kind === "addedKong") && (move.tile.red || p.hand.some((h) => h.red))) move = { ...move, tile: ownTile(p.hand, move.tile) };
   if (phase.owed && move.kind !== "flowerWin" && move.kind !== "draw") throw new Error("花糊 or 補花 first");
 
   switch (move.kind) {
@@ -1506,12 +1510,13 @@ export function forbiddenDiscards(s: GameState): Tile[] {
 }
 
 const WIND_CHARS = ["", "東", "南", "西", "北"];
+const WIND_EN = ["", "East", "South", "West", "North"];
 
 // "東圈南局": the round wind, then which of the four deals in it this is -
 // counted from seat 0, who deals first in every round.
 export function roundLabel(s: GameState): string {
-  // A match (JP): "東1局" - the round, then which of its four deals.
-  if (s.match) return `${WIND_CHARS[s.roundWind]}${seatWind(s.dealer, s.firstDealer ?? 0)}局`;
+  // A match (JP, shown in English): "East 1" - the round, then which of its four deals.
+  if (s.match) return `${WIND_EN[s.roundWind]} ${seatWind(s.dealer, s.firstDealer ?? 0)}`;
   return `${WIND_CHARS[s.roundWind]}圈${WIND_CHARS[seatWind(s.dealer, s.firstDealer ?? 0)]}局`;
 }
 
@@ -1976,7 +1981,8 @@ function finishStyleWins(s: GameState, seats: number[], from: number | null, til
       scoreError: first.scoreError,
       deltas,
       pairs: [],
-      ...(rest.length ? { alsoWon: rest } : {}),
+      // Each later winner with a 包 of its own carries it (the first's is `bao`).
+      ...(rest.length ? { alsoWon: rest.map((w) => { const b = baoOf(w.winner); return b ? { ...w, bao: b.seat } : w; }) } : {}),
       ...(robKong ? { robKong: true as const } : {}),
       ...(bao !== null && found ? { bao, baoRule: found.rule } : {}),
       ...(bonusWin ? { bonusWin: true as const } : {}),

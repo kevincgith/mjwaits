@@ -442,6 +442,10 @@ const barredWhy = (c: Claim, p: { riichi?: { passed?: boolean }; passedPung?: Ti
       ? "you just threw this run's tile - not back till you draw"
       : c.kind !== "win"
         ? tile && hasPassedPung(p, tile) ? "passed this pung - not again till you draw" : "you just threw this tile - not back till you draw"
+        : f.passedWinBar === "furiten"
+          ? p.riichi?.passed
+            ? "Furiten - you passed a win after riichi: no ron this hand (tsumo still wins)"
+            : "Furiten - a wait is in your pond, or you passed a win: no ron (tsumo still wins)"
         : p.riichi?.passed
           ? "叮: passed a win - no more this hand"
           : f.passedWinBar === "same-tile"
@@ -558,7 +562,7 @@ function RevealedHandView({ tiles, winningTile, topple = TOPPLE_WINNER, order = 
 }
 
 // The bursts a bot says aloud (see voice.ts).
-const VOICED: Record<string, VoiceCall> = { 碰: "pung", 上: "chow", 槓: "kong", 胡: "win", 雙響: "win", 三響: "win", 自摸: "selfDraw", 叮: "riichi", 立直: "riichi", 搶槓: "robKong" };
+const VOICED: Record<string, VoiceCall> = { 碰: "pung", 上: "chow", 槓: "kong", 胡: "win", 雙響: "win", 三響: "win", 自摸: "selfDraw", 叮: "riichi", 立直: "riichi", Riichi: "riichi", 搶槓: "robKong" };
 
 // The sound for a burst: a win, 叮, a call, or (anything longer, as 正花 +2) a bonus.
 // A bonus tile drawn - its replacement drawn too (see the burst for it).
@@ -566,7 +570,7 @@ const FLOWER_DRAW = "補花";
 
 function burstSound(label: string): Sound {
   if (/胡|自摸|搶槓|響/.test(label)) return "win";
-  if (label === "叮" || label === "立直") return "riichi";
+  if (label === "叮" || label === "立直" || label === "Riichi") return "riichi";
   if (label === "碰" || label === "上" || label === "槓") return "call";
   return "bonus";
 }
@@ -1159,10 +1163,22 @@ function pastDeal(g: GameState, swaps: boolean): boolean {
   return swaps;
 }
 
-// A JP win's limit, by its 基本点 (2000 満貫 ... 8000 役満).
+// A JP win's limit, by its 基本点 (2000 満貫 ... 8000 役満) - JP is shown in English.
 function limitName(points: number): string {
-  return points >= 8000 ? "役満" : points >= 6000 ? "三倍満" : points >= 4000 ? "倍満" : points >= 3000 ? "跳満" : "満貫";
+  return points >= 8000 ? "Yakuman" : points >= 6000 ? "Sanbaiman" : points >= 4000 ? "Baiman" : points >= 3000 ? "Haneman" : "Mangan";
 }
+
+// JP's abortive draws and table bonuses, kept as their Japanese names in the
+// game's data, shown in English.
+const ABORTIVE_EN: Record<string, string> = {
+  九種九牌: "Nine terminals",
+  四風連打: "Four same winds",
+  四家立直: "Four riichi",
+  四開槓: "Four kongs",
+  三家和: "Triple ron",
+};
+const bonusLabel = (name: string) => (name === "立直" ? "Riichi" : name);
+const placeLabel = (place: number) => ["1st", "2nd", "3rd", "4th"][place - 1] ?? `${place}th`;
 
 // A win's patterns and total. A 嚦咕雙食 hand reads two ways and scores
 // both: each reading its own list with its own subtotal, under an "and",
@@ -1260,7 +1276,8 @@ export function PlayPanel({
   // The style's unit after a number (番, or another style's own).
   const unit = STYLE_LABEL[gameStyle(game)].unit;
   // What a declaration of ready is called: 叮, or JP's 立直 (riichiRules).
-  const riichiWord = playFeatures(game).riichiRules ? "立直" : "叮";
+  const riichiWord = playFeatures(game).riichiRules ? "Riichi" : "叮";
+  // A JP table's words for its calls and chips (English); elsewhere as they are.
   // フリテン (JP) in place of 過水.
   const furitenBar = playFeatures(game).passedWinBar === "furiten";
   const totals = online && net ? [0, 1, 2, 3].map((i) => online.table.totals[net.toTable(i)]) : localTotals;
@@ -1539,7 +1556,7 @@ export function PlayPanel({
     for (const b of due) keys.add(String(all.indexOf(b)));
     setTotals((t) => t.map((v, i) => v + due.reduce((sum, b) => sum + b.deltas[i], 0)));
     const last = due[due.length - 1];
-    showBurst(last.seat, `${last.name} ${signed(last.deltas[last.seat])}`, last.deltas);
+    showBurst(last.seat, `${bonusLabel(last.name)} ${signed(last.deltas[last.seat])}`, last.deltas);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rolling, swapSettling, game.tableBonuses]);
   // How long the roll shows - timed on its own, so a re-run of the effect
@@ -2362,7 +2379,7 @@ export function PlayPanel({
     shownBonuses.current.seen = all.map(bonusKey);
     if (!fresh.length) return;
     const last = fresh[fresh.length - 1];
-    showBurst(last.seat, `${last.name} ${signed(last.deltas[last.seat])}`, last.deltas);
+    showBurst(last.seat, `${bonusLabel(last.name)} ${signed(last.deltas[last.seat])}`, last.deltas);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online, rolling, swapSettling, game.tableBonuses]);
 
@@ -4084,7 +4101,7 @@ export function PlayPanel({
 
   // The dealer's chip, with their run of wins and draws (連莊) on it.
   // (A match's dealer is 親: its 本場 count is in the bar.)
-  const dealerChip = game.match ? <span className="play-dealer">親</span> : game.dealerStreak > 0 ? <span className="play-dealer is-streak">莊連{game.dealerStreak}</span> : <span className="play-dealer">莊</span>;
+  const dealerChip = game.match ? <span className="play-dealer is-streak">Dealer</span> : game.dealerStreak > 0 ? <span className="play-dealer is-streak">莊連{game.dealerStreak}</span> : <span className="play-dealer">莊</span>;
 
   // 起莊: who dealt the game's first hand - a gold wedge in the table's
   // corner at their left.
@@ -4763,8 +4780,8 @@ export function PlayPanel({
                     </button>
                   )}
                   {canNine && (
-                    <button type="button" className="play-call is-pass is-long" onClick={() => doTurn({ kind: "nineTerminals" })} title="九種九牌 - nine different terminals and honours: call the hand off (or play on)">
-                      九種九牌
+                    <button type="button" className="play-call is-pass is-long" onClick={() => doTurn({ kind: "nineTerminals" })} title="Nine terminals - nine different terminals and honours: call the hand off (or play on)">
+                      Nine terminals
                     </button>
                   )}
                   {canFlowerWin && (
@@ -4795,9 +4812,9 @@ export function PlayPanel({
                         setSelected(null);
                         setRiichiArmed(false);
                       }}
-                      aria-label="Cancel 叮 - discard as usual"
+                      aria-label={`Cancel ${riichiWord} - discard as usual`}
                     >
-                      取消
+                      {furitenBar ? "Cancel" : "取消"}
                     </button>
                   )}
                   {riichiTiles.length === 0 && myTurn && !autoplay && riichiBarred(game, HUMAN) && (
@@ -4805,10 +4822,18 @@ export function PlayPanel({
                       type="button"
                       className="play-call is-riichi is-barred"
                       disabled
-                      title={selfDrawGrey ? "Your hand is already complete - no 叮 on it (過水 bars the 自摸)" : "叮 now would pass up your 自摸 - and a 叮 that passed a win never wins"}
-                      aria-label={selfDrawGrey ? "叮 - your hand is already complete" : "叮 - would pass up your 自摸, so it could never win"}
+                      title={
+                        furitenBar
+                          ? selfDrawGrey
+                            ? "Your hand is already complete - no riichi on it"
+                            : "Riichi now would pass up your tsumo - and a riichi that passed a win never wins"
+                          : selfDrawGrey
+                            ? "Your hand is already complete - no 叮 on it (過水 bars the 自摸)"
+                            : "叮 now would pass up your 自摸 - and a 叮 that passed a win never wins"
+                      }
+                      aria-label={selfDrawGrey ? `${riichiWord} - your hand is already complete` : `${riichiWord} - would pass up your ${furitenBar ? "tsumo" : "自摸"}, so it could never win`}
                     >
-                      叮
+                      {riichiWord}
                     </button>
                   )}
                   {riichiTiles.length > 0 && (
@@ -4892,13 +4917,13 @@ export function PlayPanel({
             {roundLabel(game)}
           </span>
           {game.match && (
-            <span className="play-bar-left play-bar-match" title={`${game.match.honba} 本場 (300 each on the next win) · ${game.match.sticks} リーチ sticks on the table`}>
-              {game.match.honba}本場{game.match.sticks > 0 ? ` · 供託${game.match.sticks}` : ""}
+            <span className="play-bar-left play-bar-match" title={`${game.match.honba} honba (300 each on the next win) · ${game.match.sticks} riichi sticks on the table`}>
+              {game.match.honba} honba{game.match.sticks > 0 ? ` · ${game.match.sticks} ${game.match.sticks === 1 ? "stick" : "sticks"}` : ""}
             </span>
           )}
           {game.dora && (
             <span className="play-bar-dora" title="Dora indicators: the dora is the next tile of each">
-              ドラ
+              Dora
               {game.dora.indicators.slice(0, game.dora.shown).map((t, i) => (t.rank ? <TileGlyphSpan key={i} tile={t} /> : null))}
             </span>
           )}
@@ -4952,22 +4977,25 @@ export function PlayPanel({
           )}
           {myTurn && !over && !forced && (riichiArmed || selected !== null) && (
             <span className="play-bar-prompt">
-              {riichiArmed ? (selected === null ? "叮: choose the tile to throw (取消 to cancel)" : "Tap again to declare 叮") : "Tap again to discard"}
+              {riichiArmed ? (selected === null ? `${riichiWord}: choose the tile to throw (${furitenBar ? "Cancel" : "取消"} to cancel)` : `Tap again to declare ${riichiWord}`) : "Tap again to discard"}
             </span>
           )}
           {me.riichi && !over && (
             <span className="play-bar-prompt">
               {furitenBar
                 ? me.riichi.passed
-                  ? "立直 · フリテン - you passed a win: none off a discard this hand (ツモ still wins)"
-                  : "立直 · フリテン - a wait is in your pond: ツモ only"
+                  ? "Riichi · furiten - you passed a win: none off a discard this hand (tsumo still wins)"
+                  : // (Furiten only when a wait really is in the pond - on a turn, the hand before its draw.)
+                    furiten(me.hand.length % 3 === 1 ? me : { ...me, hand: me.hand.slice(0, -1) }, game)
+                    ? "Riichi · furiten - a wait is in your pond: tsumo only"
+                    : "Riichi - your hand is locked"
                 : me.riichi.passed
                   ? `${riichiWord} - you passed a win: no more wins this hand`
                   : `${riichiWord} - your hand is locked`}
             </span>
           )}
           {furitenBar && !me.riichi && !over && seated && furiten(me, game) && handWaits(game, me.hand.length % 3 === 1 ? me.hand : me.hand.slice(0, -1), meldsNeeded(me, game)).length > 0 && (
-            <span className="play-bar-prompt">{me.overWater ? "フリテン - you passed a win: none off a discard till your next discard" : "フリテン - a wait is in your pond: ツモ only"}</span>
+            <span className="play-bar-prompt">{me.overWater ? "Furiten - you passed a win: none off a discard till your next discard" : "Furiten - a wait is in your pond: tsumo only"}</span>
           )}
           {me.overWater && !me.riichi && !over && !furitenBar && <span className="play-bar-prompt">過水 - no win till you throw or kong a tile that doesn't win</span>}
           {me.passedWin && !over && <span className="play-bar-prompt">過水 - no win on that tile again till your next draw</span>}
@@ -5119,7 +5147,7 @@ export function PlayPanel({
                     } ${result.robKong ? "kong (搶槓)" : "discard"}`
                   : result.winner === null
                   ? result.abortive
-                    ? `Hand called off - ${result.abortive} (途中流局)`
+                    ? `Hand called off - ${ABORTIVE_EN[result.abortive] ?? result.abortive} (abortive draw)`
                     : "Draw - wall exhausted (流局)"
                   : isMe(result.winner)
                     ? result.bonusWin
@@ -5153,8 +5181,8 @@ export function PlayPanel({
                     {w.score && <ResultPatterns score={w.score} unit={unit} />}
                     {w.score?.fu !== undefined && (
                       <p className="play-result-fu">
-                        {w.score.limit ? limitName(w.score.points ?? 8000) : `${w.score.fu}符 ${w.score.total}${unit}${w.score.points && w.score.points >= 2000 ? ` · ${limitName(w.score.points)}` : ""}`}
-                        {game.match && game.match.honba > 0 && w.winner === result.winner ? ` · ${game.match.honba}本場 +${game.match.honba * 300}` : ""}
+                        {w.score.limit ? limitName(w.score.points ?? 8000) : `${w.score.fu} fu ${w.score.total}${unit}${w.score.points && w.score.points >= 2000 ? ` · ${limitName(w.score.points)}` : ""}`}
+                        {game.match && game.match.honba > 0 && w.winner === result.winner ? ` · ${game.match.honba} honba +${game.match.honba * 300}` : ""}
                       </p>
                     )}
                     {w.scoreError && <p className="play-result-error">Couldn't score this hand: {w.scoreError}</p>}
@@ -5242,25 +5270,25 @@ export function PlayPanel({
               {result.winner === null && result.tenpai && !result.abortive && (
                 <p className="play-result-tenpai">
                   {result.nagashi?.length
-                    ? `流し満貫 · ${result.nagashi.map((seat) => labelOf(seat)).join(", ")}`
+                    ? `Nagashi mangan · ${result.nagashi.map((seat) => labelOf(seat)).join(", ")}`
                     : result.tenpai.some(Boolean)
-                      ? `聴牌 Ready · ${[0, 1, 2, 3].filter((seat) => result.tenpai![seat]).map((seat) => labelOf(seat)).join(", ")}`
-                      : "全員ノーテン · nobody ready"}
+                      ? `Tenpai · ${[0, 1, 2, 3].filter((seat) => result.tenpai![seat]).map((seat) => labelOf(seat)).join(", ")}`
+                      : "Nobody tenpai"}
                 </p>
               )}
               {result.potTo && (
                 <p className="play-result-pot">
-                  供託 · {isMe(result.potTo.seat) ? "you take" : `${nameOf(result.potTo.seat)} takes`} the sticks left on the table, +{result.potTo.amount}
+                  Riichi sticks · {isMe(result.potTo.seat) ? "you take" : `${nameOf(result.potTo.seat)} takes`} the sticks left on the table, +{result.potTo.amount}
                 </p>
               )}
               {/* The match is over: its final standings, ウマ / オカ in. */}
               {result.gameEnd && (
                 <div className="play-result-standings" aria-label="Final standings">
-                  <h3>終局 · Final standings</h3>
+                  <h3>Final standings</h3>
                   <ol>
                     {result.gameEnd.map((x) => (
                       <li key={x.seat} className={isMe(x.seat) ? "is-you" : undefined}>
-                        <span>{x.place}位</span>
+                        <span>{placeLabel(x.place)}</span>
                         <span>{labelOf(x.seat)}</span>
                         <span>{x.points}</span>
                         <span className={x.score < 0 ? "is-neg" : "is-pos"}>{x.score > 0 ? `+${x.score.toFixed(1)}` : x.score.toFixed(1)}</span>

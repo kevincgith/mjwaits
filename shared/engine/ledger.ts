@@ -36,6 +36,7 @@
 // players can pay into it by hand too (jackpotIn).
 
 import { DEFAULT_STYLE, engineFor, rulesFor, styleOf, type MjStyle } from "./styles/index";
+import type { MatchStanding } from "./styles/types";
 
 export const SEATS = 4;
 const WIND_CHARS = ["東", "南", "西", "北"];
@@ -153,10 +154,11 @@ export const enginePays = (style: MjStyle | undefined): boolean => !engineFor(st
  * 詐胡: what each other seat gets by default when `seat` calls a false win -
  * the style's (HK: a limit 自摸's share each), else null (the 設定 amount).
  */
-export function zhaHuDefaults(state: Partial<Pick<ReplayState, "style" | "styleRules">>, seat: number): number[] | null {
+export function zhaHuDefaults(state: Partial<Pick<ReplayState, "style" | "styleRules" | "dealer">>, seat: number): number[] | null {
   const engine = engineFor(styleOf(state.style));
   if (engine.builtIn) return null;
-  return engine.falseWin(seat, rulesFor(styleOf(state.style), state.styleRules), SEATS);
+  // (JP's chombo turns on who's dealer: a dealer pays more.)
+  return engine.falseWin(seat, rulesFor(styleOf(state.style), state.styleRules), SEATS, state.dealer);
 }
 
 // Whether a 流局 keeps the dealer: the style's say (HK: no), else the 設定.
@@ -170,6 +172,19 @@ export const matchOf = (state: Partial<Pick<ReplayState, "style" | "styleRules">
   const engine = engineFor(styleOf(state.style));
   return engine.builtIn ? null : (engine.play(rulesFor(styleOf(state.style), state.styleRules)).match ?? null);
 };
+
+// A match style's table as it stands: each seat's points (the start points
+// plus its net) and, were the game to end now, its place and final score
+// (JP: ウマ / オカ, the sticks on the table to the top). Null for other styles.
+export function matchStandings(state: Pick<ReplayState, "seats" | "totals" | "pot" | "roundStartDealer"> & Partial<Pick<ReplayState, "style" | "styleRules">>): MatchStanding[] | null {
+  const match = matchOf(state);
+  const engine = engineFor(styleOf(state.style));
+  if (!match || engine.builtIn || !engine.standings) return null;
+  const points = state.seats.map((p) => match.startPoints + (state.totals[p] ?? 0));
+  const sticks = Math.round(state.pot / 1000);
+  // The points as they stand: the sticks count in the score only, still on the table.
+  return engine.standings(points, state.roundStartDealer, sticks, rulesFor(styleOf(state.style), state.styleRules)).map((st) => ({ ...st, points: points[st.seat] }));
+}
 
 // A match style's 流局: each seat's tenpai (or 流し満貫) payments.
 export function matchDrawPayments(state: Pick<ReplayState, "dealer"> & Partial<Pick<ReplayState, "style" | "styleRules">>, ev: { tenpai?: number[]; nagashi?: number[]; abortive?: string }): number[] {
@@ -234,6 +249,8 @@ export interface WinnerEntry {
   // A style that pays by more than its total (JP's 基本点, from 飜 and 符):
   // the points the engine pays by. Absent: the total alone.
   points?: number;
+  // A later winner's own 包 seat (JP's ダブロン); the event's `bao` is the first winner's.
+  bao?: number;
   patterns?: PatternNote[];
   // Worked out on the Scoring tab under custom tai rules: their fingerprint
   // (rulesFingerprint in taiRules.ts). Absent for the house rules.
@@ -416,9 +433,9 @@ export function half(value: number, round: "up" | "down"): number {
   return round === "up" ? Math.ceil(value / 2) : Math.floor(value / 2);
 }
 
-// (A match style's - JP's - "東2局": the round, then which of its deals.)
+// (A match style's - JP's, in English - "East 2": the round, then which of its deals.)
 export function roundLabel(roundWind: number, dealer: number, roundStartDealer: number, match = false): string {
-  if (match) return `${WIND_CHARS[roundWind]}${((dealer - roundStartDealer + SEATS) % SEATS) + 1}局`;
+  if (match) return `${["East", "South", "West", "North"][roundWind]} ${((dealer - roundStartDealer + SEATS) % SEATS) + 1}`;
   return `${WIND_CHARS[roundWind]}圈${WIND_CHARS[(dealer - roundStartDealer + SEATS) % SEATS]}局`;
 }
 
@@ -507,7 +524,9 @@ function engineWin(
   winners.forEach((w, i) => {
     // Who pays what is the engine's (包自摸 included); here it's only split into pairs.
     const extra = match ? { dealer: state.dealer, honba: i === 0 ? (state.honba ?? 0) : 0, sticks: 0, ...(w.points !== undefined ? { points: w.points } : {}) } : {};
-    const delta = engine.payments({ winner: w.seat, value: w.tai, discarder: from, bao, ...extra }, rules, SEATS);
+    // 包: the event's is the first winner's; a later winner's is its own (none: none).
+    const wBao = i === 0 ? bao : (w.bao ?? null);
+    const delta = engine.payments({ winner: w.seat, value: w.tai, discarder: from, bao: wBao, ...extra }, rules, SEATS);
     const shares = [0, 1, 2, 3].filter((s) => s !== w.seat && delta[s] < 0).map((s) => ({ seat: s, amount: -delta[s] }));
     for (const { seat, amount } of shares) {
       pairs.push({ winner: state.seats[w.seat], payer: state.seats[seat], base: 0, tai: w.tai, dealer: 0, lah: 0, lahKind: null, lahBefore: 0, worth: amount });

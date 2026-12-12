@@ -19,6 +19,8 @@ import {
   type GameState,
 } from "./game";
 import { parseHand, type Tile } from "./mahjong";
+import { replay } from "./ledger";
+import { newPlayLedger, playEvents } from "./playLedger";
 
 const t = (k: string): Tile => parseHand(k)[0];
 const jp = (styleRules?: unknown) => newGame({ style: "jp", ...(styleRules ? { styleRules } : {}) });
@@ -223,6 +225,31 @@ describe("JP at Play's table", () => {
     expect(won.phase.result.deltas).toEqual([-16000, 0, 32000, -16000]);
   });
 
+  it("包 in a ダブロン: each winner's own - the Ledger's record pays as the table did", () => {
+    // Seat 0 throws 5t. Seat 1 (first in turn) wins on it with リーチ alone, no 包;
+    // seat 2 wins a 大三元 whose third dragon seat 3 gave.
+    const s = table({ 1: "123m456m789m123b5t", 2: "234m5t" });
+    s.players[1].riichi = { state: "riichi", discard: 0, ippatsu: false };
+    s.players[1].discards = [t("1z")];
+    s.players[2].melds = [
+      { kind: "triplet", tiles: parseHand("555z"), concealed: false, from: 1 },
+      { kind: "triplet", tiles: parseHand("666z"), concealed: false, from: 1 },
+      { kind: "triplet", tiles: parseHand("777z"), concealed: false, from: 3 },
+    ];
+    s.players[0] = { ...s.players[0], discards: [t("5t")] };
+    s.phase = { kind: "claims", from: 0, tile: t("5t") };
+    const won = resolveClaims(s, [null, { kind: "win" }, { kind: "win" }, null]);
+    if (won.phase.kind !== "over") throw new Error("not over");
+    expect(won.phase.result.bao).toBeUndefined();
+    expect(won.phase.result.alsoWon?.[0].bao).toBe(3);
+    const seats = ["A", "B", "C", "D"];
+    const game = { ...newPlayLedger(seats, s.firstDealer ?? 0, 0, "t", { style: "jp" }), events: playEvents(s, won, seats, 1) };
+    const totals = replay(game).totals;
+    expect(seats.map((n) => totals[n] ?? 0)).toEqual(won.phase.result.deltas);
+    // The 役満 split between the discarder and 包: seat 3 pays half of it.
+    expect(won.phase.result.deltas[3]).toBe(-16000);
+  });
+
   it("赤ドラ: a red five of each suit in the set (none off the rules)", () => {
     const reds = (g: GameState) => [...g.players.flatMap((p) => p.hand), ...g.wall.flatMap((w) => ("tile" in w ? [w.tile] : [])), ...(g.dora ? [...g.dora.indicators, ...g.dora.ura] : [])].filter((x) => x.red);
     const s = jp();
@@ -246,6 +273,18 @@ describe("JP at Play's table", () => {
     // Asked for by the red one, the red one goes.
     const redOut = applyTurnMove(both, { kind: "discard", tile: red });
     expect(redOut.players[1].discards.at(-1)?.red).toBe(true);
+  });
+
+  it("赤ドラ: a move can't make a red five of a plain one", () => {
+    const red: Tile = { suit: "m", rank: 5, red: true };
+    // No red held: a discard sent as red throws the plain 5.
+    const plain = onTurn(table({ 1: "5m123t456b789b1z2z3z" }), 1, "5m");
+    const thrown = applyTurnMove(plain, { kind: "discard", tile: red });
+    expect(thrown.players[1].discards.at(-1)?.red).toBeUndefined();
+    // A concealed kong of plain 5s sent as red: no red in the kong.
+    const four = onTurn(table({ 1: "5555m123t456b1z2z3z" }), 1, "4z");
+    const kong = applyTurnMove(four, { kind: "concealedKong", tile: red });
+    expect(kong.players[1].melds.flatMap((m) => m.tiles).filter((x) => x.red)).toHaveLength(0);
   });
 
   it("赤ドラ: a red five in the winning hand scores a dora", () => {

@@ -75,7 +75,7 @@ export function seatState(view: TableView): SeatState {
       from: r.from === null ? null : toLocal(r.from),
       deltas: turn(r.deltas),
       ...(r.pairs ? { pairs: r.pairs.map((p) => ({ ...p, winner: id(p.winner), payer: id(p.payer) })) } : {}),
-      ...(r.alsoWon ? { alsoWon: r.alsoWon.map((w) => ({ ...w, winner: toLocal(w.winner) })) } : {}),
+      ...(r.alsoWon ? { alsoWon: r.alsoWon.map((w) => ({ ...w, winner: toLocal(w.winner), ...(w.bao !== undefined ? { bao: toLocal(w.bao) } : {}) })) } : {}),
       ...(r.fanXue ? { fanXue: r.fanXue.map((f) => ({ ...f, from: toLocal(f.from), to: toLocal(f.to) })) } : {}),
       ...(r.bao !== undefined ? { bao: toLocal(r.bao) } : {}),
       ...(r.tenpai ? { tenpai: turn(r.tenpai) } : {}),

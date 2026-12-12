@@ -52,7 +52,7 @@ export interface ScoreView {
 }
 export type ResultView = Omit<HandResult, "score" | "styleScore" | "alsoWon"> & {
   score: ScoreView | null;
-  alsoWon?: { winner: number; score: ScoreView | null; scoreError: string | null }[];
+  alsoWon?: { winner: number; score: ScoreView | null; scoreError: string | null; bao?: number }[];
 };
 
 // A score a style's engine made (HK…): its lines by their Chinese names; a
@@ -234,7 +234,7 @@ export function viewFor(s: GameState, you: number, shown: (seat: number) => bool
       result: {
         ...structuredClone(rest),
         score: winScoreView({ score, styleScore }),
-        ...(alsoWon ? { alsoWon: alsoWon.map((w) => ({ winner: w.winner, score: winScoreView(w), scoreError: w.scoreError })) } : {}),
+        ...(alsoWon ? { alsoWon: alsoWon.map((w) => ({ winner: w.winner, score: winScoreView(w), scoreError: w.scoreError, ...(w.bao !== undefined ? { bao: w.bao } : {}) })) } : {}),
       },
     };
   }

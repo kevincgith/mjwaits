@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, newGame, replay, withEvent, zhaHuDefaults, type ScoreGame } from "./ledger";
+import { DEFAULT_SETTINGS, matchStandings, newGame, replay, withEvent, zhaHuDefaults, type ScoreGame } from "./ledger";
 import { checkGame } from "../protocol/game";
 
 const seats = ["A", "B", "C", "D"];
@@ -127,6 +127,30 @@ describe("ledger - JP games keyed in", () => {
     expect(r.pot).toBe(0);
     // The deal passes (the dealer didn't win), the 本場 back to 0.
     expect([r.dealer, r.honba]).toEqual([1, 0]);
+  });
+
+  it("chombo: a non-dealer pays 8000 (the dealer 4000 of it), the dealer 4000 each", () => {
+    const r = replay(jp());
+    expect(zhaHuDefaults(r, 1)).toEqual([4000, -8000, 2000, 2000]);
+    expect(zhaHuDefaults(r, 0)).toEqual([-12000, 4000, 4000, 4000]);
+  });
+
+  it("the standings: points from 25000, places, ウマ / オカ, the sticks to the top", () => {
+    // A ready alone at a 流局 (+3000), then C puts a stick out.
+    let g = withEvent(jp(), { t: "draw", at: 1, tenpai: [0] });
+    g = withEvent(g, { t: "jackpotIn", at: 2, shares: [{ player: "C", amount: 1000 }] });
+    const st = matchStandings(replay(g))!;
+    const by = (seat: number) => st.find((x) => x.seat === seat)!;
+    expect([0, 1, 2, 3].map((seat) => by(seat).points)).toEqual([28000, 24000, 23000, 24000]);
+    // A 1st: (28000 + the 1000 stick - 30000) / 1000 + 30 ウマ + 20 オカ = 49.
+    expect([by(0).place, by(0).score]).toEqual([1, 49]);
+    // B and D level on 24000: B, nearer the first dealer, takes 2nd.
+    expect([by(1).place, by(1).score]).toEqual([2, 4]);
+    expect([by(3).place, by(3).score]).toEqual([3, -16]);
+    expect([by(2).place, by(2).score]).toEqual([4, -37]);
+    expect(st.reduce((n, x) => n + x.score, 0)).toBe(0);
+    // Not a match style: none.
+    expect(matchStandings(replay(newGame(seats, 0, DEFAULT_SETTINGS)))).toBeNull();
   });
 
   it("a keyed JP game passes the protocol's check, 流局 and all", () => {

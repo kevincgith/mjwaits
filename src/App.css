@@ -9781,6 +9781,27 @@ html.playing body {
   min-height: 1.35rem;
 }
 
+/* A match style (JP): points, not a net - a smaller figure, no colour - and
+   the place with its ウマ / オカ score were the game to end now. */
+.sc-card-total.is-points {
+  font-size: 1.7rem;
+}
+
+.sc-place {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-place.is-pos {
+  color: var(--sc-pos);
+}
+
+.sc-place.is-neg {
+  color: var(--sc-neg);
+}
+
 .sc-delta {
   display: inline-block;
   padding: 0.05rem 0.45rem;

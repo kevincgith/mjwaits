@@ -32,7 +32,7 @@ const text = (max: number) => optional(str(max));
 const PatternNote = object({ id: str(64), name: str(PATTERN_NAME_MAX), tai: num(-1_000_000, 1_000_000) }, strip);
 // (JP: a winner's 基本点.)
 const optNumW = optional(amount);
-const WinnerEntry = object({ seat, tai: amount, points: optNumW, patterns: optional(array(PatternNote, 0, 200)), rules: text(200) }, strip);
+const WinnerEntry = object({ seat, tai: amount, points: optNumW, bao: optional(seat), patterns: optional(array(PatternNote, 0, 200)), rules: text(200) }, strip);
 const Shares = array(object({ player: name, amount: num(-1_000_000, 1_000_000) }, strip), 0, 16);
 
 const optNum = optional(amount);
