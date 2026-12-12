@@ -61,7 +61,7 @@ describe("style registry", () => {
 
   it("knows a style by the list, not by name", () => {
     for (const s of STYLES) expect(isStyle(s)).toBe(true);
-    expect(isStyle("jp")).toBe(false);
+    expect(isStyle("cn")).toBe(false);
     expect(isStyle(undefined)).toBe(false);
   });
 

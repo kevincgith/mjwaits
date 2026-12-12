@@ -9,10 +9,12 @@ import type { AnyStyleEngine, StyleEngine } from "./types";
 import type { MjStyle } from "./style";
 import { HKTW_ENGINE } from "./hktw";
 import { HK_ENGINE } from "./hk";
+import { JP_ENGINE } from "./jp";
 
 export const STYLE_ENGINES: Record<MjStyle, AnyStyleEngine> = {
   hktw: HKTW_ENGINE,
   hk: HK_ENGINE,
+  jp: JP_ENGINE,
 };
 
 /** A style's engine. */
@@ -41,4 +43,4 @@ export function rulesFor(style: MjStyle, saved: unknown): unknown {
 
 export type { AnyStyleEngine, StyleEngine };
 export * from "./style";
-export type { BaseSituation, PlayFeatures, PlayWinFacts, StyleScore, StyleScoreLine, StyleWin } from "./types";
+export type { BaseSituation, MatchRules, MatchStanding, PlayFeatures, PlayWinFacts, RiichiRules, StyleScore, StyleScoreLine, StyleWin } from "./types";

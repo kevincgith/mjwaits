@@ -1,0 +1,215 @@
+# JP style (日麻 / 立直) - rules and impact
+
+Draft, 2026-12-12. Lives on the `jp-style` branch until JP is tested end to end.
+
+Kevin asked for an M-League / Tenhou-style table and left the details to Claude's
+recommendation (2026-12-12). So the rules below are Tenhou's (天鳳) ranked rules, with
+M-League's points and ウマ, and every value Kevin may want to change is an option.
+
+| | **HKTW** (港式台牌) | **HK** (港式) | **JP** (日麻 - new) |
+|---|---|---|---|
+| Code id | `hktw` | `hk` | `jp` |
+| Hand | 16 tiles, 5 melds + pair | 13 tiles, 4 melds + pair | 13 tiles, 4 melds + pair |
+| Unit | 台 | 番 | 飜 (+ 符) |
+| To win | 1台 | 3番 (起糊) | at least one **役** (dora don't count) |
+| Money | base + 台 + 莊, 拉/踢 | 番 → points table | 飜 + 符 → points; 25000 each, the game played to an end |
+
+Each rule below is marked:
+
+- **=** same as HK: reuse its code.
+- **≠** different from HK: JP has its own version.
+- **JP** JP only.
+- **opt** a table option (`JpRules` in `shared/engine/styles/jpRules.ts`), the default shown.
+
+---
+
+## 1. Tiles and table
+
+| Rule | | JP |
+|---|---|---|
+| Tile set | ≠ | 136, no flowers. **3 red fives** (赤ドラ: one 5 of each suit, each 1 dora) - opt, 0 or 3 (the Scoring tab counts them by hand, 赤 stepper) |
+| Hand size | = | 13 each, dealer starts on 14 |
+| Win shape | ≠ | 4 melds + 1 pair, 七対子 (7 different pairs) or 国士無双 |
+| Dead wall (王牌) | JP | 14 tiles: the dora indicators (表 5, 裏 5) and the 4 kong replacements (嶺上牌). A kong's replacement comes from it, and the live wall gives its last tile to keep it at 14 - so each kong ends the hand one draw sooner |
+| Dora | JP | one indicator turned at the deal; the next tile in order is dora (9→1, 北→東, 白→發→中→白). Each kong turns another (カンドラ): a concealed kong at once, an open or added kong after its discard (Tenhou). 裏ドラ under each turned indicator, shown to a winner in リーチ only. Dora add 飜 but never make a hand a win |
+| Calls | = | チー from the left only; ポン / 明槓 / 暗槓 / 加槓 from anyone. Up to 4 kongs a hand |
+| Claim priority | = | ロン > ポン/カン > チー |
+| Two wins off one discard | opt | **ダブロン** (both win, both paid); 三家和 (three) is an abortive draw. Off: 頭ハネ, the first in turn order |
+| 搶槓 | JP | an added kong, by any winning hand; a concealed kong only by 国士無双 (Tenhou) |
+| 喰い替え | ≠ | no discarding the called tile, nor (after a チー) the tile at the run's other end (筋喰い替え) - HKTW's 食換 plus the 筋 |
+| Rounds | opt | **東南戦** (East then South, 8+ hands); 東風戦. No 西入 |
+| Dealer | JP | 連荘 when the dealer wins, or is tenpai at a 流局 (聴牌連荘); otherwise the deal passes. Each 連荘 or 流局 adds a 本場 |
+| Abortive draws (途中流局) | opt | **on**: 九種九牌 (a first turn, no calls yet, with 9+ different terminals/honours - the player may call it), 四風連打 (all four throw the same wind on the first go-around), 四家立直 (all four in リーチ), 四開槓 (four kongs by more than one player), 三家和. The dealer stays, a 本場 is added, riichi sticks stay on the table |
+
+## 2. リーチ and フリテン
+
+| Rule | | JP |
+|---|---|---|
+| Declaring | JP | concealed hand (暗槓 allowed), tenpai, at least 1000 points, and at least 4 tiles left to draw. The declaring discard is turned sideways; 1000 goes on the table (供託) once that discard isn't won off |
+| After | JP | the hand is locked: every draw that doesn't win is thrown. A concealed kong is allowed only if it doesn't change the waits (Tenhou). The app's 叮 machinery already locks a hand this way |
+| 一発 | JP | win before your next discard, with no call by anyone in between (a call, kong included, ends it) - 1飜 |
+| ダブル立直 | JP | declared on your first discard with no call before - 2飜 instead of 1 |
+| 裏ドラ | JP | a winner in リーチ adds the 裏ドラ |
+| フリテン | JP | no ロン (ツモ still wins) when: one of your waits is in your own pond (捨て牌フリテン); you passed a win since your last discard (同巡内フリテン); or, in リーチ, you passed any win at all (立直後フリテン - for the rest of the hand). Replaces HKTW's 過水 and HK's 蘇州過後無艇搭 |
+
+## 3. 役 list (Tenhou)
+
+**Closed / open**: 飜 with a concealed hand / with calls (a dash: not open). 喰いタン is **on**
+(opt): 断么九 counts open. 後付け is **on**: a hand may call before it has its yaku.
+
+| 役 | Closed | Open | Notes |
+|---|---|---|---|
+| 立直 | 1 | - | |
+| ダブル立直 | 2 | - | instead of 立直 |
+| 一発 | 1 | - | |
+| 門前清自摸和 | 1 | - | ツモ with a concealed hand |
+| 平和 | 1 | - | four runs, a pair that isn't a 役牌, a two-sided wait (fu 0 apart from the base) |
+| 断么九 | 1 | 1 | no terminals or honours (opt: open 0) |
+| 一盃口 | 1 | - | two identical runs (not with 七対子) |
+| 役牌 | 1 each | 1 each | triplet/kong of a dragon, the seat wind, the round wind (a double wind is 2) |
+| 嶺上開花 | 1 | 1 | win on a kong replacement |
+| 搶槓 | 1 | 1 | |
+| 海底摸月 | 1 | 1 | ツモ on the last live tile |
+| 河底撈魚 | 1 | 1 | ロン on the last discard |
+| 三色同順 | 2 | 1 | the same run in all three suits |
+| 一気通貫 | 2 | 1 | 123, 456, 789 of one suit |
+| 混全帯么九 | 2 | 1 | every set and the pair has a terminal or honour, at least one run |
+| 七対子 | 2 | - | 25 符 always |
+| 対々和 | 2 | 2 | |
+| 三暗刻 | 2 | 2 | a triplet completed off a discard isn't concealed |
+| 三色同刻 | 2 | 2 | |
+| 三槓子 | 2 | 2 | |
+| 小三元 | 2 | 2 | plus its two 役牌 |
+| 混老頭 | 2 | 2 | plus 対々和 or 七対子 |
+| 二盃口 | 3 | - | instead of 一盃口 |
+| 純全帯么九 | 3 | 2 | every set and the pair has a terminal |
+| 混一色 | 3 | 2 | |
+| 清一色 | 6 | 5 | |
+| 流し満貫 | mangan | | opt **on**: at a 流局, a pond of only terminals and honours, none of them called. Paid as a ツモ mangan; the 流局's tenpai payments are not made |
+
+Yakuman (役満, 13飜 each, opt **combine**: two yakuman pay double):
+
+| 役満 | Notes |
+|---|---|
+| 国士無双 | the 13-sided wait (十三面) counts as one yakuman (opt: double off) |
+| 四暗刻 | concealed; off a discard only on the pair (単騎), else it's 三暗刻 + 対々和. 単騎 single (opt) |
+| 大三元 | 包 (§4) |
+| 小四喜 / 大四喜 | 大四喜 包 (§4); single each |
+| 字一色 / 清老頭 / 緑一色 (發 not required) | |
+| 九蓮宝燈 | concealed; 純正 (nine-sided) single |
+| 四槓子 | |
+| 天和 / 地和 | 地和: a non-dealer's first draw, no call before. No 人和 |
+| 数え役満 | opt **on**: 13+ 飜 from ordinary 役 and dora pays as a yakuman |
+
+## 4. Points
+
+### Score
+
+- **符**: 20 base; +10 for a concealed ロン (門前加符); +2 for a ツモ (none with 平和); sets as
+  below; +2 for a 役牌 pair (a double-wind pair +4); +2 for a 嵌張, 辺張 or 単騎 wait. Rounded up
+  to 10. Exceptions: 七対子 25; 平和ツモ 20; an open hand that comes to 20 is 30 (喰い平和).
+
+  | Set | Open | Concealed |
+  |---|---|---|
+  | triplet, simples | 2 | 4 |
+  | triplet, terminals/honours | 4 | 8 |
+  | kong, simples | 8 | 16 |
+  | kong, terminals/honours | 16 | 32 |
+
+- **基本点** = 符 × 2^(飜+2), capped: 満貫 2000 (5飜, or 3-4飜 at 2000+), 跳満 3000 (6-7),
+  倍満 4000 (8-10), 三倍満 6000 (11-12), 役満 8000 (13+, or a yakuman). **切り上げ満貫** opt
+  **off** (4飜30符 stays 7700).
+- Non-dealer: ロン 4× from the discarder; ツモ 1× from each non-dealer, 2× from the dealer.
+  Dealer: ロン 6×; ツモ 2× from each. Each payment rounded up to 100.
+
+### Around the hand
+
+| Rule | | JP |
+|---|---|---|
+| Start / return | opt | **25000 / 30000** (オカ: the top player takes the 20000 difference) |
+| ウマ | opt | **+30 / +10 / -10 / -30** (thousands; M-League) |
+| 本場 | JP | each adds 300 to a win (100 from each on a ツモ), to the first winner only at a ダブロン |
+| 供託 | JP | riichi sticks go to the winner (the first in turn order at a ダブロン); left at the game's end, to the top player |
+| 流局 tenpai | JP | 3000 from the noten players to the tenpai ones (1/3: 1000 each, 2/2: 1500, 3/1: 1000). A hand whose every wait is the player's own four isn't tenpai. All tenpai or none: nothing |
+| 包 (責任払い) | JP | 大三元 (the 3rd dragon set's thrower) and 大四喜 (the 4th wind set's): on a ツモ they pay it all; on a ロン by someone else, they and the discarder pay half each |
+| 飛び | opt | **on**: the game ends when a player goes below 0 |
+| アガリ止め | opt | **on**: in the last hand the dealer may stop after a win or tenpai if in first place (the bots always stop; the player is asked) |
+| Ties | JP | the same points: the seat nearer the first dealer ranks higher |
+| Chombo (錯和) | JP | a false ロン / ツモ: the offender pays a mangan (dealer 4000 all, else 2000 / 4000), the hand is replayed, no 本場 |
+
+## 5. Impact on the app
+
+### Engine - hand shape and scoring (`shared/engine/styles/jp*.ts`)
+
+- **`jpShape.ts`**: 4 melds + pair (mahjong.ts's search, as HK), 七対子 and 国士無双 on 14
+  tiles. Waits, shanten (the best of the three shapes).
+- **`jpScoring.ts`**: a separate scorer, like HK's. Every reading of the hand (each meld split,
+  七対子, 国士) and every place the winning tile could sit (its wait) is scored; the best kept by
+  points, then 飜. Result: 役 lines, 飜, 符, 基本点, the limit name.
+- **`jpMoney.ts`**: 基本点 → each seat's payment, 本場, 供託, 包, tenpai payments, chombo, the
+  game's final ウマ / オカ.
+- **StyleScore** grows an optional `fu` and `points` (基本点): JP's `total` is 飜 (a yakuman
+  13 each). **StyleWin** grows `dealer`, `honba`, `pot` (riichi sticks): payments need the
+  dealer, which HK never did. HKTW and HK ignore them.
+- **Red fives**: `Tile` has an optional `red?: true`; `sameTile` and `tileKey` ignore it, so a red
+  5 is a 5 everywhere else. The wall marks one 5 per suit (`PlayFeatures.redFives`); melds and
+  discards take the hand's own tiles (a plain 5 asked for keeps the red one; bots keep theirs);
+  the JP scorer counts each as a dora (`PlayWinFacts.red`). The 3D table has a red face for each
+  ("m5r"), and 2D glyphs tint red. The protocol's tile takes `red`.
+
+### Play (`shared/engine/game.ts`, `bots.ts`)
+
+- PlayFeatures grows what JP needs, each undefined (off) for HKTW and HK (as built):
+  `dora` (5 indicators and their 裏 taken off the wall's back, beside the 4 kong replacements
+  of `deadWall`), `riichiRules` (the 1000 stick, closed only, 4 tiles left, points enough,
+  calls end 一発, ダブル立直 needs no calls, a kong in riichi only keeping the waits),
+  `passedWinBar: "furiten"` (§2, replacing 過水), `baoOnDiscard` (包 on a ron: half each),
+  `match` (start points, 東風 / 半荘, 飛び, アガリ止め, 三家和, 流し満貫, abortive draws).
+  A match's state is `GameState.match` (points, 本場, 供託); the dora `GameState.dora`.
+- Abortive draws built: 九種九牌 (the player's choice, a button), 四風連打, 四家立直, 四開槓,
+  三家和. 流し満貫 is paid as a 満貫 自摸 at the 流局.
+- The 叮 state (Player.riichi) carries JP's リーチ: its lock, 一発 and the sideways tile are
+  already there. JP adds the stick, the dora reveal and 一発 ended by any call.
+- Points: the table keeps each seat's points (from 25000) and the 本場 / 供託 count. A JP game
+  ends (§1), unlike HKTW / HK's endless Play, with a final standings sheet (ウマ / オカ).
+- Bots: shanten by JP's shape; a hand with no 役 in reach doesn't call (no 後付け gamble beyond
+  役牌 / タンヤオ / 混一色 / 対々 plans); riichi when tenpai and concealed with a fair wait;
+  fold against riichi by genbutsu / suji / kabe (their danger model already counts discards
+  after a 叮). `aimShanten` with a least of 1 = "has a 役".
+
+### Online, ledger, UI
+
+- Online: `style: "jp"` and its rules in the table settings; the view carries the dora
+  indicators, riichi sticks, 本場 and points. Protocol bump (9).
+- Ledger: Play's JP record (戰況) - wins with their points, 流局 with who was tenpai, riichi
+  sticks through the pot, 本場. A JP game keyed in by hand: the win sheet takes 飜 and a 符 pick
+  (its points from both; the sticks go to the first winner), the bonus sheet has 立直 (the stick
+  onto the table), and 流局 asks who was ready (or 途中流局, called off). Totals stay a net from 0
+  (no start points); the final ウマ / オカ isn't worked out for a keyed game.
+- Scoring tab: JP chips (リーチ, 一発, ツモ, 嶺上, 海底/河底, 搶槓, dora count, 裏ドラ count),
+  the result in 飜 / 符 / points.
+- Hidden behind Developer → Tools → Style (`mjwaits.styles`), like HK.
+
+## 6. Build order (smaller PRs, each its own branch)
+
+1. This rulebook; JP shape, scorer and money as plain engine modules with tests - not yet a
+   registered style, so nothing in the app changes. (PR 368)
+2. Register JP (style id, label, UI chips): the Scoring tab, Waits and Drills in JP.
+3. Play offline: 王牌 and dora, リーチ with sticks, フリテン, 流局 payments, 本場 / 供託,
+   連荘, game end; bots.
+4. Online (protocol 9, Worker) and the ledger.
+5. Red fives in the tile set and the 3D table.
+
+Step 1 shipped in PR 368; steps 2 to 5 in the PR after it, together - registering the style runs
+it through every style's tests and the Worker's, so Play, online and the Ledger come with it.
+
+## 7. Decided, and still open
+
+Decided (2026-12-12, Claude's recommendation at Kevin's request - "M-League / Tenhou"):
+everything above as defaults. Open for Kevin once he's played it:
+
+1. ダブロン (Tenhou) or 頭ハネ (M-League).
+2. ウマ: M-League's 10-30, or Tenhou's 10-20 / WRC's 5-15.
+3. 西入 (Tenhou plays on into West when nobody has 30000) - not built.
+4. Red fives: 3 by default, as M-League (設定 can turn them off).
+5. A keyed-in JP game's final standings (ウマ / オカ) in the Ledger - not built.

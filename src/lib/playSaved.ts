@@ -7,7 +7,8 @@ export const PLAY_SAVE_KEY = "mjwaits.play";
 
 export interface SavedSummary {
   round: string;
-  you: number; // your total
+  you: number; // your total (a match's - JP's - points, from its start)
+  points?: true; // `you` is a match's points, not a total from 0
   style?: MjStyle; // a style other than HKTW
 }
 
@@ -25,7 +26,11 @@ const styleOfGame = (g: GameState) => (g.style && isStyle(g.style) && g.style !=
 const WIND_CHARS = ["", "東", "南", "西", "北"];
 
 // "東圈南局", as roundLabel (game.ts) has it.
-const roundOf = (g: GameState) => `${WIND_CHARS[g.roundWind]}圈${WIND_CHARS[((g.dealer - (g.firstDealer ?? 0) + 4) % 4) + 1]}局`;
+// (A match - JP - as its own label has it: "東1局".)
+const roundOf = (g: GameState) =>
+  g.match ? `${WIND_CHARS[g.roundWind]}${((g.dealer - (g.firstDealer ?? 0) + 4) % 4) + 1}局` : `${WIND_CHARS[g.roundWind]}圈${WIND_CHARS[((g.dealer - (g.firstDealer ?? 0) + 4) % 4) + 1]}局`;
+// Your standing: a match's points, or your total.
+const youOf = (g: GameState, totals: number[]) => (g.match ? { you: g.match.points[0], points: true as const } : { you: totals[0] });
 
 export function savedSummary(): SavedSummary | null {
   try {
@@ -33,7 +38,7 @@ export function savedSummary(): SavedSummary | null {
     if (!raw) return null;
     const saved = JSON.parse(raw) as { game?: GameState; totals?: number[] };
     if (!saved?.game?.players || saved.game.players.length !== 4 || !Array.isArray(saved.totals)) return null;
-    return { round: roundOf(saved.game), you: saved.totals[0], ...styleOfGame(saved.game) };
+    return { round: roundOf(saved.game), ...youOf(saved.game, saved.totals), ...styleOfGame(saved.game) };
   } catch {
     return null;
   }
@@ -112,7 +117,7 @@ export function keepCurrent(): boolean {
 }
 
 export function keptGames(): KeptSummary[] {
-  return readKept().map((e) => ({ id: e.id, at: e.at, round: roundOf(e.saved.game), you: e.saved.totals[0], ...styleOfGame(e.saved.game) }));
+  return readKept().map((e) => ({ id: e.id, at: e.at, round: roundOf(e.saved.game), ...youOf(e.saved.game, e.saved.totals), ...styleOfGame(e.saved.game) }));
 }
 
 // Pick a kept game up: it goes on the table, and the one there (if any) is kept in its place.

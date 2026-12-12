@@ -66,7 +66,9 @@ function bonusEvents(seat: number, deltas: number[], name: string, at: number): 
   return paying.map((other) => ({ t: "bonus", at, seat, amount: Math.abs(deltas[other]), kind: deltas[other] < 0 ? "獎" : "罰", other, ...label }) as ScoreEvent);
 }
 
-const bonusOf = (b: TableBonus, at: number) => bonusEvents(b.seat, b.deltas, b.name, at);
+// (A リーチ stick goes on the table: into the pot, which a win takes.)
+const bonusOf = (b: TableBonus, at: number, seats: string[]): ScoreEvent[] =>
+  b.name === "立直" ? [{ t: "jackpotIn", at, shares: [{ player: seats[b.seat], amount: -b.deltas[b.seat] }] }] : bonusEvents(b.seat, b.deltas, b.name, at);
 // A bonus taken back (嗌錯 hands back what the call earned): the same, the other way.
 const reversed = (b: TableBonus, at: number) => bonusEvents(b.seat, b.deltas.map((d) => -d), `${b.name} 退`, at);
 
@@ -95,18 +97,21 @@ export function playEvents(before: GameState | null, after: GameState, seats: st
   let common = 0;
   while (common < was.length && common < now.length && same(was[common], now[common])) common++;
   for (const b of was.slice(common)) out.push(...reversed(b, at));
-  for (const b of now.slice(common)) out.push(...bonusOf(b, at));
+  for (const b of now.slice(common)) out.push(...bonusOf(b, at, seats));
+  // A match started over (its last hand ended it): back to the first deal, no 本場.
+  if (before?.phase.kind === "over" && before.phase.result.gameEnd && after.phase.kind !== "over") out.push({ t: "dealer", at, seat: after.dealer, streak: 0, resetRound: true });
   // A hand's end.
   if (after.phase.kind === "over" && before?.phase.kind !== "over") {
     const r = after.phase.result;
     if (r.winner === null) {
-      out.push({ t: "draw", at });
+      const tenpai = r.tenpai?.flatMap((t, seat) => (t ? [seat] : []));
+      out.push({ t: "draw", at, ...(tenpai ? { tenpai } : {}), ...(r.nagashi?.length ? { nagashi: r.nagashi } : {}), ...(r.abortive ? { abortive: r.abortive } : {}) });
       if (jackpot && jackpot.perDraw > 0) out.push({ t: "jackpotIn", at, shares: seats.map((player) => ({ player, amount: jackpot.perDraw })) });
     } else {
       const winners = [{ winner: r.winner, score: r.score, styleScore: r.styleScore }, ...(r.alsoWon ?? [])].map((w) => {
         const view = winScoreView(w);
         // (Unscored: what the table paid it - the least win, 0 at HKTW's.)
-        return { seat: w.winner, tai: view?.total ?? leastWin(after), ...(view ? { patterns: view.patterns } : {}) };
+        return { seat: w.winner, tai: view?.total ?? leastWin(after), ...(view ? { patterns: view.patterns } : {}), ...(w.styleScore?.points !== undefined ? { points: w.styleScore.points } : {}) };
       });
       // 莊 the dealer paid on top of another player's 自摸.
       const dealerExtra = (r.pairs ?? []).reduce((n, p) => n + p.dealer, 0);
@@ -117,11 +122,15 @@ export function playEvents(before: GameState | null, after: GameState, seats: st
         from: r.from,
         source: "scoring",
         ...(r.from === null && jackpot && jackpot.pot > 0 ? { jackpotTo: seats[r.winner] } : {}),
+        // A match's リーチ sticks: to the first winner, off a discard too.
+        ...(before?.match?.sticks ? { jackpotTo: seats[r.winner] } : {}),
         ...(dealerExtra ? { dealerExtra } : {}),
         ...(r.fanXue?.length ? { fanXuePaid: r.fanXue.map((f) => ({ from: seats[f.from], to: seats[f.to], amount: f.amount })) } : {}),
         ...(r.bao !== undefined ? { bao: r.bao } : {}),
       });
     }
+    // The match over: the sticks left on the table to the top player.
+    if (r.potTo) out.push({ t: "jackpot", at, shares: [{ player: seats[r.potTo.seat], amount: r.potTo.amount }] });
   }
   // 投降: a 拉 gone between hands - whether the next deal is in the same
   // step or not (a deal carries every 拉 over, so one that's gone was given up).

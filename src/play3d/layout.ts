@@ -180,7 +180,8 @@ export const LIT: [number, number] = [0, 0.14];
 // Turned a quarter, a tile's long sides face the way its ends did.
 export const TURNED: [number, number] = [0.14, 0];
 
-export const faceOf = (t: Tile): string => (t.suit === "j" ? "joker" : `${t.suit}${t.rank}`);
+// (A red five, 赤ドラ: its own face, "m5r".)
+export const faceOf = (t: Tile): string => (t.suit === "j" ? "joker" : `${t.suit}${t.rank}${t.red ? "r" : ""}`);
 const bonusFace = (b: BonusTile): string => `${b.kind}${b.rank}`;
 
 // A block lying face up with its centre at (x, y), `em` its tile size,

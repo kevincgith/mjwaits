@@ -1,0 +1,130 @@
+// JP style (日麻 / 立直) as a StyleEngine: 13 tiles, 役 / 飜 / 符, points
+// from 25000, a match of East and South rounds (docs/jp-rules.md). The
+// pieces live in jpShape.ts (hand shape), jpScoring.ts (役, 飜, 符),
+// jpMoney.ts (points and who pays) and jpAim.ts (the bots' plans); this
+// joins them up for the registry.
+
+import type { StyleEngine } from "./types";
+import { STYLE_LABEL, STYLE_SHAPE } from "./style";
+import { isJpComplete, jpShanten, jpSpecialDistances, jpWaits } from "./jpShape";
+import { DEFAULT_JP_CONTEXT, JP_EXTRA, JP_YAKU_BY_ID, jpBasicPoints, scoreJpHand, type JpContext } from "./jpScoring";
+import { DEFAULT_JP_RULES, jpRulesOf, type JpRules } from "./jpRules";
+import { jpChombo, jpDrawPayments, jpFinalStandings, jpNagashiPayments, jpPao, jpWinPayments } from "./jpMoney";
+import { jpAimShanten } from "./jpAim";
+
+export type JpSituationExtra = Omit<JpContext, "seatWind" | "roundWind" | "selfDraw" | "winningTile">;
+
+const { seatWind: _sw, roundWind: _rw, selfDraw: _sd, winningTile: _wt, ...DEFAULT_EXTRA } = DEFAULT_JP_CONTEXT;
+
+/** A yakuman's 基本点 (what 包 answers for). */
+const YAKUMAN_BASIC = 8000;
+
+export const JP_ENGINE: StyleEngine<JpRules, JpSituationExtra> = {
+  id: "jp",
+  builtIn: false,
+  label: STYLE_LABEL.jp,
+  shape: STYLE_SHAPE.jp,
+  defaultRules: DEFAULT_JP_RULES,
+  rulesOf: jpRulesOf,
+  defaultSituation: DEFAULT_EXTRA,
+
+  isComplete: (tiles, meldsNeeded) => isJpComplete(tiles, meldsNeeded),
+  waits: (tiles, meldsNeeded) => jpWaits(tiles, meldsNeeded),
+  shanten: (tiles, meldsNeeded) => jpShanten(tiles, meldsNeeded),
+  longShots: (tiles) => jpSpecialDistances(tiles),
+  aimShanten: jpAimShanten,
+
+  // One 役; dora alone are no win.
+  minWin: () => 1,
+  maxWin: () => null,
+  bigWin: 6, // 跳満 - a 清一色
+  bonusValue: () => 0,
+
+  score(hand, situation, rules) {
+    const r = scoreJpHand(hand, situation, rules);
+    if (!r) return null;
+    return {
+      total: r.yakuman ? 13 * r.yakuman : r.han,
+      limit: r.limit !== null,
+      isWin: r.isWin,
+      ...(r.isWin ? {} : { notWinReason: "役なし · 1飜縛り" }),
+      lines: r.lines.map((l) => {
+        const y = JP_YAKU_BY_ID.get(l.id as never);
+        const name = y ?? JP_EXTRA[l.id as keyof typeof JP_EXTRA];
+        return { id: l.id, zh: name.ja, en: name.en, count: l.count ?? 1, value: y?.yakuman ? ("limit" as const) : l.han };
+      }),
+      fu: r.fu,
+      points: r.basic,
+    };
+  },
+
+  // 嶺上 on a kong's replacement; 天和 the dealer's deal (no kong first); 地和
+  // a non-dealer's first draw with no call yet (人和 isn't played).
+  playSituation: (f) => ({
+    ...DEFAULT_EXTRA,
+    riichi: f.riichi ?? "none",
+    ippatsu: !!f.ippatsu && (f.riichi ?? "none") !== "none",
+    kongDraw: f.selfDraw && f.kongDraw > 0,
+    robKong: f.robKong,
+    lastTile: f.lastTile,
+    heavenly: f.heavenly === "heaven" && !f.dealerOpeningKong ? "heaven" : f.selfDraw && f.heavenly === "man" && f.noCallsYet ? "earth" : "none",
+    doraIndicators: f.doraIndicators ?? [],
+    uraIndicators: f.uraIndicators ?? [],
+    red: f.red ?? 0,
+  }),
+
+  // A win: its 基本点 (or, keyed in by 飜 alone, 30符's), the 本場 and sticks
+  // to this winner, and 包 for a 大三元 / 大四喜 (half off a discard).
+  payments: (win, rules, seats) =>
+    jpWinPayments(
+      {
+        winner: win.winner,
+        discarder: win.discarder,
+        dealer: win.dealer ?? -1,
+        basic: win.points ?? jpBasicPoints(Math.max(0, win.value), 30, win.value >= 13 && !rules.kazoe ? Math.floor(win.value / 13) : 0, rules).basic,
+        honba: win.honba ?? 0,
+        sticks: win.sticks ?? 0,
+        pao: win.bao != null ? { seat: win.bao, basic: YAKUMAN_BASIC } : null,
+      },
+      seats
+    ),
+
+  play: (rules) => ({
+    bonusTiles: false,
+    riichi: true,
+    swap: false,
+    passedWinBar: "furiten",
+    // The 王牌's four 嶺上牌 (its ten dora / ura indicators are set aside too: `dora`).
+    deadWall: 4,
+    tableBonuses: false,
+    luck: false,
+    multiWin: rules.multiWin === "all",
+    // At a 流局 the dealer stays when tenpai (the match decides: see `match`).
+    winKeepsDealer: true,
+    // 国士無双 may rob a concealed kong.
+    concealedKongRobbedBy: "kokushi",
+    // No kong in the turn a 吃 / 碰 began.
+    kongAfterClaim: false,
+    callBack: "free",
+    kongBao: false,
+    bonusWin: false,
+    dora: 5,
+    ...(rules.redFives ? { redFives: rules.redFives } : {}),
+    riichiRules: { stick: 1000, closedOnly: true, minLive: 4, callsEndIppatsu: true, doubleNeedsNoCalls: true, kongKeepsWaits: true },
+    baoOnDiscard: true,
+    match: {
+      startPoints: rules.startPoints,
+      rounds: rules.rounds === "east" ? 1 : 2,
+      bust: rules.bust,
+      dealerStopsLast: rules.agariyame,
+      tripleWinDraws: rules.multiWin === "all" && rules.abortiveDraws,
+      nagashi: rules.nagashi,
+      abortiveDraws: rules.abortiveDraws,
+    },
+  }),
+  bao: jpPao,
+  falseWin: (offender, _rules, seats, dealer) => jpChombo(offender, dealer ?? -1, seats),
+  drawPayments: (tenpai) => jpDrawPayments(tenpai),
+  nagashiPayments: (seats, dealer) => jpNagashiPayments(seats, dealer),
+  standings: (points, firstDealer, sticks, rules) => jpFinalStandings(points, firstDealer, rules, sticks),
+};

@@ -97,6 +97,23 @@ async function buildAtlas(): Promise<Atlas> {
       "#f2ede0"
     );
   });
+  // 赤ドラ: each suit's 5 again, its art turned red ("m5r").
+  const reds = ["m5", "t5", "b5"].filter((n) => names.includes(n));
+  reds.forEach((name, j) => {
+    const from = rects.get(name)!;
+    place(
+      `${name}r`,
+      names.length + 1 + j,
+      (x, y) => {
+        const sx = Math.round(from[0] * SIZE);
+        const sy = Math.round(from[1] * SIZE);
+        const px = ctx.getImageData(sx, sy, FACE_W, FACE_H);
+        reddened(px.data);
+        ctx.putImageData(px, x, y);
+      },
+      "#f2ede0"
+    );
+  });
   // The back: jade, with a darker rim (inset 0.04em).
   place(
     "back",
@@ -113,6 +130,18 @@ async function buildAtlas(): Promise<Atlas> {
     "#1f7a32"
   );
   return { canvas, rects };
+}
+
+// A face's art turned red where it's inked, its white left white: each
+// pixel's darkness becomes that much of 赤ドラ's red.
+function reddened(d: Uint8ClampedArray) {
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+    const ink = Math.min(1, ((255 - lum) / 255) * 1.6);
+    d[i] = 255 - ink * (255 - 200);
+    d[i + 1] = 255 - ink * (255 - 24);
+    d[i + 2] = 255 - ink * (255 - 40);
+  }
 }
 
 // A canvas `w` x `h` px, painted by `paint`.

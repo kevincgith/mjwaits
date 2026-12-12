@@ -504,7 +504,7 @@ class Space {
       begin(p.anim);
       begin(p.fly);
       track(p);
-      const r = rects.get(p.face) ?? rects.get("back")!;
+      const r = rects.get(p.face) ?? rects.get(p.face.replace(/r$/, "")) ?? rects.get("back")!;
       this.face.setXYZW(i, r[0], r[1], r[2], r[3]);
       this.shade.setXY(i, p.shade[0], p.shade[1]);
       let tint = p.tint;

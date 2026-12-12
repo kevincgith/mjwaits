@@ -75,7 +75,7 @@ export function PlayHome({
                 <strong>Continue</strong>
                 <small>
                   {saved.style ? `${STYLE_LABEL[saved.style].zh} · ` : ""}
-                  {saved.round} · You {signed(saved.you)}
+                  {saved.round} · You {saved.points ? saved.you : signed(saved.you)}
                 </small>
               </span>
               <Chevron />
@@ -103,7 +103,7 @@ export function PlayHome({
                   >
                     <strong>
                       {k.style ? `${STYLE_LABEL[k.style].zh} · ` : ""}
-                      {k.round} · You {signed(k.you)}
+                      {k.round} · You {k.points ? k.you : signed(k.you)}
                     </strong>
                     <small>Kept {keptWhen(k.at)}</small>
                   </button>

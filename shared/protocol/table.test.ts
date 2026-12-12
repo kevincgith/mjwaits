@@ -27,6 +27,7 @@ describe("parseTableMessage", () => {
       { t: "chat", text: "hello" },
       { t: "voice", a: "AAECAw==" },
       { t: "move", step: 7, move: { kind: "discard", tile: m5 } },
+      { t: "move", step: 7, move: { kind: "discard", tile: { ...m5, red: true } } },
       { t: "move", step: 7, move: { kind: "discard", tile: { suit: "z", rank: 7 }, riichi: true } },
       { t: "move", step: 8, move: { kind: "selfDraw" } },
       { t: "move", step: 9, move: { kind: "concealedKong", tile: m5 } },
@@ -51,6 +52,7 @@ describe("parseTableMessage", () => {
     expect(error({ t: "move", step: 1, move: { kind: "discard", tile: { suit: "x", rank: 1 } } })).toMatch(/^move\.tile\.suit: /);
     expect(error({ t: "move", step: 1, move: { kind: "discard", tile: { suit: "m", rank: 10 } } })).toMatch(/^move\.tile\.rank: /);
     expect(error({ t: "move", step: 1, move: { kind: "discard", tile: { suit: "z", rank: 8 } } })).toBe("tile: honours are 1-7");
+    expect(error({ t: "move", step: 1, move: { kind: "discard", tile: { suit: "m", rank: 5, red: false } } })).toMatch(/^move\.tile\.red: /);
     expect(error({ t: "move", step: 1, move: { kind: "selfDraw", tile: m5 } })).toBe('move: unexpected field "tile"');
     expect(error({ t: "claim", step: 1 })).toBe("claim: missing");
     expect(error({ t: "claim", step: 1, claim: { kind: "chow", tiles: [m5] } })).toMatch(/^claim\.tiles: /);

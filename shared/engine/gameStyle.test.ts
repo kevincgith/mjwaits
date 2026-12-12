@@ -615,7 +615,7 @@ describe("HK rules from the second review", () => {
 
 describe("HK fixes from the third review", () => {
   it("a save with a style this build doesn't know plays as HKTW, not a crash", () => {
-    expect(gameStyle({ style: "jp" as never })).toBe("hktw");
+    expect(gameStyle({ style: "cn" as never })).toBe("hktw");
   });
 });
 

@@ -16918,3 +16918,106 @@ button.sc-stat:active {
 .sc-style-pick {
   margin-bottom: 0.75rem;
 }
+
+/* 日麻 JP: a match's 本場 / 供託 and the dora indicators in the bar. */
+.play-bar-dora {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.play-bar-dora .tile-glyph {
+  font-size: 1.05rem;
+}
+.play-total.is-points {
+  font-variant-numeric: tabular-nums;
+}
+/* The result card: 符, who was ready at a 流局, and the match's final standings. */
+.play-result-fu,
+.play-result-tenpai {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.play-result-standings h3 {
+  margin: 0.25rem 0;
+  font-size: 0.95rem;
+}
+.play-result-standings ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.play-result-standings li {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr 4.5rem 3.5rem;
+  gap: 0.5rem;
+  padding: 0.15rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.play-result-standings li.is-you {
+  font-weight: 700;
+}
+.play-result-standings .is-neg {
+  color: var(--danger, #d55);
+}
+.play-result-standings .is-pos {
+  color: var(--play-gold);
+}
+/* The Scoring tab's JP dora steppers. */
+.jp-dora-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.jp-count-label {
+  font-size: 0.85rem;
+  margin-right: 0.25rem;
+}
+
+/* 赤ドラ: a red five, its art turned red (white kept near white). */
+.tile-glyph.is-red .tile-face {
+  filter: grayscale(1) sepia(1) saturate(9) hue-rotate(-38deg) brightness(0.95);
+}
+.tile-glyph.is-red:not(.tile-art) {
+  color: #c8182a;
+}
+
+/* Scores, a JP game: the 符 picked for a win, and the リーチ stick. */
+.sc-fu-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+.sc-fu-row .sc-label {
+  text-align: left;
+}
+.sc-fu-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.sc-fu {
+  min-width: 2rem;
+  padding: 0.3rem 0.2rem;
+  font-size: 0.85rem;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.15));
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.sc-fu.is-on {
+  background: var(--accent, #2a6);
+  border-color: transparent;
+  color: #fff;
+}
+.sc-riichi-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}

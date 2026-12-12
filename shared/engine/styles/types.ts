@@ -42,6 +42,13 @@ export interface StyleScore {
   /** Why it isn't a win, when it isn't. */
   notWinReason?: string;
   lines: StyleScoreLine[];
+  /** 符 (JP): what the hand's sets and wait are worth beside its 飜. */
+  fu?: number;
+  /**
+   * The score in points before who-pays (JP's 基本点), for a style whose
+   * money reads more than the total (JP: 飜 and 符 together).
+   */
+  points?: number;
 }
 
 /** One win, for the money. `value` is the score's total. */
@@ -52,6 +59,12 @@ export interface StyleWin {
   discarder: number | null;
   /** 包自摸: on a self-draw, the one seat that pays everyone's share. */
   bao?: number | null;
+  /** The score's points (StyleScore.points), for a style that pays by them. */
+  points?: number;
+  /** The dealer, the counters (本場) and the sticks on the table (供託), for a match style. */
+  dealer?: number;
+  honba?: number;
+  sticks?: number;
 }
 
 /** A winner's meld as 包 reads it: who it came from (null: concealed). */
@@ -107,6 +120,17 @@ export interface PlayWinFacts {
   dealerOpeningKong: boolean;
   /** 花糊: declared on the bonus tiles alone (7 or 8), whatever the hand. */
   bonusWin: boolean;
+  /** The winner's 叮 / リーチ, if declared ("none" otherwise). */
+  riichi?: "none" | "riichi" | "double";
+  /** 一発: won before the riichi's own next discard, with no call between. */
+  ippatsu?: boolean;
+  /** No call (or concealed kong) by anyone yet this hand (JP's 地和). */
+  noCallsYet?: boolean;
+  /** The dora indicators shown, and (for a riichi winner) the ura indicators under them. */
+  doraIndicators?: Tile[];
+  uraIndicators?: Tile[];
+  /** 赤ドラ: the red fives in the winning hand (its melds too). */
+  red?: number;
 }
 
 /** Which table features Play turns on for a style. */
@@ -118,7 +142,13 @@ export interface PlayFeatures {
   /** 換牌 swap round before the first draw. */
   swap: boolean;
   /** 過水: a passed-up win bars wins till the player's next discard. */
-  passedWinBar: "until-discard" | "same-tile" | "none";
+  /**
+   * "furiten" (JP フリテン): no win off a discard while a wait is in your
+   * own pond (claimed-away tiles too), nor - after passing one up - till
+   * your next discard (after a リーチ, for the rest of the hand); a 自摸 is
+   * never barred.
+   */
+  passedWinBar: "until-discard" | "same-tile" | "furiten" | "none";
   /** Tiles left unplayed at the wall's end. */
   deadWall: number;
   /** The house bonuses paid at the table: 圍骰 / 蛇骰, 花 / 八仙 / 7搶1, 暗槓, 追. */
@@ -153,9 +183,10 @@ export interface PlayFeatures {
    * draw (and a run made with the thrown tile's partners): "barred" -
    * HKTW's house rule, never (undefined means this); "unless-bao" - HK
    * (HKMA: 碰 / 上 the 跟張 and 鳴取與上一回合捨牌相同的牌 are legal) unless
-   * the call would set up 包 against its discarder.
+   * the call would set up 包 against its discarder; "free" - JP, where
+   * any call back is legal (包 or not).
    */
-  callBack?: "barred" | "unless-bao";
+  callBack?: "barred" | "unless-bao" | "free";
   /**
    * How the style's game is played, for the bots: factors on every bot's
    * own caution (danger avoided when throwing) and foldAt (how ready the
@@ -179,6 +210,57 @@ export interface PlayFeatures {
    * (scored by the engine with PlayWinFacts.bonusWin).
    */
   bonusWin: boolean;
+  /**
+   * Dora indicators (JP): this many stacks of the dead wall's back are set
+   * aside at the deal - their top tiles the indicators, shown one more per
+   * kong, the ones under them the ura. Undefined: none.
+   */
+  dora?: number;
+  /** 赤ドラ (JP): how many of the 5s in the set are red - one per suit. Undefined: none. */
+  redFives?: number;
+  /** リーチ's own rules on top of 叮 (JP); undefined: HKTW's 叮 as it is. */
+  riichiRules?: RiichiRules;
+  /** 包 on a win off a discard too (JP: the discarder and the 包 seat pay half each). */
+  baoOnDiscard?: boolean;
+  /**
+   * The game is a match (JP): points from a start, 本場 and 供託 carried
+   * from hand to hand, tenpai payments at a 流局, and an end after the last
+   * round, with standings. Undefined: Play's endless hands.
+   */
+  match?: MatchRules;
+}
+
+/** リーチ (JP) beyond HKTW's 叮. */
+export interface RiichiRules {
+  /** Points put on the table to declare, paid once the declaring tile passes. */
+  stick: number;
+  /** Only a concealed hand may declare (a concealed kong is fine). */
+  closedOnly: boolean;
+  /** Live tiles that must be left to declare. */
+  minLive: number;
+  /** Any call (and any concealed kong) ends everyone's 一発. */
+  callsEndIppatsu: boolean;
+  /** ダブル立直 only with no call before it. */
+  doubleNeedsNoCalls: boolean;
+  /** A concealed kong of the drawn tile that leaves the waits as they were. */
+  kongKeepsWaits: boolean;
+}
+
+/** How a match style's game runs (JP). */
+export interface MatchRules {
+  startPoints: number;
+  /** Round winds played (東風 1, 東南 2). */
+  rounds: number;
+  /** The game ends when a player goes below 0. */
+  bust: boolean;
+  /** The dealer in first place ends the last hand by winning or being tenpai. */
+  dealerStopsLast: boolean;
+  /** Three wins off one discard is a draw (三家和). */
+  tripleWinDraws: boolean;
+  /** 流し満貫 at a 流局. */
+  nagashi: boolean;
+  /** Abortive draws (九種九牌, 四風連打, 四家立直, 四開槓). */
+  abortiveDraws: boolean;
 }
 
 /**
@@ -213,7 +295,7 @@ export type StyleEngine<R = unknown, X extends object = object> = StyleEngineBas
          */
         bao(melds: readonly BaoMeld[]): Bao | null;
         /** 詐糊: each seat's change when `offender` calls a win that isn't (sums to 0). */
-        falseWin(offender: number, rules: R, seats: number): number[];
+        falseWin(offender: number, rules: R, seats: number, dealer?: number): number[];
         /**
          * The style's fully concealed special hands as the bots' long
          * shots: shanten to each (a full hand, nothing called), Infinity
@@ -227,6 +309,12 @@ export type StyleEngine<R = unknown, X extends object = object> = StyleEngineBas
          * How the bots build for the table's least win.
          */
         aimShanten(view: AimView, least: number, rules: R): number;
+        /** A match style (PlayFeatures.match): each seat's change at a 流局 by who's ready. */
+        drawPayments?(tenpai: boolean[], dealer: number, rules: R): number[];
+        /** 流し満貫: each seat's change for these seats' 流し (sums to 0). */
+        nagashiPayments?(seats: number[], dealer: number, rules: R): number[];
+        /** A match's final standings: place and score, best first. */
+        standings?(points: number[], firstDealer: number, sticks: number, rules: R): MatchStanding[];
       }
   );
 
@@ -274,6 +362,16 @@ interface StyleEngineBase<R, X extends object> {
 
   /** Play's table features, under these rules. */
   play(rules: R): PlayFeatures;
+}
+
+/** One seat's place at a match's end. */
+export interface MatchStanding {
+  seat: number;
+  points: number;
+  /** 1 up. */
+  place: number;
+  /** The final score (JP: thousands, with ウマ / オカ). */
+  score: number;
 }
 
 /** Any style's engine, rules and situation unknown to the caller. */
