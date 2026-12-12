@@ -16987,15 +16987,37 @@ button.sc-stat:active {
   color: var(--play-gold);
 }
 /* The Scoring tab's JP dora steppers. */
+/* 寶牌 / 裏寶牌 / 赤五: three counters side by side, each its name over
+   − n +, all the same width. */
 .jp-dora-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.jp-dora-row .stepper {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
+  justify-items: center;
+  min-width: 0;
 }
 .jp-count-label {
-  font-size: 0.85rem;
-  margin-right: 0.25rem;
+  grid-column: 1 / -1;
+  padding-top: 0.35rem;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.jp-dora-row .stepper-step {
+  width: 32px;
+  min-height: 36px;
+}
+.jp-dora-row .stepper-value {
+  min-width: 0;
+}
+.jp-dora-row .stepper > .stepper-step + .stepper-value,
+.jp-dora-row .stepper > .stepper-value + .stepper-step {
+  box-shadow: none;
 }
 
 /* 赤ドラ: a red five, its art turned red (white kept near white). */

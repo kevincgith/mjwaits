@@ -3,7 +3,7 @@
 
 import { DEFAULT_STYLE, STYLE_LABEL } from "@mjwaits/shared/engine/styles/index";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ENGINE_PAYS_UNUSED, enginePays, matchOf, matchStandings } from "@mjwaits/shared/engine/ledger";
+import { CHIP_POT, ENGINE_PAYS_UNUSED, enginePays, matchOf, matchStandings } from "@mjwaits/shared/engine/ledger";
 import { DEFAULT_SETTINGS, SEATS, drawKeepsDealer, previewWin, canRedo, redoEvent, replay, deleteEvent, replaceEvent, undoEvent, stepAt, handAt, withEvent, withEvents, type HandResult, type ReplayState, type ScoreEvent, type ScoreGame, type ScoreStore, chipMoves, playTimes } from "@mjwaits/shared/engine/ledger";
 import { changeKind, provisionalEast, sameEvent } from "../lib/scoreViews";
 import { WIND_CHARS, SEAT_AREAS, facing, FIT_MIN, FIT_GAP, type RecordRequest, type ScoreHandRequest, type SeatingResult, fmt, signed, tone, colorOf, Icons, Monogram, Sheet, withRoster } from "./shared";
@@ -110,7 +110,11 @@ function TipCard({ title, onClose, action, children }: { title: string; onClose:
   );
 }
 
-export function ChipsCard({ verb, list, autoHide, onDone }: { verb: string; list: { from: string; to: string; amount: number }[]; autoHide: number | null; onDone: () => void }) {
+// potName: what the pot is called here, in place of 彩池 (a match style's
+// riichi sticks).
+export function ChipsCard({ verb, list: given, autoHide, onDone, potName }: { verb: string; list: { from: string; to: string; amount: number }[]; autoHide: number | null; onDone: () => void; potName?: string }) {
+  const named = (n: string) => (potName && n === CHIP_POT ? potName : n);
+  const list = potName ? given.map((m) => ({ ...m, from: named(m.from), to: named(m.to) })) : given;
   const payers = [...new Set(list.map((m) => m.from))];
   // 提示自動隱藏: gone by itself after that many seconds (a bar along the foot
   // runs down); off, it stays until dismissed. A new change brings a new card
@@ -167,7 +171,8 @@ export function ChipsCard({ verb, list, autoHide, onDone }: { verb: string; list
 
 // One non-hand entry (特別獎罰, 投降, 換人, 莊家, Jackpot, 設定) in the Recent list,
 // with whatever it changed.
-export function EventRow({ ev, deltas }: { ev: ScoreEvent; deltas: Record<string, number> }) {
+// match: a match style (JP), whose pot is its riichi sticks.
+export function EventRow({ ev, deltas, match = false }: { ev: ScoreEvent; deltas: Record<string, number>; match?: boolean }) {
   const label =
     ev.t === "bonus"
       ? `${ev.name ?? `特別${ev.kind}`} · ${fmt(ev.amount)}${ev.other === undefined ? " each" : ""}`
@@ -178,9 +183,9 @@ export function EventRow({ ev, deltas }: { ev: ScoreEvent; deltas: Record<string
           : ev.t === "dealer"
             ? `莊家設定${ev.streak > 0 ? ` · 連${ev.streak}` : ""}${ev.resetRound ? " · back to 東圈東局" : ""}`
             : ev.t === "jackpot"
-              ? "Jackpot handed out"
+              ? match ? "Sticks handed out" : "Jackpot handed out"
               : ev.t === "jackpotIn"
-                ? "Paid into the Jackpot"
+                ? match ? "Riichi · a stick on the table" : "Paid into the Jackpot"
                 : ev.t === "zhaHu"
                   ? `詐胡 · ${ev.pays.map((x) => fmt(x.amount)).join(" / ")}`
                   : "設定 changed";
@@ -280,8 +285,8 @@ export function RecentRows({
       let row: ReactNode = null;
       if (ev.t === "win" || ev.t === "draw") {
         const h = handAt(state, i);
-        if (h) row = <HandRow h={h} store={store} unit={STYLE_LABEL[state.style].unit} />;
-      } else row = <EventRow ev={ev} deltas={stepAt(state, i)?.deltas ?? {}} />;
+        if (h) row = <HandRow h={h} store={store} unit={STYLE_LABEL[state.style].unit} match={!!matchOf(state)} />;
+      } else row = <EventRow ev={ev} deltas={stepAt(state, i)?.deltas ?? {}} match={!!matchOf(state)} />;
       const by = entryBy?.(i);
       if (!row) return null;
       const tap = onPick ? { role: "button", tabIndex: 0, onClick: () => onPick(i), onKeyDown: (e: { key: string }) => e.key === "Enter" && onPick(i) } : {};
@@ -349,8 +354,8 @@ export function describeEvent(ev: ScoreEvent, state: ReplayState, i: number): st
     return `${me ?? ""} ${ev.name ?? `特別${ev.kind}`} ${fmt(ev.amount)}`.trim();
   }
   if (ev.t === "surrender") return `${ev.pulled} 投降`;
-  if (ev.t === "jackpot") return "Jackpot handed out";
-  if (ev.t === "jackpotIn") return "Paid into the Jackpot";
+  if (ev.t === "jackpot") return matchOf(state) ? "Sticks handed out" : "Jackpot handed out";
+  if (ev.t === "jackpotIn") return matchOf(state) ? "Riichi stick" : "Paid into the Jackpot";
   if (ev.t === "zhaHu") return `${state.seats[ev.seat] ?? ""} 詐胡 ${fmt(ev.pays.reduce((t, x) => t + x.amount, 0))}`.trim();
   if (ev.t === "swap") return "換人";
   if (ev.t === "dealer") return "莊家設定";
@@ -815,7 +820,9 @@ export function Board({
             {standings ? (
               <>
                 <span>{state.honba} honba</span>
-                <span>{Math.round(state.pot / 1000)} sticks</span>
+                <span>
+                  {Math.round(state.pot / 1000)} {Math.round(state.pot / 1000) === 1 ? "stick" : "sticks"}
+                </span>
               </>
             ) : (
               <>
@@ -832,7 +839,7 @@ export function Board({
         {/* 籌碼: who hands whom chips for what just went in (or back out) - in
             the other corner beside the top seat. A tap once they're handed over. */}
         {chips.moves && state.settings.chipsPrompt ? (
-          <ChipsCard key={chips.moves.at} {...chips.moves} autoHide={state.settings.tipsAutoHide} onDone={chips.dismiss} />
+          <ChipsCard key={chips.moves.at} {...chips.moves} autoHide={state.settings.tipsAutoHide} onDone={chips.dismiss} potName={standings ? "Sticks" : undefined} />
         ) : (
           tip
         )}
@@ -1158,7 +1165,7 @@ export function Board({
           state={sheetState}
           initial={sheet.initial}
           onDone={(ev) => {
-            if (sheet.editIndex === undefined) return add(ev, ev.t === "jackpotIn" ? "Paid into the Jackpot" : "Jackpot handed out");
+            if (sheet.editIndex === undefined) return add(ev, ev.t === "jackpotIn" ? (standings ? "Riichi stick on the table" : "Paid into the Jackpot") : standings ? "Sticks handed out" : "Jackpot handed out");
             update(replaceEvent(game, sheet.editIndex, ev));
             close();
             flash("Entry fixed - later hands updated");
@@ -1198,14 +1205,16 @@ export function Board({
   );
 }
 
-export function HandRow({ h, store, unit }: { h: HandResult; store: ScoreStore; unit: string }) {
+// match: a match style (JP), whose pot is its riichi sticks.
+export function HandRow({ h, store, unit, match = false }: { h: HandResult; store: ScoreStore; unit: string; match?: boolean }) {
+  const pot = match ? "Sticks" : "Jackpot";
   const tags = [
     h.multi > 1 ? (h.multi === 2 ? "雙響" : "三響") : null,
     h.pairs.some((p) => p.lahKind === "拉") ? "拉" : null,
     h.pairs.some((p) => p.lahKind === "踢") ? "踢" : null,
     h.fanXue.length > 0 ? "反雪" : null,
-    h.jackpotWon ? `Jackpot ${fmt(h.jackpotWon.amount)}` : null,
-    h.jackpotFed > 0 ? `Jackpot +${fmt(h.jackpotFed)}` : null,
+    h.jackpotWon ? `${pot} ${fmt(h.jackpotWon.amount)}` : null,
+    h.jackpotFed > 0 ? `${pot} +${fmt(h.jackpotFed)}` : null,
   ].filter(Boolean);
   return (
     <div className="sc-hand">

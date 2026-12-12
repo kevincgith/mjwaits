@@ -37,10 +37,16 @@ export interface StyleScore {
   total: number;
   /** Reached the style's ceiling (爆棚, 役滿…). */
   limit: boolean;
+  /** Which limit, for a style with several (JP: 滿貫 ... 役滿); the label's `limit` otherwise. */
+  limitName?: string;
   /** Counts as a win at this table (e.g. HK's 起糊). */
   isWin: boolean;
   /** Why it isn't a win, when it isn't. */
   notWinReason?: string;
+  /** Something the reading assumed that the player may want to set (JP: the winning tile). */
+  note?: string;
+  /** Read as a self-draw (JP: a ツモ is scored, and paid, apart from a ロン). */
+  selfDraw?: boolean;
   lines: StyleScoreLine[];
   /** 符 (JP): what the hand's sets and wait are worth beside its 飜. */
   fu?: number;
@@ -59,6 +65,8 @@ export interface StyleWin {
   discarder: number | null;
   /** 包自摸: on a self-draw, the one seat that pays everyone's share. */
   bao?: number | null;
+  /** Which 包 it is (Bao.rule), where the style pays them differently (JP: a double 大四喜). */
+  baoRule?: string;
   /** The score's points (StyleScore.points), for a style that pays by them. */
   points?: number;
   /** The dealer, the counters (本場) and the sticks on the table (供託), for a match style. */
@@ -255,6 +263,11 @@ export interface MatchRules {
   bust: boolean;
   /** The dealer in first place ends the last hand by winning or being tenpai. */
   dealerStopsLast: boolean;
+  /**
+   * 西入: with nobody on this many points after the last hand, one round
+   * more, ended by the first hand that leaves someone on them (absent: none).
+   */
+  extendTo?: number;
   /** Three wins off one discard is a draw (三家和). */
   tripleWinDraws: boolean;
   /** 流し満貫 at a 流局. */

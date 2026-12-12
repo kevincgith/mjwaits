@@ -947,6 +947,13 @@ export type KongMove = Extract<TurnMove, { kind: "concealedKong" | "addedKong" }
 
 // A turn begun by claiming a run or a pung (上 / 碰) - the only turns with
 // tiles barred from the discard that follows (食替).
+// 四開槓's table (PlayFeatures.match.abortiveDraws): four kongs made - one
+// player's four, or the hand went on - is all there are; no fifth.
+function kongsAllMade(t: TableStyle & { players?: Player[] }): boolean {
+  if (!t.players || !playFeatures(t).match?.abortiveDraws) return false;
+  return t.players.reduce((n, p) => n + p.melds.filter((m) => m.kind === "kong").length, 0) >= 4;
+}
+
 export const justClaimed = (phase: GameState["phase"]) => phase.kind === "turn" && phase.forbidden !== undefined;
 
 // Right after claiming a pung, the one kong there may be: the fourth of
@@ -961,8 +968,9 @@ const claimedPungTile = (p: Player) => {
 // kong (the claim's discard comes first) but the fourth of a pung just
 // claimed (see claimedPungTile).
 // `table`: the game (its style) - HK has no kong at all right after a claim.
-export function kongOptions(p: Player, phase?: GameState["phase"], table?: TableStyle): KongMove[] {
+export function kongOptions(p: Player, phase?: GameState["phase"], table?: TableStyle & { players?: Player[] }): KongMove[] {
   const moves: KongMove[] = [];
+  if (table && kongsAllMade(table)) return moves;
   // A locked 叮 hand can't kong - but, under リーチ's rules, a concealed
   // kong of the tile just drawn that leaves its waits as they were. Nor a
   // turn still owing its draw (花糊).
@@ -1033,7 +1041,7 @@ export function claimOptions(s: GameState, seat: number): Claim[] {
   const held = tileCount(p.hand, tile);
   // A passed pung, or the tile just thrown (no claim back - see callBackBarred).
   const passed = hasPassedPung(p, tile) || (!!p.threw && sameTile(p.threw, tile));
-  if (held >= 3 && !(passed && callBackBarred(s, seat, from, "kong", [tile, tile, tile, tile]))) opts.push({ kind: "kong" });
+  if (held >= 3 && !kongsAllMade(s) && !(passed && callBackBarred(s, seat, from, "kong", [tile, tile, tile, tile]))) opts.push({ kind: "kong" });
   if (held >= 2 && !(passed && callBackBarred(s, seat, from, "triplet", [tile, tile, tile]))) opts.push({ kind: "pung" });
   if (seat === (from + 1) % SEATS && tile.suit !== "z") {
     const has = (r: number) => r >= 1 && r <= 9 && p.hand.some((h) => h.suit === tile.suit && h.rank === r);
@@ -1103,7 +1111,10 @@ export function riichiDiscards(s: GameState, seat: number): Tile[] {
 }
 
 // 叮 there to declare but for a complete hand (a 自摸, or one 過水 bars).
+// (Not under リーチ's rules: passing up a ツモ there bars no later win, so
+// the hand may decline it and declare - riichiRules, passedWinBar "furiten".)
 export function riichiBarred(s: GameState, seat: number): boolean {
+  if (playFeatures(s).riichiRules) return false;
   return isWinningHand(s.players[seat], undefined, s) && riichiShapes(s, seat).length > 0;
 }
 
@@ -1123,7 +1134,11 @@ function riichiShapes(s: GameState, seat: number): Tile[] {
     if (out.some((o) => sameTile(o, t)) || forbidden.some((f) => sameTile(f, t))) continue;
     // Ready, and on a wait that can still come (see hasLiveWait).
     const rest = removeTiles(p.hand, [t]);
-    if (handShanten(s, rest, meldsNeeded(p, s)) === 0 && hasLiveWait({ ...p, hand: rest }, unseen, s)) out.push(t);
+    // Under リーチ's rules a wait all in sight in the ponds is still tenpai
+    // (空聴, as the draw's tenpai payments count it: isReady); only one all
+    // four in the hand itself isn't.
+    const ok = rr ? isReady(s, { ...p, hand: rest }) : hasLiveWait({ ...p, hand: rest }, unseen, s);
+    if (handShanten(s, rest, meldsNeeded(p, s)) === 0 && ok) out.push(t);
   }
   return out;
 }
@@ -1241,12 +1256,20 @@ function settleMatch(s: GameState) {
   const first = s.firstDealer ?? 0;
   const pts = s.match.points;
   // The last hand: the last dealer of the last round.
-  const lastHand = s.roundWind >= match.rounds && (s.dealer - first + SEATS) % SEATS === SEATS - 1;
+  const lastOf = (round: number) => s.roundWind >= round && (s.dealer - first + SEATS) % SEATS === SEATS - 1;
+  const lastHand = lastOf(match.rounds);
   // (Ties go to the seat nearer the first dealer: the last dealer must be strictly ahead.)
   const dealerTop = pts.every((p, i) => i === s.dealer || p < pts[s.dealer]);
   const stays = dealerStays(s, result);
-  const over =
-    (match.bust && pts.some((p) => p < 0)) || (lastHand && (!stays || (match.dealerStopsLast && dealerTop && (result.winner !== null || !!result.tenpai?.[s.dealer]))));
+  const bust = match.bust && pts.some((p) => p < 0);
+  let over = bust || (lastHand && (!stays || (match.dealerStopsLast && dealerTop && (result.winner !== null || !!result.tenpai?.[s.dealer]))));
+  // 西入: nobody at the mark, a round more - over at the first hand that
+  // leaves someone there, or that round's last hand as the last round's is.
+  if (match.extendTo !== undefined && !bust) {
+    const reached = pts.some((p) => p >= match.extendTo!);
+    if (s.roundWind > match.rounds) over = reached || (lastOf(match.rounds + 1) && !stays);
+    else if (over && !reached) over = false;
+  }
   if (!over || !engine.standings) return;
   // The sticks left on the table go to the top player (in the points, and so the hand's deltas).
   const rules = tableRules(s);
@@ -1351,6 +1374,7 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
     case "addedKong": {
       if (p.riichi && !kongOptions(p, phase, state).some((k) => k.kind === move.kind && sameTile(k.tile, move.tile))) throw new Error("叮: a locked hand can't kong");
       if (liveTilesLeft(state) === 0) throw new Error("No kong once the wall is empty - nothing left to replace it");
+      if (kongsAllMade(state)) throw new Error("Four kongs made: no fifth");
       if (justClaimed(phase) && playFeatures(s).kongAfterClaim === false) throw new Error("No kong straight after a 上 or 碰");
       if (justClaimed(phase) && !(move.kind === "addedKong" && claimedPungTile(p) && sameTile(claimedPungTile(p)!, move.tile)))
         throw new Error("No kong straight after claiming a run or a pung - but the fourth of the pung just claimed");
@@ -1510,13 +1534,13 @@ export function forbiddenDiscards(s: GameState): Tile[] {
 }
 
 const WIND_CHARS = ["", "東", "南", "西", "北"];
-const WIND_EN = ["", "East", "South", "West", "North"];
+const NUMBER_CHARS = ["", "一", "二", "三", "四"];
 
 // "東圈南局": the round wind, then which of the four deals in it this is -
 // counted from seat 0, who deals first in every round.
 export function roundLabel(s: GameState): string {
-  // A match (JP, shown in English): "East 1" - the round, then which of its four deals.
-  if (s.match) return `${WIND_EN[s.roundWind]} ${seatWind(s.dealer, s.firstDealer ?? 0)}`;
+  // A match (JP): "東一局" - the round, then which of its four deals.
+  if (s.match) return `${WIND_CHARS[s.roundWind]}${NUMBER_CHARS[seatWind(s.dealer, s.firstDealer ?? 0)]}局`;
   return `${WIND_CHARS[s.roundWind]}圈${WIND_CHARS[seatWind(s.dealer, s.firstDealer ?? 0)]}局`;
 }
 
@@ -1965,8 +1989,9 @@ function finishStyleWins(s: GameState, seats: number[], from: number | null, til
     const value = w.styleScore?.total ?? engine.minWin(rules);
     // A match: the dealer, and the 本場 and sticks - to the first winner in turn order.
     const match = s.match ? { dealer: s.dealer, honba: i === 0 ? s.match.honba : 0, sticks: i === 0 ? s.match.sticks : 0, ...(w.styleScore?.points !== undefined ? { points: w.styleScore.points } : {}) } : {};
-    const wBao = i === 0 ? bao : (baoOf(w.winner)?.seat ?? null);
-    engine.payments({ winner: w.winner, value, discarder: from, bao: wBao, ...match }, rules, SEATS).forEach((d, i) => (deltas[i] += d));
+    const wFound = i === 0 ? found : baoOf(w.winner);
+    const wBao = wFound?.seat ?? null;
+    engine.payments({ winner: w.winner, value, discarder: from, bao: wBao, ...(wFound ? { baoRule: wFound.rule } : {}), ...match }, rules, SEATS).forEach((d, i) => (deltas[i] += d));
   });
   delete s.fanXueDue;
   const [first, ...rest] = scored;

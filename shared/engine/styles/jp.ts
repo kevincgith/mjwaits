@@ -7,7 +7,7 @@
 import type { StyleEngine } from "./types";
 import { STYLE_LABEL, STYLE_SHAPE } from "./style";
 import { isJpComplete, jpShanten, jpSpecialDistances, jpWaits } from "./jpShape";
-import { DEFAULT_JP_CONTEXT, JP_EXTRA, JP_YAKU_BY_ID, jpBasicPoints, scoreJpHand, type JpContext } from "./jpScoring";
+import { DEFAULT_JP_CONTEXT, JP_EXTRA, JP_LIMIT_NAME, JP_YAKU_BY_ID, jpBasicPoints, scoreJpHand, type JpContext } from "./jpScoring";
 import { DEFAULT_JP_RULES, jpRulesOf, type JpRules } from "./jpRules";
 import { jpChombo, jpDrawPayments, jpFinalStandings, jpNagashiPayments, jpPao, jpWinPayments } from "./jpMoney";
 import { jpAimShanten } from "./jpAim";
@@ -46,15 +46,18 @@ export const JP_ENGINE: StyleEngine<JpRules, JpSituationExtra> = {
     return {
       total: r.yakuman ? 13 * r.yakuman : r.han,
       limit: r.limit !== null,
+      ...(r.limit ? { limitName: JP_LIMIT_NAME[r.limit].zh } : {}),
       isWin: r.isWin,
       ...(r.isWin ? {} : { notWinReason: "No yaku - a win needs at least 1 han" }),
+      ...(r.bestWait ? { note: "Read on its best wait - long-press the winning tile to score the wait it really had" } : {}),
       lines: r.lines.map((l) => {
         const y = JP_YAKU_BY_ID.get(l.id as never);
         const name = y ?? JP_EXTRA[l.id as keyof typeof JP_EXTRA];
-        return { id: l.id, zh: name.en, en: "", count: l.count ?? 1, value: y?.yakuman ? ("limit" as const) : l.han };
+        return { id: l.id, zh: name.zh, en: name.en, count: l.count ?? 1, value: y?.yakuman ? ("limit" as const) : l.han };
       }),
       fu: r.fu,
       points: r.basic,
+      selfDraw: situation.selfDraw,
     };
   },
 
@@ -84,7 +87,8 @@ export const JP_ENGINE: StyleEngine<JpRules, JpSituationExtra> = {
         basic: win.points ?? jpBasicPoints(Math.max(0, win.value), 30, win.value >= 13 && !rules.kazoe ? Math.floor(win.value / 13) : 0, rules).basic,
         honba: win.honba ?? 0,
         sticks: win.sticks ?? 0,
-        pao: win.bao != null ? { seat: win.bao, basic: YAKUMAN_BASIC } : null,
+        // (A 大四喜 counted a double yakuman: 包 answers for both.)
+        pao: win.bao != null ? { seat: win.bao, basic: YAKUMAN_BASIC * (win.baoRule === "大四喜包" && rules.doubleYakuman ? 2 : 1) } : null,
       },
       seats
     ),
@@ -117,6 +121,7 @@ export const JP_ENGINE: StyleEngine<JpRules, JpSituationExtra> = {
       rounds: rules.rounds === "east" ? 1 : 2,
       bust: rules.bust,
       dealerStopsLast: rules.agariyame,
+      ...(rules.westRound ? { extendTo: rules.returnPoints } : {}),
       tripleWinDraws: rules.multiWin === "all" && rules.abortiveDraws,
       nagashi: rules.nagashi,
       abortiveDraws: rules.abortiveDraws,

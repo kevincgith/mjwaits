@@ -16,8 +16,6 @@ export interface SavedSummary {
 const COUNT_ZH: Record<number, string> = { 13: "十三張", 16: "十六張" };
 export function styleTagline(style: MjStyle = DEFAULT_STYLE): string {
   const tiles = STYLE_SHAPE[style].melds * 3 + 1;
-  // JP is shown in English.
-  if (style === "jp") return `${STYLE_LABEL[style].fullName} · ${tiles} tiles`;
   return `${STYLE_LABEL[style].fullName} · ${COUNT_ZH[tiles] ?? `${tiles}張`}`;
 }
 
@@ -28,9 +26,9 @@ const styleOfGame = (g: GameState) => (g.style && isStyle(g.style) && g.style !=
 const WIND_CHARS = ["", "東", "南", "西", "北"];
 
 // "東圈南局", as roundLabel (game.ts) has it.
-// (A match - JP - as its own label has it: "East 1".)
+// (A match - JP - as its own label has it: "東一局".)
 const roundOf = (g: GameState) =>
-  g.match ? `${["", "East", "South", "West", "North"][g.roundWind]} ${((g.dealer - (g.firstDealer ?? 0) + 4) % 4) + 1}` : `${WIND_CHARS[g.roundWind]}圈${WIND_CHARS[((g.dealer - (g.firstDealer ?? 0) + 4) % 4) + 1]}局`;
+  g.match ? `${WIND_CHARS[g.roundWind]}${["", "一", "二", "三", "四"][((g.dealer - (g.firstDealer ?? 0) + 4) % 4) + 1]}局` : `${WIND_CHARS[g.roundWind]}圈${WIND_CHARS[((g.dealer - (g.firstDealer ?? 0) + 4) % 4) + 1]}局`;
 // Your standing: a match's points, or your total.
 const youOf = (g: GameState, totals: number[]) => (g.match ? { you: g.match.points[0], points: true as const } : { you: totals[0] });
 

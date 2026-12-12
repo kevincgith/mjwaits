@@ -37,15 +37,15 @@ Each rule below is marked:
 | Two wins off one discard | opt | **ダブロン** (both win, both paid); 三家和 (three) is an abortive draw. Off: 頭ハネ, the first in turn order |
 | 搶槓 | JP | an added kong, by any winning hand; a concealed kong only by 国士無双 (Tenhou) |
 | 喰い替え | ≠ | no discarding the called tile, nor (after a チー) the tile at the run's other end (筋喰い替え) - HKTW's 食換 plus the 筋 |
-| Rounds | opt | **東南戦** (East then South, 8+ hands); 東風戦. No 西入 |
+| Rounds | opt | **東南戦** (East then South, 8+ hands); 東風戦. 西入 off (an option) |
 | Dealer | JP | 連荘 when the dealer wins, or is tenpai at a 流局 (聴牌連荘); otherwise the deal passes. Each 連荘 or 流局 adds a 本場 |
-| Abortive draws (途中流局) | opt | **on**: 九種九牌 (a first turn, no calls yet, with 9+ different terminals/honours - the player may call it), 四風連打 (all four throw the same wind on the first go-around), 四家立直 (all four in リーチ), 四開槓 (four kongs by more than one player), 三家和. The dealer stays, a 本場 is added, riichi sticks stay on the table |
+| Abortive draws (途中流局) | opt | **on**: 九種九牌 (a first turn, no calls yet, with 9+ different terminals/honours - the player may call it), 四風連打 (all four throw the same wind on the first go-around), 四家立直 (all four in リーチ), 四開槓 (four kongs by more than one player), 三家和. With four kongs made (one player's four, the hand going on), no fifth kong may be made. The dealer stays, a 本場 is added, riichi sticks stay on the table |
 
 ## 2. リーチ and フリテン
 
 | Rule | | JP |
 |---|---|---|
-| Declaring | JP | concealed hand (暗槓 allowed), tenpai, at least 1000 points, and at least 4 tiles left to draw. The declaring discard is turned sideways; 1000 goes on the table (供託) once that discard isn't won off |
+| Declaring | JP | concealed hand (暗槓 allowed), tenpai, at least 1000 points, and at least 4 tiles left to draw. Tenpai as the draw counts it: a wait whose copies are all in the ponds still counts (空聴, Tenhou), one all four in your own hand doesn't. A complete hand may decline its ツモ and declare (passing a ツモ before リーチ bars nothing). The declaring discard is turned sideways; 1000 goes on the table (供託) once that discard isn't won off |
 | After | JP | the hand is locked: every draw that doesn't win is thrown. A concealed kong is allowed only if it doesn't change the waits (Tenhou). The app's 叮 machinery already locks a hand this way |
 | 一発 | JP | win before your next discard, with no call by anyone in between (a call, kong included, ends it) - 1飜 |
 | ダブル立直 | JP | declared on your first discard with no call before - 2飜 instead of 1 |
@@ -131,7 +131,7 @@ Yakuman (役満, 13飜 each, opt **combine**: two yakuman pay double):
 | 本場 | JP | each adds 300 to a win (100 from each on a ツモ), to the first winner only at a ダブロン |
 | 供託 | JP | riichi sticks go to the winner (the first in turn order at a ダブロン); left at the game's end, to the top player |
 | 流局 tenpai | JP | 3000 from the noten players to the tenpai ones (1/3: 1000 each, 2/2: 1500, 3/1: 1000). A hand whose every wait is the player's own four isn't tenpai. All tenpai or none: nothing |
-| 包 (責任払い) | JP | 大三元 (the 3rd dragon set's thrower) and 大四喜 (the 4th wind set's): on a ツモ they pay it all; on a ロン by someone else, they and the discarder pay half each |
+| 包 (責任払い) | JP | 大三元 (the 3rd dragon set's thrower) and 大四喜 (the 4th wind set's): on a ツモ they pay it all; on a ロン by someone else, they and the discarder pay half each. With double yakuman on, 大四喜's 包 answers for both |
 | 飛び | opt | **on**: the game ends when a player goes below 0 |
 | アガリ止め | opt | **on**: in the last hand the dealer may stop after a win or tenpai if in first place (the bots always stop; the player is asked) |
 | Ties | JP | the same points: the seat nearer the first dealer ranks higher |
@@ -139,17 +139,17 @@ Yakuman (役満, 13飜 each, opt **combine**: two yakuman pay double):
 
 ## 5. Impact on the app
 
-**Shown in English.** Everything a player sees at a JP table, on its Scoring chips, rules sheet and
-Ledger games is in English, using the usual English riichi terms: Riichi, Tsumo, Ron, Dora,
-Furiten, Tenpai, han / fu, Mangan ... Yakuman, honba, uma / oka, "East 1". The table's calls,
-bursts and chips (胡, 自摸, 碰, 上, 槓, 過, 出銃, 剩, 聽) and the bots' tile names (5索) stay in
-the app's Chinese, as at every other table. The app's own menus stay as they
-are in every style. The game's data keeps
-its Japanese names (the 役 table's `ja`, an abortive draw's `abortive`, the 立直 table bonus), so
-saved games and the protocol are unchanged; the UI maps them. This document uses the Japanese
-terms as the rulebooks do. Kevin's ask is no Japanese kana on
-screen; Chinese (漢字, the app's Cantonese labels such as 流局, 食胡, 自摸, 莊) is fine, so the
-Ledger's own Chinese labels stay as they are in a JP game.
+**Shown in 漢字, no kana.** Kevin's ask (2026-12-12) is no Japanese kana on screen; Chinese
+(漢字, the app's Cantonese labels) is fine. So a JP table reads the way Hong Kong players
+talk about 日麻: the style is 日麻 (日本立直麻雀), 役 by their 漢字 names in traditional
+characters (立直, 平和, 斷么九, 一盃口, 混一色, 國士無雙 ...: `JpYaku.zh`), limits 滿貫 / 跳滿
+/ 倍滿 / 三倍滿 / 役滿, 寶牌 / 裏寶牌 / 赤寶牌, the round as 東一局, 本場 and 立直棒, abortive
+draws by their names (九種九牌 ...) with English beside them. English sits beside the 漢字
+where a newcomer needs it (each 役's line, the Scoring chips' titles, the 設定 sheet), and
+han / fu, Ron / Tsumo stay in English in the points note. The table's calls and bursts (胡,
+自摸, 碰, 上, 槓, 過, 出銃, 立直) are the app's Chinese, as at every other table. The game's data
+keeps the Japanese spellings (the 役 table's `ja`, an abortive draw's `abortive`, the 立直
+table bonus), so saved games and the protocol are unchanged.
 
 ### Engine - hand shape and scoring (`shared/engine/styles/jp*.ts`)
 
@@ -157,7 +157,10 @@ Ledger's own Chinese labels stay as they are in a JP game.
   tiles. Waits, shanten (the best of the three shapes).
 - **`jpScoring.ts`**: a separate scorer, like HK's. Every reading of the hand (each meld split,
   七対子, 国士) and every place the winning tile could sit (its wait) is scored; the best kept by
-  points, then 飜. Result: 役 lines, 飜, 符, 基本点, the limit name.
+  points, then 飜. Result: 役 lines, 飜, 符, 基本点, the limit name. With no winning tile given
+  (the Scoring tab before one is marked) each of the hand's tiles is tried as the winning one
+  and the best kept, flagged `bestWait` when the choice changed the score, so the screen says
+  "read on its best wait" (234m567m234p456s88s reads as 平和 斷么九 30符, not 40符).
 - **`jpMoney.ts`**: 基本点 → each seat's payment, 本場, 供託, 包, tenpai payments, chombo, the
   game's final ウマ / オカ.
 - **StyleScore** grows an optional `fu` and `points` (基本点): JP's `total` is 飜 (a yakuman
@@ -188,6 +191,12 @@ Ledger's own Chinese labels stay as they are in a JP game.
   役牌 / タンヤオ / 混一色 / 対々 plans); riichi when tenpai and concealed with a fair wait;
   fold against riichi by genbutsu / suji / kabe (their danger model already counts discards
   after a 叮). `aimShanten` with a least of 1 = "has a 役".
+- Arena: `npm run arena -- --style jp --session 8` plays the bots at JP (its wall, red fives,
+  money); Net/hand is then the points moved, sticks and the draw's pay-in included. On
+  2026-12-12 (1,600 hands a seed, seeds 3/5/9): wins 15-25%, deal-ins 10-15%, riichi 13-29%,
+  about 21% drawn - in the range of human online play. 大牌 Hunter loses (about -300 a hand):
+  it chases big hands, slow at JP. Letting small wins go matters little there: lowering its
+  JP bar from 跳満 to 満貫 moved nothing beyond noise, so it was left as is.
 
 ### Online, ledger, UI
 
@@ -199,8 +208,9 @@ Ledger's own Chinese labels stay as they are in a JP game.
   onto the table), and 流局 asks who was ready (or 途中流局, called off). Each seat's card shows its
   points (25000 plus its net) and its place with the ウマ / オカ score were the game to end now
   (the sticks on the table to the top); the status shows 本場 and 供託 in place of 東 / 圈.
-- Scoring tab: JP chips (リーチ, 一発, ツモ, 嶺上, 海底/河底, 搶槓, dora count, 裏ドラ count),
-  the result in 飜 / 符 / points.
+- Scoring tab: JP chips (立直, 雙立直, 一發, 自摸, 嶺上開花, 搶槓, 海底撈月 / 河底撈魚, 天和,
+  地和; 寶牌, 裏寶牌, 赤五 counters), the result in 飜 / 符, its limit (滿貫 ...), and what it
+  pays as the hand was won (Ron, or Tsumo when 自摸 is on).
 - Hidden behind Developer → Tools → Style (`mjwaits.styles`), like HK.
 
 ## 6. Build order (smaller PRs, each its own branch)
@@ -223,6 +233,9 @@ everything above as defaults. Open for Kevin once he's played it:
 
 1. ダブロン (Tenhou) or 頭ハネ (M-League).
 2. ウマ: M-League's 10-30, or Tenhou's 10-20 / WRC's 5-15.
-3. 西入 (Tenhou plays on into West when nobody has 30000) - not built.
+3. 西入 (Tenhou plays on into West when nobody has 30000): built as an option (設定 "West
+   round"), off by default as M-League. On, the last hand ending with nobody at the return
+   points plays on into West (East into South for 東風戦), sudden death: the first hand that
+   ends with someone there ends the game, and West's (South's) last hand ends it regardless.
 4. Red fives: 3 by default, as M-League (設定 can turn them off).
 5. A keyed-in JP game's standings: shown live on the Ledger cards (place and ウマ / オカ score).

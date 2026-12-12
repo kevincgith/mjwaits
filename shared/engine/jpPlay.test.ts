@@ -139,6 +139,21 @@ describe("JP at Play's table", () => {
     expect(won.match?.points[2]).toBe(24000 + 5500);
   });
 
+  it("the dealer's win keeps the deal, a 本場 more; another's win passes it, the 本場 gone", () => {
+    const s = table({ 0: "234567m234t45b55t" }, { match: { points: [25000, 25000, 25000, 25000], honba: 1, sticks: 0 } });
+    s.players[0].hand = s.players[0].hand.concat();
+    const won = resolveClaims(onDiscard(s, 1, "3b"), [{ kind: "win" }, null, null, null]);
+    if (won.phase.kind !== "over") throw new Error("not over");
+    expect(won.phase.result.winner).toBe(0);
+    const next = nextHand(won);
+    expect(next.dealer).toBe(0);
+    expect(next.match?.honba).toBe(2);
+    const other = resolveClaims(onDiscard(table({ 2: "234567m234t45b55t" }, { match: { points: [25000, 25000, 25000, 25000], honba: 1, sticks: 0 } }), 1, "3b"), [null, null, { kind: "win" }, null]);
+    const after = nextHand(other);
+    expect(after.dealer).toBe(1);
+    expect(after.match?.honba).toBe(0);
+  });
+
   it("at a 流局, the ready pay-in: one ready gets 3000; the dealer stays when ready, a 本場 more", () => {
     const s = table({ 0: "234567m234t45b55t", 1: "1357m1357t1357b1z", 2: "1357m1357t1357b2z", 3: "2468m2468t2468b3z" });
     s.wall = s.wall.slice(0, 4);
@@ -166,6 +181,79 @@ describe("JP at Play's table", () => {
     const fresh = nextHand(won);
     expect(fresh.match?.points).toEqual([25000, 25000, 25000, 25000]);
     expect(fresh.roundWind).toBe(1);
+  });
+
+  describe("西入 (westRound)", () => {
+    // Seat 2 wins 3900 off seat 1 (立直 平和 断么九, no sticks): 25000 -> 28900.
+    const winAt = (roundWind: 1 | 2 | 3, dealer: number, points: number[], westRound = true) => {
+      const s = table({ 2: "234567m234t45b55t" }, { roundWind, dealer, styleRules: { westRound }, match: { points, honba: 0, sticks: 0 } });
+      s.players[2].riichi = { state: "riichi", discard: 0, ippatsu: false };
+      s.players[2].discards = [t("1z")];
+      // (No dora: the deal's own would change what the win is worth.)
+      s.dora = { indicators: Array(5).fill(t("1z")), ura: Array(5).fill(t("1z")), shown: 1 };
+      const won = resolveClaims(onDiscard(s, 1, "3b"), [null, null, { kind: "win" }, null]);
+      if (won.phase.kind !== "over") throw new Error("not over");
+      expect(won.phase.result.deltas[2]).toBe(won.dealer === 2 ? 5800 : 3900);
+      return won;
+    };
+    const under = [26000, 20000, 25000, 29000];
+
+    it("off (the default): South 4 ends the game though nobody has 30000", () => {
+      const won = winAt(2, 3, under, false);
+      if (won.phase.kind !== "over") throw new Error("not over");
+      expect(won.phase.result.gameEnd).toBeDefined();
+    });
+    it("on: South 4 with nobody at 30000 plays on into West 1", () => {
+      const won = winAt(2, 3, under);
+      expect(won.match!.points.every((p) => p < 30000)).toBe(true);
+      if (won.phase.kind !== "over") throw new Error("not over");
+      expect(won.phase.result.gameEnd).toBeUndefined();
+      const next = nextHand(won);
+      expect(next.roundWind).toBe(3);
+      expect(next.dealer).toBe(0);
+      expect(next.match!.points).toEqual(won.match!.points);
+    });
+    it("on: South 4 ends as usual when someone has 30000", () => {
+      const won = winAt(2, 3, [31000, 20000, 25000, 24000]);
+      if (won.phase.kind !== "over") throw new Error("not over");
+      expect(won.phase.result.gameEnd).toBeDefined();
+    });
+    it("in West: the first hand that leaves someone at 30000 ends it (sudden death)", () => {
+      const won = winAt(3, 1, [26000, 20000, 27000, 27000]);
+      expect(won.match!.points[2]).toBe(30900);
+      if (won.phase.kind !== "over") throw new Error("not over");
+      expect(won.phase.result.gameEnd?.[0].seat).toBe(2);
+    });
+    it("in West: nobody there yet, it goes on", () => {
+      const won = winAt(3, 1, under);
+      if (won.phase.kind !== "over") throw new Error("not over");
+      expect(won.phase.result.gameEnd).toBeUndefined();
+      expect(nextHand(won).roundWind).toBe(3);
+    });
+    it("in West: its last hand ends it whoever is short (no North)", () => {
+      const won = winAt(3, 3, under);
+      if (won.phase.kind !== "over") throw new Error("not over");
+      expect(won.phase.result.gameEnd).toBeDefined();
+    });
+    it("East only: plays on into South instead", () => {
+      const s = winAt(1, 3, under);
+      const rules = { westRound: true, rounds: "east" };
+      const won = (() => {
+        const t2 = table({ 2: "234567m234t45b55t" }, { roundWind: 1, dealer: 3, styleRules: rules, match: { points: under, honba: 0, sticks: 0 } });
+        t2.players[2].riichi = { state: "riichi", discard: 0, ippatsu: false };
+        t2.players[2].discards = [t("1z")];
+        t2.dora = { indicators: Array(5).fill(t("1z")), ura: Array(5).fill(t("1z")), shown: 1 };
+        return resolveClaims(onDiscard(t2, 1, "3b"), [null, null, { kind: "win" }, null]);
+      })();
+      if (won.phase.kind !== "over" || s.phase.kind !== "over") throw new Error("not over");
+      expect(won.phase.result.gameEnd).toBeUndefined();
+      expect(nextHand(won).roundWind).toBe(2);
+    });
+    it("bust still ends it at once", () => {
+      const won = winAt(3, 1, [26000, 1000, 27000, 46000]);
+      if (won.phase.kind !== "over") throw new Error("not over");
+      expect(won.phase.result.gameEnd).toBeDefined();
+    });
   });
 
   it("ends the match when a player goes below zero (飛び)", () => {
@@ -298,5 +386,33 @@ describe("JP at Play's table", () => {
     // リーチ 平和 断么九 + 赤 1: 4飜.
     expect(won.phase.result.styleScore?.total).toBe(4);
     expect(won.phase.result.styleScore?.lines.some((l) => l.id === "red")).toBe(true);
+  });
+});
+
+describe("JP rules as Tenhou plays them (a review's findings)", () => {
+  it("リーチ off a complete hand: decline the ツモ and declare on another wait", () => {
+    // 234567m234t34b55b draws 2b: complete. Throwing 5b leaves a 5b 単騎.
+    const s = onTurn(table({ 1: "234567m234t34b55b" }), 1, "2b");
+    expect(canSelfDraw(s, 1)).toBe(true);
+    expect(riichiDiscards(s, 1).some((x) => x.suit === "b" && x.rank === 5)).toBe(true);
+  });
+
+  it("リーチ on a wait all in sight in the ponds (空聴) - still tenpai, as the draw counts it", () => {
+    // 68t waits on 7t alone; all four 7t are thrown.
+    const s = onTurn(table({ 1: "234567m68t234b55b" }), 1, "1z");
+    s.players[0].discards = [t("7t"), t("7t")];
+    s.players[2].discards = [t("7t")];
+    s.players[3].discards = [t("7t")];
+    expect(riichiDiscards(s, 1).some((x) => x.suit === "z" && x.rank === 1)).toBe(true);
+  });
+
+  it("no fifth kong once four are made (one player's four)", () => {
+    const s = onTurn(table({ 1: "1111m234567m55b" }), 1, "7z");
+    s.players[0].melds = ["2z", "3z", "4z", "5z"].map((k) => ({ kind: "kong" as const, tiles: parseHand(k + k + k + k), concealed: true, from: null }));
+    expect(kongOptions(s.players[1], s.phase, s)).toEqual([]);
+    expect(() => applyTurnMove(s, { kind: "concealedKong", tile: t("1m") })).toThrow();
+    const claim = onDiscard(table({ 1: "111m234567m55b6z" }), 0, "1m");
+    claim.players[0].melds = s.players[0].melds;
+    expect(claimOptions(claim, 1).some((c) => c.kind === "kong")).toBe(false);
   });
 });

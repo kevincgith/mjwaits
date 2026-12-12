@@ -433,9 +433,9 @@ export function half(value: number, round: "up" | "down"): number {
   return round === "up" ? Math.ceil(value / 2) : Math.floor(value / 2);
 }
 
-// (A match style's - JP's, in English - "East 2": the round, then which of its deals.)
+// (A match style's - JP's - "東二局": the round, then which of its four deals.)
 export function roundLabel(roundWind: number, dealer: number, roundStartDealer: number, match = false): string {
-  if (match) return `${["East", "South", "West", "North"][roundWind]} ${((dealer - roundStartDealer + SEATS) % SEATS) + 1}`;
+  if (match) return `${WIND_CHARS[roundWind]}${["一", "二", "三", "四"][(dealer - roundStartDealer + SEATS) % SEATS]}局`;
   return `${WIND_CHARS[roundWind]}圈${WIND_CHARS[(dealer - roundStartDealer + SEATS) % SEATS]}局`;
 }
 

@@ -563,7 +563,7 @@ export function WinSheet({
 
       <div className="sc-tai-row">
         {/* Fixed width, as on 特別獎罰 and 詐胡, so the field sits in the same place on every tab. */}
-        <span className="sc-label sc-label-fixed">{unit === "番" ? "番 Farn" : unit}</span>
+        <span className="sc-label sc-label-fixed">{unit === "番" ? "番 Farn" : match ? "Han" : unit}</span>
         <div className="sc-tai-fields">
           {entries.map((e, i) => (
             <button key={e.seat} type="button" className={`sc-tai${focus === i ? " is-focus" : ""}`} onClick={() => setFocus(i)} aria-label={`${seats[e.seat]}'s farn`}>

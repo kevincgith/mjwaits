@@ -1163,13 +1163,13 @@ function pastDeal(g: GameState, swaps: boolean): boolean {
   return swaps;
 }
 
-// A JP win's limit, by its 基本点 (2000 満貫 ... 8000 役満) - JP is shown in English.
+// A JP win's limit, by its 基本点 (2000 滿貫 ... 8000 役滿), as Hong Kong
+// players write them (traditional characters, no kana).
 function limitName(points: number): string {
-  return points >= 8000 ? "Yakuman" : points >= 6000 ? "Sanbaiman" : points >= 4000 ? "Baiman" : points >= 3000 ? "Haneman" : "Mangan";
+  return points >= 8000 ? "役滿" : points >= 6000 ? "三倍滿" : points >= 4000 ? "倍滿" : points >= 3000 ? "跳滿" : "滿貫";
 }
 
-// JP's abortive draws and table bonuses, kept as their Japanese names in the
-// game's data, shown in English.
+// JP's abortive draws, by their names (kanji), with the English beside them.
 const ABORTIVE_EN: Record<string, string> = {
   九種九牌: "Nine terminals",
   四風連打: "Four same winds",
@@ -1177,7 +1177,6 @@ const ABORTIVE_EN: Record<string, string> = {
   四開槓: "Four kongs",
   三家和: "Triple ron",
 };
-const bonusLabel = (name: string) => (name === "立直" ? "Riichi" : name);
 const placeLabel = (place: number) => ["1st", "2nd", "3rd", "4th"][place - 1] ?? `${place}th`;
 
 // A win's patterns and total. A 嚦咕雙食 hand reads two ways and scores
@@ -1276,7 +1275,7 @@ export function PlayPanel({
   // The style's unit after a number (番, or another style's own).
   const unit = STYLE_LABEL[gameStyle(game)].unit;
   // What a declaration of ready is called: 叮, or JP's 立直 (riichiRules).
-  const riichiWord = playFeatures(game).riichiRules ? "Riichi" : "叮";
+  const riichiWord = playFeatures(game).riichiRules ? "立直" : "叮";
   // A JP table's words for its calls and chips (English); elsewhere as they are.
   // フリテン (JP) in place of 過水.
   const furitenBar = playFeatures(game).passedWinBar === "furiten";
@@ -1556,7 +1555,7 @@ export function PlayPanel({
     for (const b of due) keys.add(String(all.indexOf(b)));
     setTotals((t) => t.map((v, i) => v + due.reduce((sum, b) => sum + b.deltas[i], 0)));
     const last = due[due.length - 1];
-    showBurst(last.seat, `${bonusLabel(last.name)} ${signed(last.deltas[last.seat])}`, last.deltas);
+    showBurst(last.seat, `${last.name} ${signed(last.deltas[last.seat])}`, last.deltas);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rolling, swapSettling, game.tableBonuses]);
   // How long the roll shows - timed on its own, so a re-run of the effect
@@ -2379,7 +2378,7 @@ export function PlayPanel({
     shownBonuses.current.seen = all.map(bonusKey);
     if (!fresh.length) return;
     const last = fresh[fresh.length - 1];
-    showBurst(last.seat, `${bonusLabel(last.name)} ${signed(last.deltas[last.seat])}`, last.deltas);
+    showBurst(last.seat, `${last.name} ${signed(last.deltas[last.seat])}`, last.deltas);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online, rolling, swapSettling, game.tableBonuses]);
 
@@ -4101,7 +4100,7 @@ export function PlayPanel({
 
   // The dealer's chip, with their run of wins and draws (連莊) on it.
   // (A match's dealer is 親: its 本場 count is in the bar.)
-  const dealerChip = game.match ? <span className="play-dealer is-streak">Dealer</span> : game.dealerStreak > 0 ? <span className="play-dealer is-streak">莊連{game.dealerStreak}</span> : <span className="play-dealer">莊</span>;
+  const dealerChip = game.match ? <span className="play-dealer">莊</span> : game.dealerStreak > 0 ? <span className="play-dealer is-streak">莊連{game.dealerStreak}</span> : <span className="play-dealer">莊</span>;
 
   // 起莊: who dealt the game's first hand - a gold wedge in the table's
   // corner at their left.
@@ -4917,13 +4916,13 @@ export function PlayPanel({
             {roundLabel(game)}
           </span>
           {game.match && (
-            <span className="play-bar-left play-bar-match" title={`${game.match.honba} honba (300 each on the next win) · ${game.match.sticks} riichi sticks on the table`}>
-              {game.match.honba} honba{game.match.sticks > 0 ? ` · ${game.match.sticks} ${game.match.sticks === 1 ? "stick" : "sticks"}` : ""}
+            <span className="play-bar-left play-bar-match" title={`${game.match.honba} honba (300 more on the next win) · ${game.match.sticks} riichi sticks on the table, to the next winner`}>
+              {game.match.honba}本場{game.match.sticks > 0 ? ` · 立直棒${game.match.sticks}` : ""}
             </span>
           )}
           {game.dora && (
-            <span className="play-bar-dora" title="Dora indicators: the dora is the next tile of each">
-              Dora
+            <span className="play-bar-dora" title="寶牌 Dora indicators: the dora is the next tile of each">
+              寶牌
               {game.dora.indicators.slice(0, game.dora.shown).map((t, i) => (t.rank ? <TileGlyphSpan key={i} tile={t} /> : null))}
             </span>
           )}
@@ -5147,7 +5146,7 @@ export function PlayPanel({
                     } ${result.robKong ? "kong (搶槓)" : "discard"}`
                   : result.winner === null
                   ? result.abortive
-                    ? `Hand called off - ${ABORTIVE_EN[result.abortive] ?? result.abortive} (abortive draw)`
+                    ? `途中流局 · ${result.abortive}${ABORTIVE_EN[result.abortive] ? ` ${ABORTIVE_EN[result.abortive]}` : ""} - the hand is called off`
                     : "Draw - wall exhausted (流局)"
                   : isMe(result.winner)
                     ? result.bonusWin
@@ -5182,7 +5181,7 @@ export function PlayPanel({
                     {w.score?.fu !== undefined && (
                       <p className="play-result-fu">
                         {w.score.limit ? limitName(w.score.points ?? 8000) : `${w.score.fu} fu ${w.score.total}${unit}${w.score.points && w.score.points >= 2000 ? ` · ${limitName(w.score.points)}` : ""}`}
-                        {game.match && game.match.honba > 0 && w.winner === result.winner ? ` · ${game.match.honba} honba +${game.match.honba * 300}` : ""}
+                        {game.match && game.match.honba > 0 && w.winner === result.winner ? ` · ${game.match.honba}本場 +${game.match.honba * 300}` : ""}
                       </p>
                     )}
                     {w.scoreError && <p className="play-result-error">Couldn't score this hand: {w.scoreError}</p>}
@@ -5270,21 +5269,21 @@ export function PlayPanel({
               {result.winner === null && result.tenpai && !result.abortive && (
                 <p className="play-result-tenpai">
                   {result.nagashi?.length
-                    ? `Nagashi mangan · ${result.nagashi.map((seat) => labelOf(seat)).join(", ")}`
+                    ? `流局滿貫 Nagashi mangan · ${result.nagashi.map((seat) => labelOf(seat)).join(", ")}`
                     : result.tenpai.some(Boolean)
-                      ? `Tenpai · ${[0, 1, 2, 3].filter((seat) => result.tenpai![seat]).map((seat) => labelOf(seat)).join(", ")}`
-                      : "Nobody tenpai"}
+                      ? `聽牌 Tenpai · ${[0, 1, 2, 3].filter((seat) => result.tenpai![seat]).map((seat) => labelOf(seat)).join(", ")}`
+                      : "冇人聽牌 Nobody tenpai"}
                 </p>
               )}
               {result.potTo && (
                 <p className="play-result-pot">
-                  Riichi sticks · {isMe(result.potTo.seat) ? "you take" : `${nameOf(result.potTo.seat)} takes`} the sticks left on the table, +{result.potTo.amount}
+                  立直棒 · {isMe(result.potTo.seat) ? "you take" : `${nameOf(result.potTo.seat)} takes`} the sticks left on the table, +{result.potTo.amount}
                 </p>
               )}
               {/* The match is over: its final standings, ウマ / オカ in. */}
               {result.gameEnd && (
                 <div className="play-result-standings" aria-label="Final standings">
-                  <h3>Final standings</h3>
+                  <h3>最終排名 Final standings</h3>
                   <ol>
                     {result.gameEnd.map((x) => (
                       <li key={x.seat} className={isMe(x.seat) ? "is-you" : undefined}>

@@ -2,7 +2,7 @@
 // past games and backups.
 
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { exportScores, mergeScores, parseBackup, patternNoteCount, withoutPatternNotes, replay, replayCached, type HandResult, type ReplayState, type ScoreGame, type ScoreStore, playTimes } from "@mjwaits/shared/engine/ledger";
+import { exportScores, matchOf, mergeScores, parseBackup, patternNoteCount, withoutPatternNotes, replay, replayCached, type HandResult, type ReplayState, type ScoreGame, type ScoreStore, playTimes } from "@mjwaits/shared/engine/ledger";
 import { sheetCsv, sheetRows, type SheetRow } from "../lib/scoreViews";
 import { careerPlayerStats, careerStats, careerTrend, smoothed, periodKey, periodLabel, periodsOf, type Period, headToHead, marks, patternCounts, handsByPlayer, type WonHand, playerStats, rankedBy, RECENT_HANDS, SEAT_WINDS, POSITIONS, trend, trendSummary, type PlayerStats, type Swing, type SeatLine, type PositionLine } from "../lib/scoreStats";
 import { fmt, signed, pct, tone, colorOf, Icons, SectionHead, Monogram, Sheet, Segmented, Sparkline } from "./shared";
@@ -1034,6 +1034,7 @@ export function HandsTable({ store, game, state }: { store: ScoreStore; game: Sc
   const [open, setOpen] = useState<string | null>(null);
   const players = state.players.filter((p) => state.hands.some((h) => h.seatsAfter.includes(p)) || (state.totals[p] ?? 0) !== 0);
   const rows = useMemo(() => sheetRows(game, state, merge), [game, state, merge]);
+  const potTag = matchOf(state) ? "立直" : "JP";
   const cols = { gridTemplateColumns: `1.5rem 2.7rem repeat(${players.length}, minmax(0, 1fr))` };
   const cell = (row: SheetRow, p: string) => {
     const d = row.deltas[p] ?? 0;
@@ -1052,7 +1053,8 @@ export function HandsTable({ store, game, state }: { store: ScoreStore; game: Sc
   };
   const what = (row: SheetRow) => {
     if (row.kind === "bonus") return <span className="sc-sheet-what is-muted">{row.label}</span>;
-    if (row.kind === "jackpot") return <span className="sc-sheet-what is-muted">JP</span>;
+    // (A match style's pot is its riichi sticks: 立直, not the Jackpot's JP.)
+    if (row.kind === "jackpot") return <span className="sc-sheet-what is-muted">{potTag}</span>;
     const h = row.h;
     if (h.kind === "draw") return <span className="sc-sheet-what is-muted">流局</span>;
     const tag = h.pairs.some((x) => x.lahKind === "拉") ? "拉" : h.pairs.some((x) => x.lahKind === "踢") ? "踢" : null;
@@ -1061,7 +1063,7 @@ export function HandsTable({ store, game, state }: { store: ScoreStore; game: Sc
         {h.multi > 1 ? (h.multi === 2 ? "雙" : "三") : fmt(h.winners[0].tai)}
         {tags && tag && <small>{tag}</small>}
         {tags && row.bonuses > 0 && <small>獎罰</small>}
-        {tags && row.payIns > 0 && <small>JP</small>}
+        {tags && row.payIns > 0 && <small>{potTag}</small>}
       </span>
     );
   };
@@ -1110,7 +1112,7 @@ export function HandsTable({ store, game, state }: { store: ScoreStore; game: Sc
                 {what(row)}
                 {players.map((p) => cell(row, p))}
               </div>
-              {isOpen && row.kind === "hand" && <HandDetail h={row.h} bonuses={row.bonuses} payIns={row.payIns} unit={STYLE_LABEL[state.style].unit} />}
+              {isOpen && row.kind === "hand" && <HandDetail h={row.h} bonuses={row.bonuses} payIns={row.payIns} unit={STYLE_LABEL[state.style].unit} match={!!matchOf(state)} />}
             </Fragment>
           );
         })}
@@ -1131,16 +1133,19 @@ export function HandsTable({ store, game, state }: { store: ScoreStore; game: Sc
 
 // One hand opened in the 局 sheet: the round, each payment and its parts,
 // and anything else that moved (反雪, the Jackpot).
-export function HandDetail({ h, bonuses, payIns, unit }: { h: HandResult; bonuses: number; payIns: number; unit: string }) {
+// match: a match style (JP) - its unit after the number ("3 han"), its pot
+// the riichi sticks.
+export function HandDetail({ h, bonuses, payIns, unit, match = false }: { h: HandResult; bonuses: number; payIns: number; unit: string; match?: boolean }) {
+  const pot = match ? "the sticks" : "the Jackpot";
   const lines: string[] = h.pairs.map((p) => {
-    const parts = [p.base ? `底${fmt(p.base)}` : null, `${unit}${fmt(p.tai)}`, p.dealer ? `莊${fmt(p.dealer)}` : null, p.multi ? `${h.multi === 3 ? "三響" : "雙響"}${fmt(p.multi)}` : null, p.lahKind ? `${p.lahKind}${fmt(p.lah)}` : null].filter(Boolean);
+    const parts = [p.base ? `底${fmt(p.base)}` : null, match ? `${fmt(p.tai)}${unit}` : `${unit}${fmt(p.tai)}`, p.dealer ? `莊${fmt(p.dealer)}` : null, p.multi ? `${h.multi === 3 ? "三響" : "雙響"}${fmt(p.multi)}` : null, p.lahKind ? `${p.lahKind}${fmt(p.lah)}` : null].filter(Boolean);
     return `${p.payer} → ${p.winner} ${fmt(p.worth)} · ${parts.join(" ")}`;
   });
   for (const f of h.fanXue) lines.push(`${f.from} → ${f.to} ${fmt(f.amount)} · 反雪`);
-  if (h.jackpotWon) lines.push(`${h.jackpotWon.player} takes the Jackpot ${fmt(h.jackpotWon.amount)}`);
-  if (h.jackpotFed > 0) lines.push(`Jackpot +${fmt(h.jackpotFed)}`);
+  if (h.jackpotWon) lines.push(`${h.jackpotWon.player} takes ${pot} ${fmt(h.jackpotWon.amount)}`);
+  if (h.jackpotFed > 0) lines.push(`${match ? "Sticks" : "Jackpot"} +${fmt(h.jackpotFed)}`);
   if (bonuses > 0) lines.push(`Includes ${bonuses} 特別獎罰`);
-  if (payIns > 0) lines.push(`Includes ${payIns} Jackpot pay-in${payIns > 1 ? "s" : ""}`);
+  if (payIns > 0) lines.push(match ? `Includes ${payIns} riichi stick${payIns > 1 ? "s" : ""}` : `Includes ${payIns} Jackpot pay-in${payIns > 1 ? "s" : ""}`);
   return (
     <div className="sc-sheet-detail">
       <span className="sc-help">
