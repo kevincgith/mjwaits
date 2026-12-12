@@ -39,6 +39,7 @@ import {
   leastWin,
   gameStyle,
   playFeatures,
+  canAbortNine,
   tableRules,
   styleScoreWin,
 } from "./game";
@@ -572,13 +573,15 @@ const PLAN_WEIGHT = 1.5;
 // 自摸, more than a step back (no one sits waiting on luck); never, further.
 export function shortOfLeastWin(s: GameState, seat: number, rest: Tile[], p: Player, sh: number, unseen: Map<string, number> = unseenCounts(s, seat)): number {
   const least = leastWin(s);
-  if (least <= 1) return 0;
+  if (least <= 0) return 0;
   if (sh > 0) {
     const aim = aimShanten(s, seat, rest, p, unseen);
     return aim === null ? 0 : PLAN_WEIGHT * Math.max(0, aim - sh);
   }
   const waits = handWaits(s, rest, meldsNeeded(p, s));
   if (!waits.length) return 0;
+  // (A concealed hand where リーチ is its own 役 - JP - is paid off a discard once declared.)
+  if (playFeatures(s).riichiRules && p.melds.every((m) => m.concealed) && !p.riichi) return 0;
   let selfDrawOnly = false;
   for (const w of waits) {
     const won = { ...s, players: s.players.map((pl, i) => (i === seat ? { ...pl, hand: [...rest, w] } : pl)) };
@@ -898,6 +901,14 @@ export function botKongs(s: GameState): KongMove[] {
 // pace the bot like a person: an obvious throw goes at once, a close or
 // dangerous one gets a pause.
 export function botTurnFor(s: GameState, own: BotProfile, rng: Rng = Math.random): { move: TurnMove; difficulty: number } {
+  const turn = botTurnChosen(s, own, rng);
+  // 赤ドラ: a bot throws a plain 5 where it holds a red one too (the table
+  // takes the hand's own copy - a plain one asked for, while there is one).
+  const m = turn.move;
+  return m.kind === "discard" && m.tile.red ? { ...turn, move: { ...m, tile: { suit: m.tile.suit, rank: m.tile.rank } } } : turn;
+}
+
+function botTurnChosen(s: GameState, own: BotProfile, rng: Rng): { move: TurnMove; difficulty: number } {
   if (s.phase.kind !== "turn") throw new Error("Not a turn");
   const seat = s.phase.seat;
   const profile = inMood(own, s, seat);
@@ -905,6 +916,9 @@ export function botTurnFor(s: GameState, own: BotProfile, rng: Rng = Math.random
   const flowers = flowerWinMove(s, seat);
   if (flowers) return { move: flowers, difficulty: 0.2 };
   if (canSelfDraw(s, seat)) return { move: { kind: "selfDraw" }, difficulty: 0.2 };
+  // 九種九牌: called off, unless 国士 is close enough to go for.
+  const nineEngine = engineFor(gameStyle(s));
+  if (canAbortNine(s, seat) && !nineEngine.builtIn && nineEngine.longShots(p.hand, tableRules(s)).orphans > 3 - profile.greed) return { move: { kind: "nineTerminals" }, difficulty: 0.4 };
   const forced = riichiForcedDiscard(s);
   if (forced) return { move: { kind: "discard", tile: forced }, difficulty: 0 };
   const options = rateDiscardsFor(s, seat, profile);
@@ -985,7 +999,7 @@ export function botClaimFor(s: GameState, seat: number, own: BotProfile, rng: Rn
   // At a table with a least win (HK's 起糊) a call is judged by how far it
   // leaves the hand from a hand worth that much - what it gives up (門前清,
   // a flush) counted in, so no flat price for opening the hand.
-  const planned = leastWin(s) > 1;
+  const planned = leastWin(s) > 0;
   const distance = (rest: Tile[], pl: Player, sh: number) => (planned && Number.isFinite(sh) ? sh + shortOfLeastWin(s, seat, rest, pl, sh, unseen) : sh);
   const distNow = distance(p.hand, p, now);
   const concealed = p.melds.every((m) => m.concealed);

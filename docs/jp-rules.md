@@ -193,15 +193,15 @@ Yakuman (役満, 13飜 each, opt **combine**: two yakuman pay double):
 ## 6. Build order (smaller PRs, each its own branch)
 
 1. This rulebook; JP shape, scorer and money as plain engine modules with tests - not yet a
-   registered style, so nothing in the app changes. ← **this PR**
+   registered style, so nothing in the app changes. (PR 368)
 2. Register JP (style id, label, UI chips): the Scoring tab, Waits and Drills in JP.
 3. Play offline: 王牌 and dora, リーチ with sticks, フリテン, 流局 payments, 本場 / 供託,
    連荘, game end; bots.
 4. Online (protocol 9, Worker) and the ledger.
 5. Red fives in the tile set and the 3D table.
 
-This PR is step 1: the rulebook and the engine modules, not yet a registered style - nothing in
-the app changes. Steps 2 to 5 follow in the next PR.
+Step 1 shipped in PR 368; steps 2 to 5 in the PR after it, together - registering the style runs
+it through every style's tests and the Worker's, so Play, online and the Ledger come with it.
 
 ## 7. Decided, and still open
 

@@ -48,6 +48,7 @@ export function seatState(view: TableView): SeatState {
     ...(p.passedPungs ? { passedPungs: p.passedPungs } : {}),
     ...(p.threw ? { threw: p.threw } : {}),
     ...(p.played ? { played: true as const } : {}),
+    ...(p.claimedAway ? { claimedAway: p.claimedAway } : {}),
   }));
 
   let phase: Phase;
@@ -77,6 +78,10 @@ export function seatState(view: TableView): SeatState {
       ...(r.alsoWon ? { alsoWon: r.alsoWon.map((w) => ({ ...w, winner: toLocal(w.winner) })) } : {}),
       ...(r.fanXue ? { fanXue: r.fanXue.map((f) => ({ ...f, from: toLocal(f.from), to: toLocal(f.to) })) } : {}),
       ...(r.bao !== undefined ? { bao: toLocal(r.bao) } : {}),
+      ...(r.tenpai ? { tenpai: turn(r.tenpai) } : {}),
+      ...(r.nagashi ? { nagashi: r.nagashi.map(toLocal) } : {}),
+      ...(r.gameEnd ? { gameEnd: r.gameEnd.map((x) => ({ ...x, seat: toLocal(x.seat) })) } : {}),
+      ...(r.potTo ? { potTo: { ...r.potTo, seat: toLocal(r.potTo.seat) } } : {}),
     };
     // The game's own copy: the same, without scores (the table shows `result`'s).
     const { alsoWon, ...rest } = result;
@@ -107,6 +112,9 @@ export function seatState(view: TableView): SeatState {
     multiWin: view.multiWin,
     ...(view.style ? { style: view.style } : {}),
     ...(view.styleRules !== undefined ? { styleRules: view.styleRules } : {}),
+    ...(view.match ? { match: { ...view.match, points: turn(view.match.points) } } : {}),
+    // (The face-down indicators as blanks: the count is what matters here.)
+    ...(view.dora ? { dora: { ...view.dora, indicators: [...view.dora.indicators, ...Array(Math.max(0, 5 - view.dora.indicators.length)).fill(BLANK)], ura: view.dora.ura } } : {}),
   };
   return { game, result, toLocal, toTable };
 }

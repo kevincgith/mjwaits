@@ -9,6 +9,9 @@ export type Suit = "m" | "t" | "b" | "z" | "j";
 export interface Tile {
   suit: Suit;
   rank: number; // 1-9 for m/t/s, 1-7 for z (honors), always 1 for j (joker)
+  // 赤ドラ (JP): one of a suit's four 5s, red. A 5 like any other everywhere
+  // (tileKey, sameTile ignore it); JP's scorer counts it as a dora.
+  red?: true;
 }
 
 export const MELDS_REQUIRED = 5;

@@ -6,10 +6,12 @@
 // - hktw: 港式台牌, 16 tiles (5 melds + a pair), scored in 番. Everything the
 //   app did before HK style - a game saved without a style is this one.
 // - hk:   港式, 13 tiles (4 melds + a pair), scored in 番.
+// - jp:   日麻 (立直), 13 tiles, scored in 飜 / 符 and points, a match of
+//   East and South rounds (docs/jp-rules.md).
 
-export type MjStyle = "hktw" | "hk";
+export type MjStyle = "hktw" | "hk" | "jp";
 
-export const STYLES: readonly MjStyle[] = ["hktw", "hk"];
+export const STYLES: readonly MjStyle[] = ["hktw", "hk", "jp"];
 
 // What a game saved before styles existed (or anything unreadable) is.
 export const DEFAULT_STYLE: MjStyle = "hktw";
@@ -33,6 +35,7 @@ const shape = (melds: number): StyleShape => ({ melds, handSize: melds * 3 + 1, 
 export const STYLE_SHAPE: Record<MjStyle, StyleShape> = {
   hktw: shape(5), // 16 / 17
   hk: shape(4), // 13 / 14
+  jp: shape(4),
 };
 
 export interface StyleLabel {
@@ -53,4 +56,5 @@ export interface StyleLabel {
 export const STYLE_LABEL: Record<MjStyle, StyleLabel> = {
   hktw: { zh: "港台", en: "HKTW", name: "港式台牌", fullName: "港式台灣牌", unit: "番", limit: "Limit" },
   hk: { zh: "港式", en: "HK", name: "港式", fullName: "港式", unit: "番", limit: "爆棚" },
+  jp: { zh: "日麻", en: "JP", name: "日麻", fullName: "日本麻雀 (立直)", unit: "飜", limit: "役満" },
 };

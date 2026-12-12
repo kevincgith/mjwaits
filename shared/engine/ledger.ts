@@ -165,6 +165,22 @@ export function drawKeepsDealer(state: Pick<ReplayState, "settings"> & Partial<P
   return engine.play(rulesFor(styleOf(state.style), state.styleRules)).drawKeepsDealer ?? state.settings.drawKeepsDealer;
 }
 
+// A match style's rules (JP: 本場, tenpai payments), or null.
+export const matchOf = (state: Partial<Pick<ReplayState, "style" | "styleRules">>) => {
+  const engine = engineFor(styleOf(state.style));
+  return engine.builtIn ? null : (engine.play(rulesFor(styleOf(state.style), state.styleRules)).match ?? null);
+};
+
+// A match style's 流局: each seat's tenpai (or 流し満貫) payments.
+export function matchDrawPayments(state: Pick<ReplayState, "dealer"> & Partial<Pick<ReplayState, "style" | "styleRules">>, ev: { tenpai?: number[]; nagashi?: number[]; abortive?: string }): number[] {
+  const engine = engineFor(styleOf(state.style));
+  const rules = rulesFor(styleOf(state.style), state.styleRules);
+  if (engine.builtIn || ev.abortive) return [0, 0, 0, 0];
+  if (ev.nagashi?.length && engine.nagashiPayments) return engine.nagashiPayments(ev.nagashi, state.dealer, rules);
+  if (!engine.drawPayments) return [0, 0, 0, 0];
+  return engine.drawPayments([0, 1, 2, 3].map((seat) => !!ev.tenpai?.includes(seat)), state.dealer, rules);
+}
+
 // Whether the dealer's own win keeps the deal (連莊): yes, unless the style
 // says not (HK's 設定 can).
 export function winKeepsDealer(state: Partial<Pick<ReplayState, "style" | "styleRules">>): boolean {
@@ -215,6 +231,9 @@ export interface PatternNote {
 export interface WinnerEntry {
   seat: number;
   tai: number;
+  // A style that pays by more than its total (JP's 基本点, from 飜 and 符):
+  // the points the engine pays by. Absent: the total alone.
+  points?: number;
   patterns?: PatternNote[];
   // Worked out on the Scoring tab under custom tai rules: their fingerprint
   // (rulesFingerprint in taiRules.ts). Absent for the house rules.
@@ -246,7 +265,9 @@ type ScoreEventBody =
       fanXuePaid?: { from: string; to: string; amount: number }[];
       bao?: number; // 包自摸: a 自摸 paid by this seat alone (its own share)
     }
-  | { t: "draw"; at: number }
+  // A match style's 流局 (JP): the seats that were ready (their tenpai
+  // payments), any 流し満貫 (paid instead), or a hand called off (途中流局).
+  | { t: "draw"; at: number; tenpai?: number[]; nagashi?: number[]; abortive?: string }
   // 特別獎罰: 獎 - the seat's player is paid `amount`; 罰 - they pay it. With
   // `other`, just that one player pays (獎) or is paid (罰); without it, each
   // of the other three does.
@@ -352,6 +373,8 @@ export interface ReplayState {
   east: number;
   lahs: Lah[];
   pot: number;
+  // A match style's 本場 (JP): 300 more on the next win, paid to its first winner.
+  honba: number;
   settings: ScoreSettings;
   // The game's style, and its rules as the engine reads them.
   style: MjStyle;
@@ -393,7 +416,9 @@ export function half(value: number, round: "up" | "down"): number {
   return round === "up" ? Math.ceil(value / 2) : Math.floor(value / 2);
 }
 
-export function roundLabel(roundWind: number, dealer: number, roundStartDealer: number): string {
+// (A match style's - JP's - "東2局": the round, then which of its deals.)
+export function roundLabel(roundWind: number, dealer: number, roundStartDealer: number, match = false): string {
+  if (match) return `${WIND_CHARS[roundWind]}${((dealer - roundStartDealer + SEATS) % SEATS) + 1}局`;
   return `${WIND_CHARS[roundWind]}圈${WIND_CHARS[(dealer - roundStartDealer + SEATS) % SEATS]}局`;
 }
 
@@ -431,7 +456,7 @@ export function previewWin(
   // 包自摸 (a Play table's): on a 自摸, only this seat pays - its own share.
   bao: number | null = null
 ): PairPayment[] {
-  if (enginePays(state.style)) return engineWin(state as Pick<ReplayState, "seats" | "style" | "styleRules">, winners, from, bao);
+  if (enginePays(state.style)) return engineWin(state as Pick<ReplayState, "seats" | "style" | "styleRules" | "dealer"> & Partial<Pick<ReplayState, "honba">>, winners, from, bao);
   const { settings, seats } = state;
   const lahs = new Map(state.lahs.map((l) => [lahKey(l.holder, l.pulled), l]));
   const pairs: PairPayment[] = [];
@@ -467,7 +492,7 @@ export function previewWin(
 // (HK: points for the 番, 半銃 / 全銃, 自摸), one PairPayment each, with
 // no 拉 / 莊 / 底. 包自摸: on a 自摸 the 包 seat pays everyone's share.
 function engineWin(
-  state: Pick<ReplayState, "seats" | "style" | "styleRules">,
+  state: Pick<ReplayState, "seats" | "style" | "styleRules" | "dealer"> & Partial<Pick<ReplayState, "honba">>,
   winners: WinnerEntry[],
   from: number | null,
   bao: number | null,
@@ -476,14 +501,18 @@ function engineWin(
   if (engine.builtIn) throw new Error("engineWin: HKTW is paid by its own 台 / 拉 settlement");
   const rules = rulesFor(styleOf(state.style), state.styleRules);
   const pairs: PairPayment[] = [];
-  for (const w of winners) {
+  // A match style: the dealer, and the 本場 to the first winner (its sticks
+  // are the pot, taken by jackpotTo).
+  const match = !!engine.play(rules).match;
+  winners.forEach((w, i) => {
     // Who pays what is the engine's (包自摸 included); here it's only split into pairs.
-    const delta = engine.payments({ winner: w.seat, value: w.tai, discarder: from, bao }, rules, SEATS);
+    const extra = match ? { dealer: state.dealer, honba: i === 0 ? (state.honba ?? 0) : 0, sticks: 0, ...(w.points !== undefined ? { points: w.points } : {}) } : {};
+    const delta = engine.payments({ winner: w.seat, value: w.tai, discarder: from, bao, ...extra }, rules, SEATS);
     const shares = [0, 1, 2, 3].filter((s) => s !== w.seat && delta[s] < 0).map((s) => ({ seat: s, amount: -delta[s] }));
     for (const { seat, amount } of shares) {
       pairs.push({ winner: state.seats[w.seat], payer: state.seats[seat], base: 0, tai: w.tai, dealer: 0, lah: 0, lahKind: null, lahBefore: 0, worth: amount });
     }
-  }
+  });
   return pairs;
 }
 
@@ -553,6 +582,7 @@ export function replay(game: ScoreGame): ReplayState {
     east: 1,
     lahs: [],
     pot: 0,
+    honba: 0,
     settings: settingsForStyle(game.style, { ...DEFAULT_SETTINGS, ...game.settings }),
     style: styleOf(game.style),
     styleRules: game.styleRules,
@@ -592,7 +622,7 @@ export function replay(game: ScoreGame): ReplayState {
       if (to !== CHIP_POT) add(deltas, to, amount);
       add(state.paid, `${from}>${to}`, amount);
     };
-    const labelBefore = roundLabel(state.roundWind, state.dealer, state.roundStartDealer);
+    const labelBefore = roundLabel(state.roundWind, state.dealer, state.roundStartDealer, matchOf(state) !== null);
     const dealerBefore = state.seats[state.dealer];
     const streakBefore = state.streak;
     // The 執位 reminder lasts until the next hand or a re-seating.
@@ -646,12 +676,31 @@ export function replay(game: ScoreGame): ReplayState {
           totalsAfter: { ...state.totals },
           seatsAfter: state.seats.slice(),
         });
-        if (ev.winners.some((w) => w.seat === state.dealer) && winKeepsDealer(state)) state.streak++;
+        const dealerStays = ev.winners.some((w) => w.seat === state.dealer) && winKeepsDealer(state);
+        if (matchOf(state)) state.honba = dealerStays ? state.honba + 1 : 0;
+        if (dealerStays) state.streak++;
         else passDeal();
         break;
       }
       case "draw": {
         let fed = 0;
+        // A match style's tenpai (or 流し満貫) payments.
+        const match = matchOf(state);
+        if (match) {
+          const owed = matchDrawPayments(state, ev);
+          owed.forEach((d, seat) => {
+            if (d < 0) add(deltas, state.seats[seat], d);
+          });
+          // (Split into pairs for the chips: each loser to the gainers, pro rata - all even here.)
+          const gainers = owed.map((d, seat) => ({ d, seat })).filter((x) => x.d > 0);
+          const total = gainers.reduce((a, x) => a + x.d, 0);
+          for (const { d, seat } of owed.map((d, seat) => ({ d, seat })).filter((x) => x.d < 0))
+            for (const g of gainers) {
+              const amount = Math.round((-d * g.d) / total);
+              add(deltas, state.seats[g.seat], amount);
+              add(state.paid, `${state.seats[seat]}>${state.seats[g.seat]}`, amount);
+            }
+        }
         if (state.settings.jackpot && state.settings.jackpotPerDraw > 0) {
           for (const p of state.seats) pay(p, CHIP_POT, state.settings.jackpotPerDraw);
           fed = state.settings.jackpotPerDraw * SEATS;
@@ -679,8 +728,9 @@ export function replay(game: ScoreGame): ReplayState {
           totalsAfter: { ...state.totals },
           seatsAfter: state.seats.slice(),
         });
-        // (A style may say: HK passes the deal on a 流局.)
-        if (drawKeepsDealer(state)) state.streak++;
+        // (A style may say: HK passes the deal on a 流局; a match, unless the dealer was ready.)
+        if (match) state.honba++;
+        if (match ? !!ev.abortive || !!ev.tenpai?.includes(state.dealer) : drawKeepsDealer(state)) state.streak++;
         else passDeal();
         break;
       }
@@ -745,6 +795,8 @@ export function replay(game: ScoreGame): ReplayState {
       case "dealer":
         state.dealer = ev.seat;
         state.streak = ev.streak;
+        // (A match started over: no 本場.)
+        if (ev.resetRound) state.honba = 0;
         // Before the first hand it's just who deals first, so the 圈 starts
         // from them too, reset or not.
         if (ev.round) {
@@ -774,7 +826,7 @@ export function replay(game: ScoreGame): ReplayState {
     state.steps.push({ eventIndex, deltas, totalsAfter: { ...state.totals } });
   });
 
-  state.label = roundLabel(state.roundWind, state.dealer, state.roundStartDealer);
+  state.label = roundLabel(state.roundWind, state.dealer, state.roundStartDealer, matchOf(state) !== null);
   return state;
 }
 

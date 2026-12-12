@@ -11353,7 +11353,7 @@ function PlayIntro({
               <span className="ph-item-text">
                 <strong>Continue</strong>
                 <small>
-                  {saved.style ? `${STYLE_LABEL[saved.style].zh} · ` : ""}{saved.round} · You {saved.you > 0 ? `+${saved.you}` : saved.you}
+                  {saved.style ? `${STYLE_LABEL[saved.style].zh} · ` : ""}{saved.round} · You {saved.you > 0 && !saved.points ? `+${saved.you}` : saved.you}
                 </small>
               </span>
               <IntroChevron />

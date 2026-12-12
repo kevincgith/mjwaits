@@ -33,10 +33,12 @@ import {
   canWin,
   canSelfDraw as seatCanSelfDraw,
   canFlowerWin as seatCanFlowerWin,
+  canAbortNine,
   scoredByStyle,
   gameStyle,
   handShanten,
   handWaits,
+  furiten,
   playFeatures,
   selfDrawBarred,
   kongOptions,
@@ -271,7 +273,7 @@ const SURRENDER_SHOW_MS = 4000;
 const SEEN_HOLD_MS = 250;
 // A tile's face (as Play's table names them: "m5") - a bonus tile's none.
 const tileOfFace = (face: string): Tile | null => {
-  const m = /^([mtbz])(\d)$/.exec(face);
+  const m = /^([mtbz])(\d)r?$/.exec(face);
   return m ? { suit: m[1] as Tile["suit"], rank: Number(m[2]) } : null;
 };
 // A hand's end is seen on the table first - the 胡 / 自摸 called and the
@@ -556,7 +558,7 @@ function RevealedHandView({ tiles, winningTile, topple = TOPPLE_WINNER, order = 
 }
 
 // The bursts a bot says aloud (see voice.ts).
-const VOICED: Record<string, VoiceCall> = { 碰: "pung", 上: "chow", 槓: "kong", 胡: "win", 雙響: "win", 三響: "win", 自摸: "selfDraw", 叮: "riichi", 搶槓: "robKong" };
+const VOICED: Record<string, VoiceCall> = { 碰: "pung", 上: "chow", 槓: "kong", 胡: "win", 雙響: "win", 三響: "win", 自摸: "selfDraw", 叮: "riichi", 立直: "riichi", 搶槓: "robKong" };
 
 // The sound for a burst: a win, 叮, a call, or (anything longer, as 正花 +2) a bonus.
 // A bonus tile drawn - its replacement drawn too (see the burst for it).
@@ -564,7 +566,7 @@ const FLOWER_DRAW = "補花";
 
 function burstSound(label: string): Sound {
   if (/胡|自摸|搶槓|響/.test(label)) return "win";
-  if (label === "叮") return "riichi";
+  if (label === "叮" || label === "立直") return "riichi";
   if (label === "碰" || label === "上" || label === "槓") return "call";
   return "bonus";
 }
@@ -1157,6 +1159,11 @@ function pastDeal(g: GameState, swaps: boolean): boolean {
   return swaps;
 }
 
+// A JP win's limit, by its 基本点 (2000 満貫 ... 8000 役満).
+function limitName(points: number): string {
+  return points >= 8000 ? "役満" : points >= 6000 ? "三倍満" : points >= 4000 ? "倍満" : points >= 3000 ? "跳満" : "満貫";
+}
+
 // A win's patterns and total. A 嚦咕雙食 hand reads two ways and scores
 // both: each reading its own list with its own subtotal, under an "and",
 // so what's in both (底, 叮, 自摸...) is seen to belong to each reading.
@@ -1252,6 +1259,10 @@ export function PlayPanel({
   const game = net?.game ?? localGame;
   // The style's unit after a number (番, or another style's own).
   const unit = STYLE_LABEL[gameStyle(game)].unit;
+  // What a declaration of ready is called: 叮, or JP's 立直 (riichiRules).
+  const riichiWord = playFeatures(game).riichiRules ? "立直" : "叮";
+  // フリテン (JP) in place of 過水.
+  const furitenBar = playFeatures(game).passedWinBar === "furiten";
   const totals = online && net ? [0, 1, 2, 3].map((i) => online.table.totals[net.toTable(i)]) : localTotals;
   // Online, someone watching sits in seat 0's place but has no hand to play.
   const seated = !online || online.table.you !== null;
@@ -1597,7 +1608,8 @@ export function PlayPanel({
       setTotals((t) => t.map((v) => v - tableJackpot));
       setPotNote({ fed: tableJackpot, pot: was.pot + tableJackpot * 4 });
       showBurst(-1, "", [0, 1, 2, 3].map(() => -tableJackpot));
-    } else if (r.winner !== null && r.from === null && was.pot > 0) {
+    } else if (r.winner !== null && r.from === null && was.pot > 0 && !localGame.match) {
+      // (A match's pot is its リーチ sticks: already in the hand's deltas.)
       const seat = r.winner;
       setTotals((t) => t.map((v, i) => (i === seat ? v + was.pot : v)));
       setPotNote({ won: was.pot, seat });
@@ -2286,7 +2298,7 @@ export function PlayPanel({
       sayCall(at(lastAction.seat), lastAction.call, at(lastAction.from));
     } else if (lastAction.kind === "kong") showBurst(at(lastAction.seat), "槓");
     else if (lastAction.kind === "discard" && lastAction.riichi) {
-      showBurst(at(lastAction.seat), "叮");
+      showBurst(at(lastAction.seat), riichiWord);
       sayRiichi(at(lastAction.seat));
     } else if (lastAction.kind === "win") {
       const seat = at(lastAction.seats[0]);
@@ -3229,7 +3241,7 @@ export function PlayPanel({
     recordMine(0, turnMoveAction(move));
     if (move.kind === "selfDraw") showBurst(HUMAN, "自摸");
     else if (move.kind === "flowerWin") showBurst(HUMAN, "花糊");
-    else if (move.kind === "discard" && move.riichi) showBurst(HUMAN, "叮");
+    else if (move.kind === "discard" && move.riichi) showBurst(HUMAN, riichiWord);
     else if (move.kind !== "discard" && move.kind !== "draw") showBurst(HUMAN, "槓");
     advance(applyTurnMove(game, move));
   };
@@ -3308,7 +3320,7 @@ export function PlayPanel({
             if (m.kind === "selfDraw" || m.kind === "flowerWin") {
               showBurst(seat, m.kind === "flowerWin" ? "花糊" : "自摸");
             } else if (m.kind === "discard" && m.riichi) {
-              showBurst(seat, "叮");
+              showBurst(seat, riichiWord);
               sayRiichi(seat);
             } else if (m.kind !== "discard" && m.kind !== "draw") showBurst(seat, "槓");
             advance(applyTurnMove(game, m));
@@ -3332,7 +3344,7 @@ export function PlayPanel({
           if (m.kind === "selfDraw" || m.kind === "flowerWin") {
             showBurst(phase.seat, m.kind === "flowerWin" ? "花糊" : "自摸");
           } else if (m.kind === "discard" && m.riichi) {
-            showBurst(phase.seat, "叮");
+            showBurst(phase.seat, riichiWord);
             sayRiichi(phase.seat);
           } else if (m.kind !== "discard" && m.kind !== "draw") showBurst(phase.seat, "槓");
           advance(applyTurnMove(game, m));
@@ -3581,6 +3593,8 @@ export function PlayPanel({
   // 花糊: on the bonus tile that makes your 7th or 8th flower, before it's
   // replaced (or a hand dealt seven, at its first draw).
   const canFlowerWin = (myTurn || myFlowerPause) && seatCanFlowerWin(game, HUMAN);
+  // 九種九牌 (a match's abortive draws, JP): call the hand off on your first draw.
+  const canNine = myTurn && canAbortNine(game, HUMAN);
   const selfDrawGrey = myTurn && !autoplay && selfDrawBarred(me, game);
   const myKongs = myTurn && liveTilesLeft(game) > 0 ? kongOptions(me, game.phase, game) : [];
 
@@ -3721,7 +3735,7 @@ export function PlayPanel({
                   </span>
                 </div>
               )}
-              {feats.riichi && (
+              {feats.riichi && !feats.riichiRules && (
               <div className="play-menu-row">
                 <span title="After declaring 叮, drag along another player's rack to look at their tiles">
                   Peeking (after declaring 叮)
@@ -4024,9 +4038,13 @@ export function PlayPanel({
   const tilesLeft = settled?.left ?? liveTilesLeft(game);
   const tilesLeftLabel = String(tilesLeft).padStart(2, "0");
 
-  const total = (seat: number) => (
-    <span className={`play-total${totals[seat] < 0 ? " is-neg" : ""}`}>{totals[seat] > 0 ? `+${totals[seat]}` : totals[seat]}</span>
-  );
+  // (A match - JP - shows each seat's points instead: from 25000, not from 0.)
+  const total = (seat: number) =>
+    game.match ? (
+      <span className={`play-total is-points${game.match.points[seat] < 0 ? " is-neg" : ""}`}>{game.match.points[seat]}</span>
+    ) : (
+      <span className={`play-total${totals[seat] < 0 ? " is-neg" : ""}`}>{totals[seat] > 0 ? `+${totals[seat]}` : totals[seat]}</span>
+    );
 
   // The 拉 a seat holds, as chips: who it's on (their avatar character, or 你
   // for you) and its value - red when it's on you, green when it's yours.
@@ -4065,7 +4083,8 @@ export function PlayPanel({
   };
 
   // The dealer's chip, with their run of wins and draws (連莊) on it.
-  const dealerChip = game.dealerStreak > 0 ? <span className="play-dealer is-streak">莊連{game.dealerStreak}</span> : <span className="play-dealer">莊</span>;
+  // (A match's dealer is 親: its 本場 count is in the bar.)
+  const dealerChip = game.match ? <span className="play-dealer">親</span> : game.dealerStreak > 0 ? <span className="play-dealer is-streak">莊連{game.dealerStreak}</span> : <span className="play-dealer">莊</span>;
 
   // 起莊: who dealt the game's first hand - a gold wedge in the table's
   // corner at their left.
@@ -4088,7 +4107,7 @@ export function PlayPanel({
           {talkChip(seat)}
           {seatTag(seat)}
           {seat === game.dealer && dealerChip}
-          {game.players[seat].riichi && <span className="play-riichi">叮</span>}
+          {game.players[seat].riichi && <span className="play-riichi">{riichiWord}</span>}
           {wonFrom === seat && <span className="play-dealt-in">出銃</span>}
           {peekers.includes(seat) && (
             <span className="play-peek-eye" role="status" aria-label="Peeking at you" title="Peeking at you">
@@ -4743,6 +4762,11 @@ export function PlayPanel({
                       嗌錯
                     </button>
                   )}
+                  {canNine && (
+                    <button type="button" className="play-call is-pass is-long" onClick={() => doTurn({ kind: "nineTerminals" })} title="九種九牌 - nine different terminals and honours: call the hand off (or play on)">
+                      九種九牌
+                    </button>
+                  )}
                   {canFlowerWin && (
                     <button type="button" className="play-call is-win is-long" onClick={() => doTurn({ kind: "flowerWin" })} title="花糊 - win on your flowers, whatever your hand">
                       花糊
@@ -4792,13 +4816,13 @@ export function PlayPanel({
                       type="button"
                       className={`play-call is-riichi${riichiArmed ? " is-armed" : ""}`}
                       aria-pressed={riichiArmed}
-                      aria-label={riichiArmed ? "Cancel 叮" : "Declare 叮 - then choose the tile to throw"}
+                      aria-label={riichiArmed ? `Cancel ${riichiWord}` : `Declare ${riichiWord} - then choose the tile to throw`}
                       onClick={() => {
                         setSelected(null);
                         setRiichiArmed((a) => !a);
                       }}
                     >
-                      叮
+                      {riichiWord}
                     </button>
                   )}
                   {myKongs.map((k) => (
@@ -4852,7 +4876,7 @@ export function PlayPanel({
                 {seated ? "You" : nameOf(HUMAN)}
                 {talkChip(HUMAN)}
                 {game.dealer === HUMAN && dealerChip}
-                {me.riichi && <span className="play-riichi">叮</span>}
+                {me.riichi && <span className="play-riichi">{riichiWord}</span>}
                 {wonFrom === HUMAN && seated && <span className="play-dealt-in">出銃</span>}
                 {lahChips(HUMAN)}
                 {bubbles[HUMAN] && (
@@ -4867,8 +4891,19 @@ export function PlayPanel({
           <span className="play-bar-round">
             {roundLabel(game)}
           </span>
+          {game.match && (
+            <span className="play-bar-left play-bar-match" title={`${game.match.honba} 本場 (300 each on the next win) · ${game.match.sticks} リーチ sticks on the table`}>
+              {game.match.honba}本場{game.match.sticks > 0 ? ` · 供託${game.match.sticks}` : ""}
+            </span>
+          )}
+          {game.dora && (
+            <span className="play-bar-dora" title="Dora indicators: the dora is the next tile of each">
+              ドラ
+              {game.dora.indicators.slice(0, game.dora.shown).map((t, i) => (t.rank ? <TileGlyphSpan key={i} tile={t} /> : null))}
+            </span>
+          )}
           <span className="play-bar-left">剩:{tilesLeft}張</span>
-          {potNow > 0 && <span className="play-bar-left play-bar-pot">獎池:{potNow}</span>}
+          {potNow > 0 && !game.match && <span className="play-bar-left play-bar-pot">獎池:{potNow}</span>}
           {saveFailed && !online && (
             <span className="play-bar-unsaved" role="alert" title="This phone's storage is full or blocked - a reload would lose this game">
               未儲存 Not saved
@@ -4920,8 +4955,21 @@ export function PlayPanel({
               {riichiArmed ? (selected === null ? "叮: choose the tile to throw (取消 to cancel)" : "Tap again to declare 叮") : "Tap again to discard"}
             </span>
           )}
-          {me.riichi && !over && <span className="play-bar-prompt">{me.riichi.passed ? "叮 - you passed a win: no more wins this hand" : "叮 - your hand is locked"}</span>}
-          {me.overWater && !me.riichi && !over && <span className="play-bar-prompt">過水 - no win till you throw or kong a tile that doesn't win</span>}
+          {me.riichi && !over && (
+            <span className="play-bar-prompt">
+              {furitenBar
+                ? me.riichi.passed
+                  ? "立直 · フリテン - you passed a win: none off a discard this hand (ツモ still wins)"
+                  : "立直 · フリテン - a wait is in your pond: ツモ only"
+                : me.riichi.passed
+                  ? `${riichiWord} - you passed a win: no more wins this hand`
+                  : `${riichiWord} - your hand is locked`}
+            </span>
+          )}
+          {furitenBar && !me.riichi && !over && seated && furiten(me, game) && handWaits(game, me.hand.length % 3 === 1 ? me.hand : me.hand.slice(0, -1), meldsNeeded(me, game)).length > 0 && (
+            <span className="play-bar-prompt">{me.overWater ? "フリテン - you passed a win: none off a discard till your next discard" : "フリテン - a wait is in your pond: ツモ only"}</span>
+          )}
+          {me.overWater && !me.riichi && !over && !furitenBar && <span className="play-bar-prompt">過水 - no win till you throw or kong a tile that doesn't win</span>}
           {me.passedWin && !over && <span className="play-bar-prompt">過水 - no win on that tile again till your next draw</span>}
         </div>
 
@@ -5070,7 +5118,9 @@ export function PlayPanel({
                       isMe(result.from) ? "your" : `${labelOf(result.from!)}'s`
                     } ${result.robKong ? "kong (搶槓)" : "discard"}`
                   : result.winner === null
-                  ? "Draw - wall exhausted (流局)"
+                  ? result.abortive
+                    ? `Hand called off - ${result.abortive} (途中流局)`
+                    : "Draw - wall exhausted (流局)"
                   : isMe(result.winner)
                     ? result.bonusWin
                       ? "You won on your flowers! (花糊)"
@@ -5101,6 +5151,12 @@ export function PlayPanel({
                       <RevealedHand tiles={game.players[w.winner].hand} winningTile={result.tile} order={sortOrder} />
                     </div>
                     {w.score && <ResultPatterns score={w.score} unit={unit} />}
+                    {w.score?.fu !== undefined && (
+                      <p className="play-result-fu">
+                        {w.score.limit ? limitName(w.score.points ?? 8000) : `${w.score.fu}符 ${w.score.total}${unit}${w.score.points && w.score.points >= 2000 ? ` · ${limitName(w.score.points)}` : ""}`}
+                        {game.match && game.match.honba > 0 && w.winner === result.winner ? ` · ${game.match.honba}本場 +${game.match.honba * 300}` : ""}
+                      </p>
+                    )}
                     {w.scoreError && <p className="play-result-error">Couldn't score this hand: {w.scoreError}</p>}
                   </div>
                 ))}
@@ -5109,7 +5165,9 @@ export function PlayPanel({
                   {/* 包自摸: a 自摸 off a kong of someone's discard - they pay alone. A style's 包 (十二章包 ...): its rule names who. */}
                   {result.bao !== undefined && result.winner !== null && (
                     <li key="包自摸">
-                      {result.baoRule
+                      {result.baoRule && result.from !== null
+                        ? `${result.baoRule} · ${labelOf(result.bao)} ${isMe(result.bao) ? "pay" : "pays"} half with ${labelOf(result.from)} - ${isMe(result.bao) ? "you" : "they"} gave ${labelOf(result.winner)} the set that made it`
+                        : result.baoRule
                         ? `${result.baoRule} · ${labelOf(result.bao)} ${isMe(result.bao) ? "pay" : "pays"} for everyone - ${isMe(result.bao) ? "you" : "they"} gave ${labelOf(result.winner)} the set that made it`
                         : `包自摸 · ${labelOf(result.bao)} ${isMe(result.bao) ? "pay" : "pays"} alone - ${labelOf(result.winner)} konged ${isMe(result.bao) ? "your" : "their"} discard`}
                     </li>
@@ -5180,6 +5238,37 @@ export function PlayPanel({
                   ))}
                 </ul>
               )}
+              {/* A match's 流局: who was ready (聴牌) and paid in, or 流し満貫. */}
+              {result.winner === null && result.tenpai && !result.abortive && (
+                <p className="play-result-tenpai">
+                  {result.nagashi?.length
+                    ? `流し満貫 · ${result.nagashi.map((seat) => labelOf(seat)).join(", ")}`
+                    : result.tenpai.some(Boolean)
+                      ? `聴牌 Ready · ${[0, 1, 2, 3].filter((seat) => result.tenpai![seat]).map((seat) => labelOf(seat)).join(", ")}`
+                      : "全員ノーテン · nobody ready"}
+                </p>
+              )}
+              {result.potTo && (
+                <p className="play-result-pot">
+                  供託 · {isMe(result.potTo.seat) ? "you take" : `${nameOf(result.potTo.seat)} takes`} the sticks left on the table, +{result.potTo.amount}
+                </p>
+              )}
+              {/* The match is over: its final standings, ウマ / オカ in. */}
+              {result.gameEnd && (
+                <div className="play-result-standings" aria-label="Final standings">
+                  <h3>終局 · Final standings</h3>
+                  <ol>
+                    {result.gameEnd.map((x) => (
+                      <li key={x.seat} className={isMe(x.seat) ? "is-you" : undefined}>
+                        <span>{x.place}位</span>
+                        <span>{labelOf(x.seat)}</span>
+                        <span>{x.points}</span>
+                        <span className={x.score < 0 ? "is-neg" : "is-pos"}>{x.score > 0 ? `+${x.score.toFixed(1)}` : x.score.toFixed(1)}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
               <div className="play-result-deltas">
                 {result.deltas.map((d, seat) => (
                   <span key={seat} className={d < 0 ? "is-neg" : d > 0 ? "is-pos" : undefined}>
@@ -5204,7 +5293,7 @@ export function PlayPanel({
                 )}
                 {seated && (
                   <button type="button" className="play-next" disabled={meReady} onClick={nextHandWithSurrenders}>
-                    {meReady ? "Ready ✓" : "Next hand"}
+                    {meReady ? "Ready ✓" : result.gameEnd ? "New match" : "Next hand"}
                   </button>
                 )}
               </div>

@@ -1,0 +1,263 @@
+// JP (日麻) at Play's table: the dead wall and dora, リーチ and its stick,
+// フリテン, 役 needed, the 流局's tenpai payments, 本場 / 供託, the match's
+// end and 包 (docs/jp-rules.md).
+
+import { describe, expect, it } from "vitest";
+import {
+  applyTurnMove,
+  canSelfDraw,
+  claimOptions,
+  furiten,
+  kongOptions,
+  liveTilesLeft,
+  newGame,
+  nextHand,
+  resolveClaims,
+  riichiDiscards,
+  tileCensus,
+  type Claim,
+  type GameState,
+} from "./game";
+import { parseHand, type Tile } from "./mahjong";
+
+const t = (k: string): Tile => parseHand(k)[0];
+const jp = (styleRules?: unknown) => newGame({ style: "jp", ...(styleRules ? { styleRules } : {}) });
+const none = (): (Claim | null)[] => [null, null, null, null];
+
+// A table mid-hand: seat `seat` holding `hand`, nothing called anywhere, the
+// ponds empty, past the first go-around.
+function table(hands: Record<number, string>, opts: Partial<GameState> = {}): GameState {
+  const base = jp();
+  const s: GameState = {
+    ...base,
+    players: base.players.map((p, i) => ({ ...p, hand: hands[i] ? parseHand(hands[i]) : p.hand.slice(0, 13), melds: [], discards: [], played: true as const })),
+    firstGoAround: false,
+    discardsMade: 12,
+    ...opts,
+  };
+  return s;
+}
+const onTurn = (s: GameState, seat: number, drawn: string): GameState => {
+  const d = t(drawn);
+  return { ...s, players: s.players.map((p, i) => (i === seat ? { ...p, hand: [...p.hand, d] } : p)), phase: { kind: "turn", seat, drawn: d, replacement: null } };
+};
+const onDiscard = (s: GameState, from: number, tile: string): GameState => {
+  const d = t(tile);
+  return { ...s, players: s.players.map((p, i) => (i === from ? { ...p, discards: [...p.discards, d] } : p)), phase: { kind: "claims", from, tile: d } };
+};
+
+describe("JP at Play's table", () => {
+  it("deals 13 each from 136 tiles, with five dora indicators and their ura set aside, one shown", () => {
+    const s = jp();
+    s.players.forEach((p, seat) => expect(p.hand.length).toBe(seat === s.dealer ? 14 : 13));
+    expect(s.dora?.indicators).toHaveLength(5);
+    expect(s.dora?.ura).toHaveLength(5);
+    expect(s.dora?.shown).toBe(1);
+    // 136 - 14 in the dead wall - 53 dealt: 69 live draws left.
+    expect(liveTilesLeft(s)).toBe(69);
+    expect(tileCensus(s)).toMatchObject({ total: 136, expected: 136, off: [] });
+    expect(s.match).toEqual({ points: [25000, 25000, 25000, 25000], honba: 0, sticks: 0 });
+  });
+
+  it("lets a concealed ready hand declare リーチ; its stick goes up once the tile passes", () => {
+    const s = onTurn(table({ 1: "234567m234t5588b" }), 1, "7z");
+    expect(riichiDiscards(s, 1).some((x) => x.suit === "z" && x.rank === 7)).toBe(true);
+    const declared = applyTurnMove(s, { kind: "discard", tile: t("7z"), riichi: true });
+    expect(declared.players[1].riichi?.state).toBe("riichi");
+    expect(declared.match?.points[1]).toBe(25000);
+    const passed = resolveClaims(declared, none());
+    expect(passed.match?.points[1]).toBe(24000);
+    expect(passed.match?.sticks).toBe(1);
+    expect(passed.tableBonuses?.at(-1)).toMatchObject({ seat: 1, name: "立直", deltas: [0, -1000, 0, 0] });
+  });
+
+  it("no リーチ on an open hand, with too few tiles left, or without the points for the stick", () => {
+    const open = onTurn(table({ 1: "234567m234t58b" }), 1, "7z");
+    open.players[1].melds = [{ kind: "triplet", tiles: parseHand("888b"), concealed: false, from: 0 }];
+    open.players[1].hand = parseHand("234567m234t58b7z");
+    expect(riichiDiscards(open, 1)).toEqual([]);
+    const poor = onTurn(table({ 1: "234567m234t5588b" }, { match: { points: [25000, 900, 25000, 49100], honba: 0, sticks: 0 } }), 1, "7z");
+    expect(riichiDiscards(poor, 1)).toEqual([]);
+    const late = onTurn(table({ 1: "234567m234t5588b" }), 1, "7z");
+    late.wall = late.wall.slice(0, 4 + 3);
+    expect(liveTilesLeft(late)).toBe(3);
+    expect(riichiDiscards(late, 1)).toEqual([]);
+  });
+
+  it("needs a 役 to win off a discard: an open hand with none can't", () => {
+    const s = onDiscard(table({ 2: "234m678t89m55z" }), 1, "7m");
+    s.players[2].melds = [{ kind: "run", tiles: parseHand("456b"), concealed: false, from: 1 }];
+    expect(claimOptions(s, 2).some((c) => c.kind === "win")).toBe(false);
+    // With 喰いタン, a simples-only open hand wins.
+    const tan = onDiscard(table({ 2: "234m678t34m55t" }), 1, "5m");
+    tan.players[2].melds = [{ kind: "run", tiles: parseHand("456b"), concealed: false, from: 1 }];
+    expect(claimOptions(tan, 2).some((c) => c.kind === "win")).toBe(true);
+  });
+
+  it("フリテン: no win off a discard with a wait in your own pond - a self-draw is fine", () => {
+    const s = onDiscard(table({ 2: "234567m234t45b55t" }), 1, "3b");
+    expect(claimOptions(s, 2).some((c) => c.kind === "win")).toBe(true);
+    s.players[2].discards = [t("6b")];
+    expect(furiten(s.players[2], s)).toBe(true);
+    expect(claimOptions(s, 2).some((c) => c.kind === "win")).toBe(false);
+    const draw = onTurn({ ...s, players: s.players.map((p) => ({ ...p })) }, 2, "6b");
+    draw.players[2].riichi = { state: "riichi", discard: 0, ippatsu: false };
+    expect(canSelfDraw(draw, 2)).toBe(true);
+  });
+
+  it("フリテン: a passed win bars the next till your own discard; after リーチ, for good", () => {
+    const s = onDiscard(table({ 2: "234567m234t45b55t" }), 1, "3b");
+    s.players[2].riichi = { state: "riichi", discard: 0, ippatsu: false };
+    s.players[2].discards = [t("1z")];
+    const passed = resolveClaims(s, none());
+    expect(passed.players[2].riichi?.passed).toBe(true);
+    expect(furiten(passed.players[2], passed)).toBe(true);
+    // Without リーチ: barred till its discard.
+    const plain = onDiscard(table({ 2: "234567m234t45b55t" }), 1, "3b");
+    plain.players[2].discards = [t("1z")];
+    const after = resolveClaims(plain, none());
+    expect(after.players[2].overWater).toBe(true);
+    const own = applyTurnMove(onTurn(after, 2, "7z"), { kind: "discard", tile: t("7z") });
+    expect(own.players[2].overWater).toBeUndefined();
+  });
+
+  it("pays a win with its 本場 and the sticks on the table, to the first winner", () => {
+    const s = onDiscard(table({ 2: "234567m234t45b55t" }, { match: { points: [25000, 25000, 24000, 25000], honba: 2, sticks: 1 } }), 1, "3b");
+    s.players[2].riichi = { state: "riichi", discard: 0, ippatsu: false };
+    s.players[2].discards = [t("1z")];
+    s.dora = { indicators: Array(5).fill(t("1z")), ura: Array(5).fill(t("1z")), shown: 1 };
+    const won = resolveClaims(s, [null, null, { kind: "win" }, null]);
+    if (won.phase.kind !== "over") throw new Error("not over");
+    const r = won.phase.result;
+    // リーチ 平和 断么九 - 3飜30符 ron, non-dealer: 3900; +600 本場, +1000 stick.
+    expect(r.styleScore?.total).toBe(3);
+    expect(r.deltas[2]).toBe(3900 + 600 + 1000);
+    expect(r.deltas[1]).toBe(-4500);
+    expect(won.match?.sticks).toBe(0);
+    expect(won.match?.points[2]).toBe(24000 + 5500);
+  });
+
+  it("at a 流局, the ready pay-in: one ready gets 3000; the dealer stays when ready, a 本場 more", () => {
+    const s = table({ 0: "234567m234t45b55t", 1: "1357m1357t1357b1z", 2: "1357m1357t1357b2z", 3: "2468m2468t2468b3z" });
+    s.wall = s.wall.slice(0, 4);
+    const drew = resolveClaims(onDiscard(s, 3, "5m"), none());
+    if (drew.phase.kind !== "over") throw new Error("not over");
+    expect(drew.phase.result.winner).toBeNull();
+    expect(drew.phase.result.tenpai?.[0]).toBe(true);
+    expect(drew.phase.result.tenpai).toEqual([true, false, false, false]);
+    expect(drew.phase.result.deltas).toEqual([3000, -1000, -1000, -1000]);
+    const next = nextHand(drew);
+    expect(next.dealer).toBe(0);
+    expect(next.match?.honba).toBe(1);
+  });
+
+  it("ends the match after the last hand of the South round, with standings; then starts over", () => {
+    const s = table({ 2: "234567m234t45b55t" }, { roundWind: 2, dealer: 3, match: { points: [30000, 20000, 25000, 24000], honba: 0, sticks: 1 } });
+    s.players[2].riichi = { state: "riichi", discard: 0, ippatsu: false };
+    s.players[2].discards = [t("1z")];
+    const won = resolveClaims(onDiscard(s, 1, "3b"), [null, null, { kind: "win" }, null]);
+    if (won.phase.kind !== "over") throw new Error("not over");
+    const end = won.phase.result.gameEnd;
+    expect(end).toBeDefined();
+    expect(end!.map((x) => x.place)).toEqual([1, 2, 3, 4]);
+    expect(end!.reduce((a, x) => a + x.score, 0)).toBeCloseTo(0, 5);
+    const fresh = nextHand(won);
+    expect(fresh.match?.points).toEqual([25000, 25000, 25000, 25000]);
+    expect(fresh.roundWind).toBe(1);
+  });
+
+  it("ends the match when a player goes below zero (飛び)", () => {
+    const s = table({ 2: "234567m234t45b55t" }, { match: { points: [25000, 1000, 24000, 50000], honba: 0, sticks: 0 } });
+    s.players[2].riichi = { state: "riichi", discard: 0, ippatsu: false };
+    s.players[2].discards = [t("1z")];
+    const won = resolveClaims(onDiscard(s, 1, "3b"), [null, null, { kind: "win" }, null]);
+    if (won.phase.kind !== "over") throw new Error("not over");
+    expect(won.match!.points[1]).toBeLessThan(0);
+    expect(won.phase.result.gameEnd).toBeDefined();
+  });
+
+  it("ends 一発 at any call", () => {
+    const s = onDiscard(table({ 2: "234567m234t45b55t", 3: "11z123456m789t99b" }), 1, "1z");
+    s.players[2].riichi = { state: "riichi", discard: 0, ippatsu: true };
+    const called = resolveClaims(s, [null, null, null, { kind: "pung" }]);
+    expect(called.players[2].riichi?.ippatsu).toBe(false);
+  });
+
+  it("turns a new dora indicator with a concealed kong; an open one's at its maker's discard", () => {
+    const s = onTurn(table({ 1: "1111m234t5588b99m" }), 1, "7z");
+    const k = applyTurnMove(s, { kind: "concealedKong", tile: t("1m") });
+    expect(k.dora?.shown).toBe(2);
+  });
+
+  it("lets a リーチ hand kong the tile it draws only when its waits stay the same", () => {
+    const s = onTurn(table({ 1: "111m234t567b88b55t" }), 1, "1m");
+    s.players[1].riichi = { state: "riichi", discard: 0, ippatsu: false };
+    expect(kongOptions(s.players[1], s.phase, s).map((k) => k.kind)).toEqual(["concealedKong"]);
+    // 1112m: the 1s are part of the wait - no kong.
+    const w = onTurn(table({ 1: "1112m234t567b888b" }), 1, "1m");
+    w.players[1].riichi = { state: "riichi", discard: 0, ippatsu: false };
+    expect(kongOptions(w.players[1], w.phase, w)).toEqual([]);
+  });
+
+  it("calls off a hand three win off one discard (三家和)", () => {
+    const s = onDiscard(table({ 0: "234567m234t45b55t", 2: "234567m234t45b66t", 3: "234567m234t45b77t" }), 1, "3b");
+    for (const i of [0, 2, 3]) s.players[i].riichi = { state: "riichi", discard: 0, ippatsu: false };
+    const r = resolveClaims(s, [{ kind: "win" }, null, { kind: "win" }, { kind: "win" }]);
+    if (r.phase.kind !== "over") throw new Error("not over");
+    expect(r.phase.result.abortive).toBe("三家和");
+    expect(r.phase.result.deltas).toEqual([0, 0, 0, 0]);
+  });
+
+  it("包: a 大三元's third dragon pung's giver pays half of a win off another's discard", () => {
+    const s = onDiscard(table({ 2: "234m5t" }), 1, "5t");
+    s.players[2].melds = [
+      { kind: "triplet", tiles: parseHand("555z"), concealed: false, from: 1 },
+      { kind: "triplet", tiles: parseHand("666z"), concealed: false, from: 1 },
+      { kind: "triplet", tiles: parseHand("777z"), concealed: false, from: 3 },
+    ];
+    const s2 = { ...s, phase: { kind: "claims" as const, from: 0, tile: t("5t") } };
+    s2.players[0] = { ...s2.players[0], discards: [t("5t")] };
+    const won = resolveClaims(s2, [null, null, { kind: "win" }, null]);
+    if (won.phase.kind !== "over") throw new Error("not over");
+    // 役満 ron, non-dealer: 32000 - half from the discarder, half from 包.
+    expect(won.phase.result.deltas).toEqual([-16000, 0, 32000, -16000]);
+  });
+
+  it("赤ドラ: a red five of each suit in the set (none off the rules)", () => {
+    const reds = (g: GameState) => [...g.players.flatMap((p) => p.hand), ...g.wall.flatMap((w) => ("tile" in w ? [w.tile] : [])), ...(g.dora ? [...g.dora.indicators, ...g.dora.ura] : [])].filter((x) => x.red);
+    const s = jp();
+    expect(reds(s).map((x) => `${x.rank}${x.suit}`).sort()).toEqual(["5b", "5m", "5t"]);
+    expect(reds(jp({ redFives: 0 }))).toEqual([]);
+  });
+
+  it("赤ドラ: a red five moves as itself - into a pung once, out as a plain 5 is thrown", () => {
+    const red: Tile = { suit: "m", rank: 5, red: true };
+    // A pung of a red five discarded: one red in the meld, not three.
+    const s = onDiscard(table({ 2: "55m123t456b789b1z2z" }), 1, "5m");
+    s.phase = { kind: "claims", from: 1, tile: red };
+    const pung = resolveClaims(s, [null, null, { kind: "pung" }, null]);
+    expect(pung.players[2].melds[0].tiles.filter((x) => x.red)).toHaveLength(1);
+    // Throwing a 5 with a red one and a plain one held: the plain one goes.
+    const both = onTurn(table({ 1: "5m123t456b789b1z2z3z" }), 1, "5m");
+    both.players[1].hand[0] = red;
+    const thrown = applyTurnMove(both, { kind: "discard", tile: t("5m") });
+    expect(thrown.players[1].discards.at(-1)?.red).toBeUndefined();
+    expect(thrown.players[1].hand.filter((x) => x.red)).toHaveLength(1);
+    // Asked for by the red one, the red one goes.
+    const redOut = applyTurnMove(both, { kind: "discard", tile: red });
+    expect(redOut.players[1].discards.at(-1)?.red).toBe(true);
+  });
+
+  it("赤ドラ: a red five in the winning hand scores a dora", () => {
+    const s = onDiscard(table({ 2: "234567m234t45b55t" }), 1, "3b");
+    s.players[2].riichi = { state: "riichi", discard: 0, ippatsu: false };
+    s.players[2].discards = [t("1z")];
+    s.players[2].hand[10] = { suit: "b", rank: 5, red: true };
+    s.dora = { indicators: Array(5).fill(t("1z")), ura: Array(5).fill(t("1z")), shown: 1 };
+    const won = resolveClaims(s, [null, null, { kind: "win" }, null]);
+    if (won.phase.kind !== "over") throw new Error("not over");
+    // リーチ 平和 断么九 + 赤 1: 4飜.
+    expect(won.phase.result.styleScore?.total).toBe(4);
+    expect(won.phase.result.styleScore?.lines.some((l) => l.id === "red")).toBe(true);
+  });
+});

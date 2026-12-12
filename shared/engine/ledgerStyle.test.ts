@@ -98,3 +98,41 @@ describe("ledger - HK games", () => {
     expect(checkGame({ ...g, style: "mars" }).ok).toBe(false);
   });
 });
+
+describe("ledger - JP games keyed in", () => {
+  const jp = () => newGame(seats, 0, DEFAULT_SETTINGS, "jp");
+
+  it("a 流局: the ready split 3000 from the rest; the dealer stays when ready, a 本場 more", () => {
+    const g = withEvent(jp(), { t: "draw", at: 1, tenpai: [0] });
+    const r = replay(g);
+    expect(r.totals).toEqual({ A: 3000, B: -1000, C: -1000, D: -1000 });
+    expect([r.dealer, r.honba]).toEqual([0, 1]);
+    // Nobody ready: nothing paid, and the deal passes - the 本場 still counts up.
+    const none = replay(withEvent(jp(), { t: "draw", at: 1, tenpai: [] }));
+    expect(none.totals).toEqual({ A: 0, B: 0, C: 0, D: 0 });
+    expect([none.dealer, none.honba]).toEqual([1, 1]);
+    // Called off: the dealer stays, nothing paid.
+    const off = replay(withEvent(jp(), { t: "draw", at: 1, abortive: "途中流局" }));
+    expect(off.totals).toEqual({ A: 0, B: 0, C: 0, D: 0 });
+    expect(off.dealer).toBe(0);
+  });
+
+  it("a win keyed by 飜 and 符: its points, the 本場 on top, the リーチ sticks to the winner", () => {
+    let g = withEvent(jp(), { t: "draw", at: 1, tenpai: [0, 1, 2, 3] });
+    g = withEvent(g, { t: "jackpotIn", at: 2, shares: [{ player: "C", amount: 1000 }] });
+    // C (not the dealer) wins 3飜30符 off B: 3900 (基本点 960) + 300 for 1本場, + the stick.
+    g = withEvent(g, { t: "win", at: 3, winners: [{ seat: 2, tai: 3, points: 960 }], from: 1, source: "quick", jackpotTo: "C" });
+    const r = replay(g);
+    expect(r.totals).toEqual({ A: 0, B: -4200, C: 4200, D: 0 });
+    expect(r.pot).toBe(0);
+    // The deal passes (the dealer didn't win), the 本場 back to 0.
+    expect([r.dealer, r.honba]).toEqual([1, 0]);
+  });
+
+  it("a keyed JP game passes the protocol's check, 流局 and all", () => {
+    let g = withEvent(jp(), { t: "draw", at: 1, tenpai: [1, 2] });
+    g = withEvent(g, { t: "draw", at: 2, abortive: "途中流局" });
+    g = withEvent(g, { t: "win", at: 3, winners: [{ seat: 2, tai: 3, points: 960 }], from: 1, source: "quick" });
+    expect(checkGame(g).ok).toBe(true);
+  });
+});

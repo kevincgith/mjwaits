@@ -17,6 +17,7 @@ import {
   claimOptions,
   dealHand,
   deadWallSize,
+  playFeatures,
   forbiddenDiscards,
   handShanten,
   kongOptions,
@@ -224,6 +225,8 @@ function runTable(opts: TableOpts): TableRun {
   let at = 1;
   let ledger: ScoreGame = newPlayLedger(seats, s.dealer, 0, `kit-${opts.seed}`, s);
   const totals = [0, 0, 0, 0];
+  // A match's リーチ sticks on the table.
+  let pot = 0;
   const seen: Record<string, number> = {};
   const note = (k: string) => (seen[k] = (seen[k] ?? 0) + 1);
   const step = (next: GameState) => {
@@ -243,7 +246,9 @@ function runTable(opts: TableOpts): TableRun {
       add(totals, g.diceBonus.deltas);
     }
     for (const b of (g.tableBonuses ?? []).slice(from ?? 0)) {
-      if (sum(b.deltas) !== 0) throw new Error(`table bonus ${b.name} doesn't sum to zero`);
+      // (A リーチ stick goes on the table: the pot the next win takes.)
+      if (b.name === "立直") pot -= sum(b.deltas);
+      else if (sum(b.deltas) !== 0) throw new Error(`table bonus ${b.name} doesn't sum to zero`);
       add(totals, b.deltas);
     }
   };
@@ -285,9 +290,14 @@ function runTable(opts: TableOpts): TableRun {
       if (s.wall.length < deadWallSize(s)) throw new Error(`hand ${hand} move ${moves}: drew into the dead wall (${s.wall.length} left of ${deadWallSize(s)})`);
     }
     const r = s.phase.result;
-    // A 流局 is the live wall run out: exactly the dead wall is left.
-    if (r.winner === null && s.wall.length !== deadWallSize(s)) throw new Error(`hand ${hand}: drawn with ${s.wall.length} in the wall, dead wall ${deadWallSize(s)}`);
-    if (sum(r.deltas) !== 0) throw new Error(`hand ${hand}: deltas ${r.deltas} don't sum to zero`);
+    // A 流局 is the live wall run out: exactly the dead wall is left (not a hand called off).
+    if (r.winner === null && !r.abortive && s.wall.length !== deadWallSize(s)) throw new Error(`hand ${hand}: drawn with ${s.wall.length} in the wall, dead wall ${deadWallSize(s)}`);
+    // (A match: a win takes the sticks on the table, as does the top player at its end.)
+    const potWon = r.winner !== null || r.potTo ? pot : 0;
+    if (sum(r.deltas) !== potWon) throw new Error(`hand ${hand}: deltas ${r.deltas} don't sum to ${potWon}`);
+    pot -= potWon;
+    if (s.match && s.match.points.reduce((a, b) => a + b, 0) + pot !== SEATS * (playFeatures(s).match?.startPoints ?? 0))
+      throw new Error(`hand ${hand}: points ${s.match.points} and ${pot} on the table don't add up`);
     add(totals, r.deltas);
     note(r.winner === null ? "drawn" : r.from === null ? "won:selfDraw" : r.alsoWon?.length ? "won:multi" : "won:discard");
     if (r.bao !== undefined) note(`bao:${r.baoRule ?? "包自摸"}`);

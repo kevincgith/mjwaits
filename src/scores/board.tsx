@@ -3,11 +3,11 @@
 
 import { DEFAULT_STYLE, STYLE_LABEL } from "@mjwaits/shared/engine/styles/index";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ENGINE_PAYS_UNUSED, enginePays } from "@mjwaits/shared/engine/ledger";
+import { ENGINE_PAYS_UNUSED, enginePays, matchOf } from "@mjwaits/shared/engine/ledger";
 import { DEFAULT_SETTINGS, SEATS, drawKeepsDealer, previewWin, canRedo, redoEvent, replay, deleteEvent, replaceEvent, undoEvent, stepAt, handAt, withEvent, withEvents, type HandResult, type ReplayState, type ScoreEvent, type ScoreGame, type ScoreStore, chipMoves, playTimes } from "@mjwaits/shared/engine/ledger";
 import { changeKind, provisionalEast, sameEvent } from "../lib/scoreViews";
 import { WIND_CHARS, SEAT_AREAS, facing, FIT_MIN, FIT_GAP, type RecordRequest, type ScoreHandRequest, type SeatingResult, fmt, signed, tone, colorOf, Icons, Monogram, Sheet, withRoster } from "./shared";
-import { type HandInitial, type HandMode, HandSheet, SeatsSheet, LahSheet, JackpotSheet, NameSheet, SettleSheet, SettingsSheet, Confirm } from "./sheets";
+import { type HandInitial, type HandMode, HandSheet, SeatsSheet, LahSheet, JackpotSheet, NameSheet, SettleSheet, SettingsSheet, Confirm, TenpaiSheet } from "./sheets";
 import { playerColor } from "../lib/picture";
 import { readBackedUpAt, saveBackupFile, handsSinceBackup, BACKUP_NUDGE_HANDS } from "./stats";
 
@@ -1051,7 +1051,8 @@ export function Board({
           onClose={close}
         />
       )}
-      {sheet?.kind === "draw" && (
+      {sheet?.kind === "draw" && matchOf(state) && <TenpaiSheet store={store} state={state} onDone={(ev) => add(ev, "Recorded 流局")} onClose={close} />}
+      {sheet?.kind === "draw" && !matchOf(state) && (
         <Confirm
           title="流局？"
           detail={

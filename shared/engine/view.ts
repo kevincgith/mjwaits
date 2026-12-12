@@ -9,7 +9,7 @@
 // everything the seat can't see is shuffled.
 
 import { sortTiles, type Tile } from "./mahjong";
-import { deadWallSize, liveTilesLeft, type Chain, type GameMeld, type GameState, type HandResult, type Player, type TableBonus } from "./game";
+import { deadWallSize, liveTilesLeft, playFeatures, type Chain, type GameMeld, type GameState, type HandResult, type Player, type TableBonus } from "./game";
 import { patternDisplayName, type ScoreResult } from "./scoring";
 import type { StyleScore } from "./styles/index";
 
@@ -31,6 +31,7 @@ export interface SeatView {
   passedPung?: Tile; // your own only (it tells what you hold)
   passedPungs?: Tile[]; // likewise
   threw?: Tile; // your own only: the last throw, barring a claim back of it
+  claimedAway?: Tile[]; // its discards others claimed (フリテン reads them)
 }
 
 // A finished hand's result as it travels: the score as its total and the
@@ -45,6 +46,9 @@ export interface ScoreView {
   second?: number;
   // A style's ceiling reached (HK's 爆棚).
   limit?: true;
+  // A style paid by more than its total (JP): 符, and the points (基本点).
+  fu?: number;
+  points?: number;
 }
 export type ResultView = Omit<HandResult, "score" | "styleScore" | "alsoWon"> & {
   score: ScoreView | null;
@@ -58,6 +62,8 @@ export function styleScoreView(score: StyleScore): ScoreView {
     total: score.total,
     patterns: score.lines.map((l) => ({ id: l.id, name: l.count > 1 ? `${l.zh} ×${l.count}` : l.zh, tai: l.value === "limit" ? score.total : l.value })),
     ...(score.limit ? { limit: true as const } : {}),
+    ...(score.fu !== undefined ? { fu: score.fu } : {}),
+    ...(score.points !== undefined ? { points: score.points } : {}),
   };
 }
 
@@ -109,7 +115,9 @@ export interface PeekView {
 
 // 偷睇: a player who has declared 叮 may look at another seat's tiles while the
 // hand is on. Their own hand is locked, so what they see can't change it.
+// (Not at a JP table: リーチ is no license to look.)
 export function mayPeek(s: GameState, you: number, seat: number): boolean {
+  if (playFeatures(s).riichiRules) return false;
   return you >= 0 && seat >= 0 && seat !== you && !!s.players[you]?.riichi && !!s.players[seat] && (s.phase.kind === "turn" || s.phase.kind === "claims");
 }
 
@@ -152,9 +160,13 @@ export interface TableView {
   // hand checks (13 tiles, 起糊…).
   style?: GameState["style"];
   styleRules?: GameState["styleRules"];
+  // A match style (JP): the points, 本場 and sticks; the dora indicators
+  // face up (the ura only once the hand is over), and how many are up.
+  match?: GameState["match"];
+  dora?: { indicators: Tile[]; ura: Tile[]; shown: number; pending?: number };
 }
 
-const copyTiles = (tiles: Tile[]) => tiles.map((t) => ({ suit: t.suit, rank: t.rank }));
+const copyTiles = (tiles: Tile[]) => tiles.map((t) => ({ suit: t.suit, rank: t.rank, ...(t.red ? { red: true as const } : {}) }));
 
 // `shown`: at a hand's end, whose hands everyone sees - all of them unless
 // the table keeps losing hands hidden (then the winners', and whoever
@@ -182,6 +194,7 @@ export function viewFor(s: GameState, you: number, shown: (seat: number) => bool
       ...(seat === you && p.passedPung ? { passedPung: { ...p.passedPung } } : {}),
       ...(seat === you && p.passedPungs ? { passedPungs: p.passedPungs.map((t) => ({ ...t })) } : {}),
       ...(seat === you && p.threw ? { threw: { ...p.threw } } : {}),
+      ...(p.claimedAway ? { claimedAway: copyTiles(p.claimedAway) } : {}),
     };
   });
   let phase: PhaseView;
@@ -209,7 +222,7 @@ export function viewFor(s: GameState, you: number, shown: (seat: number) => bool
       count: ph.count,
       round: ph.round,
       stage: ph.stage,
-      piles: ph.piles.map((pile, seat) => (pile ? pile.map((t) => (!t ? null : seeAll || seat === you ? { suit: t.suit, rank: t.rank } : "back")) : null)),
+      piles: ph.piles.map((pile, seat) => (pile ? pile.map((t) => (!t ? null : seeAll || seat === you ? { suit: t.suit, rank: t.rank, ...(t.red ? { red: true as const } : {}) } : "back")) : null)),
       taker: ph.taker,
       took: [...ph.took],
       ...(ph.takenBy ? { takenBy: ph.takenBy.map((row) => [...row]) } : {}),
@@ -249,5 +262,17 @@ export function viewFor(s: GameState, you: number, shown: (seat: number) => bool
     ...(s.feel ? { feel: structuredClone(s.feel) } : {}),
     ...(s.style ? { style: s.style } : {}),
     ...(s.styleRules !== undefined ? { styleRules: structuredClone(s.styleRules) } : {}),
+    ...(s.match ? { match: structuredClone(s.match) } : {}),
+    // (The indicators not yet turned, and the ura till the hand's over, stay face down: the server keeps them.)
+    ...(s.dora
+      ? {
+          dora: {
+            indicators: copyTiles(s.dora.indicators.slice(0, s.dora.shown)),
+            ura: over || seeAll ? copyTiles(s.dora.ura.slice(0, s.dora.shown)) : [],
+            shown: s.dora.shown,
+            ...(s.dora.pending ? { pending: s.dora.pending } : {}),
+          },
+        }
+      : {}),
   };
 }

@@ -38,13 +38,15 @@ export const TURN_TIMERS = [0, 10, 20, 30] as const;
 const rid = optional(str(16));
 const seat = int(0, SEATS - 1);
 const step = int(0, 1_000_000_000);
-const TileSchema = object({ suit: oneOf("m", "t", "b", "z"), rank: int(1, 9) });
+// (`red`: a red five, 赤ドラ - JP.)
+const TileSchema = object({ suit: oneOf("m", "t", "b", "z"), rank: int(1, 9), red: optional(literal(true)) });
 
 export const MoveSchema = tagged({
   discard: object({ kind: literal("discard"), tile: TileSchema, riichi: optional(bool) }),
   selfDraw: object({ kind: literal("selfDraw") }),
   flowerWin: object({ kind: literal("flowerWin") }),
   draw: object({ kind: literal("draw") }),
+  nineTerminals: object({ kind: literal("nineTerminals") }),
   concealedKong: object({ kind: literal("concealedKong"), tile: TileSchema }),
   addedKong: object({ kind: literal("addedKong"), tile: TileSchema }),
 }, "kind");

@@ -30,7 +30,9 @@ const text = (max: number) => optional(str(max));
 
 // The name as Scoring shows it, ranks and English and all (see limits.ts).
 const PatternNote = object({ id: str(64), name: str(PATTERN_NAME_MAX), tai: num(-1_000_000, 1_000_000) }, strip);
-const WinnerEntry = object({ seat, tai: amount, patterns: optional(array(PatternNote, 0, 200)), rules: text(200) }, strip);
+// (JP: a winner's 基本点.)
+const optNumW = optional(amount);
+const WinnerEntry = object({ seat, tai: amount, points: optNumW, patterns: optional(array(PatternNote, 0, 200)), rules: text(200) }, strip);
 const Shares = array(object({ player: name, amount: num(-1_000_000, 1_000_000) }, strip), 0, 16);
 
 const optNum = optional(amount);
@@ -86,7 +88,7 @@ export const EventSchema = tagged({
     { t: literal("win"), at, winners: array(WinnerEntry, 1, 3), from: nullable(seat), jackpotTo: optional(name), source: optional(oneOf("quick", "scoring")), multiTai: optNum, dealerExtra: optNum, fanXuePaid: optional(array(object({ from: name, to: name, amount }, strip), 1, 3)), bao: optional(seat), batch },
     strip
   ),
-  draw: object({ t: literal("draw"), at, batch }, strip),
+  draw: object({ t: literal("draw"), at, tenpai: optional(array(seat, 0, 4)), nagashi: optional(array(seat, 1, 4)), abortive: text(16), batch }, strip),
   bonus: object({ t: literal("bonus"), at, seat, amount, kind: oneOf("獎", "罰"), other: optional(seat), name: text(64), batch }, strip),
   surrender: object({ t: literal("surrender"), at, holder: name, pulled: name, batch }, strip),
   jackpot: object({ t: literal("jackpot"), at, shares: Shares, batch }, strip),

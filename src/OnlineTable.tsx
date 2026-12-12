@@ -954,7 +954,7 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
-          {feats.riichi && (
+          {feats.riichi && !feats.riichiRules && (
           <>
           <Setting label="Peeking (after declaring 叮)" note={s.peeking === false ? "off" : "after 叮, drag along a rack to look at that player's tiles - they're told"}>
             {[true, false].map((on) => (

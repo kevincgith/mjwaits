@@ -18,7 +18,7 @@ export function TileGlyphSpan({
 }) {
   const art = useTileStyle() === "art";
   const artUrl = useTileArtUrl();
-  const classes = ["tile-glyph", art && "tile-art", large && "large", highlight && "wait-highlight", jokerAssumed && "joker-assumed"]
+  const classes = ["tile-glyph", art && "tile-art", large && "large", highlight && "wait-highlight", jokerAssumed && "joker-assumed", tile.red && "is-red"]
     .filter(Boolean)
     .join(" ");
   // role/aria-label so assistive tech reads "3 Sou" rather than the bare
@@ -30,7 +30,7 @@ export function TileGlyphSpan({
       data-suit={tile.suit}
       data-rank={tile.rank}
       role="img"
-      aria-label={jokerAssumed ? `${tileLabel(tile)} (assumed from a joker)` : tileLabel(tile)}
+      aria-label={jokerAssumed ? `${tileLabel(tile)} (assumed from a joker)` : tile.red ? `Red ${tileLabel(tile)}` : tileLabel(tile)}
       title={jokerAssumed ? "Assumed from a joker" : undefined}
     >
       {art ? <img className="tile-face" src={artUrl(tileArtUrl(tile))} alt="" draggable={false} /> : tileGlyph(tile)}
