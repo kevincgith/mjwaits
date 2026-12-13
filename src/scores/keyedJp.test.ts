@@ -22,3 +22,18 @@ describe("a JP win keyed by han and fu", () => {
     expect(keyedJpFu(2, undefined, DEFAULT_JP_RULES)).toBe(30);
   });
 });
+
+describe("a JP game's Stats profile", () => {
+  it("calls the pot riichi sticks and has no 拉踢 group", async () => {
+    const { statGroups } = await import("./stats");
+    const jp = statGroups("飜", { match: true, noLah: true });
+    expect(jp.flatMap((g) => g.rows).find((r) => r.key === "jackpot")?.en).toBe("Riichi sticks won");
+    expect(jp.some((g) => g.zh === "拉踢")).toBe(false);
+    const hktw = statGroups("番");
+    expect(hktw.flatMap((g) => g.rows).find((r) => r.key === "jackpot")?.en).toBe("Jackpot won");
+    expect(hktw.some((g) => g.zh === "拉踢")).toBe(true);
+    // HK: no pot and no 拉踢.
+    const hk = statGroups("番", { noLah: true });
+    expect(hk.flatMap((g) => g.rows).some((r) => r.key === "jackpot")).toBe(false);
+  });
+});

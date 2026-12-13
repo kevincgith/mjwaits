@@ -216,6 +216,25 @@ table bonus), so saved games and the protocol are unchanged.
   (the sticks on the table to the top); the status shows 本場 and 供託 in place of 東 / 圈.
   Play's and online records start each new match's points over (the dealer event's
   `newMatch`), and the online 終局 page ranks a JP table by the match's standings.
+- Play's 聽 numbers: never the face-down 裏ドラ; a wait with no 役 (undeclared) reads 無役;
+  face-up dora indicators count as seen in every "left" count (bots' too); the waits card
+  marks 振聽 when a wait is in your pond (the tile being thrown included).
+- 結帳's share link and picture rank and settle on the final scores too; the Stats' time in
+  1st / above-start rates go by each match's own points, a game's 1st by its final scores.
+- The Discards drill grades with JP's hands (七對子 counts), as Endless does.
+- A Ledger substitute mid-match takes over the seat's points; the one who left is settled
+  on their own net (1 per 1000), so 結帳 still sums to 0. A game with no hands settles nothing.
+- Online, a 流局's tenpai hands are shown even at a table hiding losing hands; out of time
+  with no tile drawn, a tile is thrown (never a 自摸 or kong made for you), as offline.
+- Scoring: 嶺上開花 needs a declared kong; 雙立直 allows a concealed kong, as 立直 does.
+- Ledger 詐胡 stays the set penalty when sent through Scoring; no 高分 flag on JP points.
+- Tried and dropped (no clear arena gain, seeds 41/42, 600 walls, one bot at a time): bots treating
+  a フリテン wait as no ロン (declare riichi on it), and bots giving up the "riichi gives a 役"
+  shortcut when they can't declare (under 1000 points / wall too short). Hunter lost ~110-160 a
+  hand with the first; the rest moved within seed noise.
+- Play's result card shows the dora indicators, and the 裏寶牌 after a 立直 win.
+- Waits links carry their style (?style=jp); one from a style shown here opens in it.
+- Recording a Scoring hand into a Ledger game scores it under that game's 設定.
 - Bots declare リーチ on any ready concealed hand with no 役 without it (else it could only
   win by 自摸): arena seeds 41/42, 600 walls, rule on vs off per bot - net per hand Veteran
   +40/+156, Speedster +20/+143, Iron Wall +113/+251, Hunter -52/+50 (noise). Kept.
@@ -244,6 +263,17 @@ table bonus), so saved games and the protocol are unchanged.
 - The 設定 sheet ends with a newcomer's reference: how a hand scores (役 needed, 飜 / 符,
   the limits as this table's 切り上げ / 数え set them, open hands, 振聽) and every 役 by its
   value, concealed and called (open 斷么九 as the table sets it).
+- Scoring tab: a kong declared after 天和 / 地和 turns the chip off (any style's), and the
+  engine scores no 天和 / 地和 with a kong (its draw was a 嶺上 tile); the 赤五 count can go up
+  to the red fives of the Ledger game the hand is recorded to.
+- Ledger: a match's sticks go to the first winner worked out on replay, so deleting or fixing
+  an earlier hand hands them on; no HKTW 預設獎罰 picks (花, 暗槓, 骰 ...) and no 拉踢 tool;
+  Stats calls the pot 立直棒 / Riichi sticks and leaves out 拉踢 (HK too).
+- A Waits link with no style is HKTW's and opens in HKTW.
+- Online at a table that hides losing hands: the hand that called 九種九牌 is shown (it is the
+  proof), and a hand shown anyway (tenpai at a 流局) offers no 亮牌 button. A watcher's tile
+  count leaves out the face-up dora indicators.
+- The 設定 toggle reads "South round" for 東風 (it plays on into South), "West round" for 東南.
 - Hidden behind Developer → Tools → Style (`mjwaits.styles`), like HK.
 
 ## 6. Build order (smaller PRs, each its own branch)
@@ -312,3 +342,13 @@ ran the open-source Python `mahjong` library's own test cases through the app's 
   most - a ready closed hand mostly declares) and called hands less often than assumed
   (two calls at 7-9 discards: 29%, not 45%). A JP-fitted curve helped Veteran and hurt Iron
   Wall on both seeds tried (about 1,200 games each), so the bots keep the old curve for now.
+
+Review round 9 (2026-12-13): bots at a JP table never say a line with 叮 in it (nor play the
+recorded 叮 call: the 立直 burst is silent), and "ahead / behind" talk starts at 8,000 points,
+not 6台. The Dice tab shows JP's wall: 17 stacks a side, two dice, no 換牌 Swap. A 役滿's 包
+picked on the 食胡 sheet survives a trip to Scoring. 設定's 詐胡 is just on / off (the
+amount is the style's chombo payment).
+
+Review round 10 (2026-12-13): a keyed 流局 can be fixed from 最近 (who was tenpai, 流局滿貫,
+abortive) and later hands follow; a chombo left at the style's amounts is marked `styled` and
+priced on replay by who deals then, so fixing an earlier hand reprices it (typed amounts stay).

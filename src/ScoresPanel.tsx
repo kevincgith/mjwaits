@@ -62,7 +62,7 @@ export function SharedScoresView({ snap, onClose }: { snap: ScoreSnapshot; onClo
         <span className="sc-shared-kicker">Shared scores · read-only</span>
         <h2 className="sc-shared-title">{snap.name ?? "Mahjong scores"}</h2>
         <p className="sc-help">
-          {new Date(snap.started).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · {snap.label} · 局{snap.hands} · 東{snap.east} 圈{snap.circle}
+          {new Date(snap.started).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · {snap.label} · 局{snap.hands}{snap.scored ? " · final scores, uma / oka in" : ` · 東${snap.east} 圈${snap.circle}`}
           {snap.ended && " · ended"}
         </p>
       </div>

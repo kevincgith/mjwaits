@@ -9,6 +9,7 @@
 
 import {
   type DiscardChoicesOutcome,
+  type HandShape,
   type Suit,
   type Tile,
   MELDS_REQUIRED,
@@ -153,7 +154,8 @@ function addRandomTile(tiles: Tile[], flushSuit: Suit | null): Tile | null {
 // a well-defined best discard. Questions with a genuine decision (2+ distinct
 // choice win-probabilities) are preferred; any valid question is accepted once
 // the attempt budget runs out.
-export function generateDiscardQuestion(level: number, flush: boolean): DiscardTrainerQuestion {
+// (`shape`: the style's own hands - JP's 七對子 - graded with the plain ones.)
+export function generateDiscardQuestion(level: number, flush: boolean, shape?: HandShape): DiscardTrainerQuestion {
   const flushSuits: Suit[] = ["m", "t", "b"];
   let fallback: DiscardTrainerQuestion | null = null;
 
@@ -168,7 +170,7 @@ export function generateDiscardQuestion(level: number, flush: boolean): DiscardT
     if (!drawn) continue;
     const tiles = [...tenpai, drawn];
 
-    const outcome = analyzeDiscardChoices(tiles, level);
+    const outcome = analyzeDiscardChoices(tiles, level, [], undefined, shape);
     if (outcome.alreadyComplete || outcome.choices.length === 0) continue;
 
     const { bestWinProbability, optimalKeys } = gradeDiscardOutcome(outcome);

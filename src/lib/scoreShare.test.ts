@@ -91,3 +91,16 @@ describe("share snapshot", () => {
     expect(v1({ ...snap, extra: { deep: true } })).toEqual(snap);
   });
 });
+
+describe("a JP game's shared snapshot", () => {
+  it("ranks and settles on final scores (uma / oka in), as 結帳 does", async () => {
+    const { newGame, withEvent, DEFAULT_SETTINGS, replay, matchSettleScores, settle } = await import("@mjwaits/shared/engine/ledger");
+    const g = withEvent(newGame(["A", "B", "C", "D"], 0, DEFAULT_SETTINGS, "jp"), { t: "win", at: 1, winners: [{ seat: 2, tai: 3, points: 960 }], from: 1, source: "quick" });
+    const snap = snapshotOf({ active: g, history: [], roster: [], settings: DEFAULT_SETTINGS } as never, g);
+    const scores = matchSettleScores(replay(g))!;
+    expect(snap.scored).toBe(true);
+    expect(snap.players.find((p) => p.n === "C")?.t).toBe(scores.C);
+    expect(snap.pays).toEqual(settle(scores, 1).map((p) => [p.from, p.to, p.amount]));
+    expect(decodeSnapshot(encodeSnapshot(snap))).toEqual(snap);
+  });
+});

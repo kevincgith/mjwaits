@@ -47,6 +47,19 @@ describe("an observer's tile count", () => {
     const out = s.players.reduce((n, p) => n + p.hand.length + p.discards.length + p.melds.reduce((m, x) => m + x.tiles.length, 0), 0);
     expect(left).toBe(136 - out);
   });
+
+  it("counts the face-up dora indicators out (JP)", () => {
+    const key = (t: { suit: string; rank: number }) => t.suit + t.rank;
+    for (let n = 0; n < 50; n++) {
+      const s = dealHand({ dealer: 0, roundWind: 1, dealerStreak: 0, style: "jp" } as never);
+      const ind = s.dora!.indicators[0];
+      const held = s.players.reduce((c, p) => c + p.hand.filter((t) => key(t) === key(ind)).length, 0);
+      const seen = seatState(observedView(viewFor(s, -1, () => true, true), { mode: "god", seat: 0 }));
+      // (The ura count only where this view carries the ura.)
+      const ura = (seen.game.dora?.ura ?? []).filter((t) => key(t) === key(ind)).length;
+      expect(wallCounts(seen.game).get(key(ind))).toBe(4 - held - 1 - ura);
+    }
+  });
 });
 
 describe("remembering an observer's view", () => {
@@ -78,5 +91,11 @@ describe("watching a JP table", () => {
     const seen = observedView(viewFor(s, -1, () => true, true), { mode: "pov", seat: 0 });
     const kong = seen.players[2].melds[0];
     expect("hidden" in kong).toBe(false);
+  });
+  it("keeps a closed seat's 立直 ponds and melds - on the table for all", () => {
+    let s = dealHand({ dealer: 0, roundWind: 1, dealerStreak: 0, style: "jp" } as never);
+    s = { ...s, players: s.players.map((p, i) => (i === 2 ? { ...p, riichi: { state: "riichi" as const, discard: 0, ippatsu: true, ponds: [1, 0, 0, 0], melds: [0, 0, 0, 0] } } : p)) } as never;
+    const seen = observedView(viewFor(s, -1, () => true, true), { mode: "pov", seat: 0 });
+    expect(seen.players[2].riichi).toMatchObject({ ponds: [1, 0, 0, 0], melds: [0, 0, 0, 0] });
   });
 });

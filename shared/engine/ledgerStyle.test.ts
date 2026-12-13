@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, matchStandings, newGame, replay, withEvent, zhaHuDefaults, type ScoreGame } from "./ledger";
+import { DEFAULT_SETTINGS, deleteEvent, matchStandings, newGame, replay, withEvent, zhaHuDefaults, type ScoreGame } from "./ledger";
 import { checkGame } from "../protocol/game";
 
 const seats = ["A", "B", "C", "D"];
@@ -222,5 +222,64 @@ describe("ledger - a JP game settled, and set by hand", () => {
   it("a keyed 役滿 with 包: the liable player pays it all on a 自摸", () => {
     const r = replay(withEvent(jpg(), { t: "win", at: 1, winners: [{ seat: 1, tai: 13, points: 8000 }], from: null, source: "quick", bao: 2 }));
     expect(r.totals).toEqual({ A: 0, B: 32000, C: -32000, D: 0 });
+  });
+});
+
+describe("ledger - a JP substitute takes over the seat", () => {
+  it("the one who left keeps their own net, the newcomer the seat's points - and it still sums to 0", async () => {
+    const { matchSettleScores } = await import("./ledger");
+    let g = newGame(seats, 0, DEFAULT_SETTINGS, "jp");
+    g = withEvent(g, { t: "win", at: 1, winners: [{ seat: 0, tai: 4, points: 1920 }], from: 3, source: "quick" });
+    g = withEvent(g, { t: "swap", at: 2, seats: ["A", "B", "C", "E"] });
+    let r = replay(g);
+    expect(matchStandings(r)?.find((st) => st.seat === 3)?.points).toBe(25000 - 11600);
+    g = withEvent(g, { t: "win", at: 3, winners: [{ seat: 1, tai: 2, points: 480 }], from: 2, source: "quick" });
+    r = replay(g);
+    const scores = matchSettleScores(r)!;
+    expect(scores.D).toBe(-11.6);
+    expect(Math.round(Object.values(scores).reduce((a, b) => a + b, 0) * 10) / 10).toBe(0);
+    // E sits 4th on 13400: (13400 - 30000) / 1000 - 30 uma, less D's -11.6 it came in with.
+    expect(scores.E).toBe(-35);
+  });
+  it("a game with no hands has no scores to settle", async () => {
+    const { matchSettleScores } = await import("./ledger");
+    expect(matchSettleScores(replay(newGame(seats, 0, DEFAULT_SETTINGS, "jp")))).toBeNull();
+  });
+  it("keeps each hand's net within its own match, for the Stats", () => {
+    let g = newGame(seats, 0, DEFAULT_SETTINGS, "jp");
+    g = withEvent(g, { t: "draw", at: 1, tenpai: [2] });
+    g = withEvent(g, { t: "dealer", at: 2, seat: 0, streak: 0, resetRound: true, newMatch: true });
+    g = withEvent(g, { t: "draw", at: 3, tenpai: [0] });
+    const hands = replay(g).hands;
+    expect(hands[1].matchAfter).toEqual({ A: 3000, B: -1000, C: -1000, D: -1000 });
+    expect(hands[1].totalsAfter.C).toBe(2000);
+  });
+});
+
+describe("ledger - JP odds and ends", () => {
+  it("dropping 牌型 details keeps a JP hand's points and 包 - the payments stay", async () => {
+    const { withoutPatternNotes } = await import("./ledger");
+    let g = newGame(seats, 0, DEFAULT_SETTINGS, "jp");
+    g = withEvent(g, { t: "win", at: 1, winners: [{ seat: 1, tai: 3, points: 2240, patterns: [{ id: "riichi", name: "立直", tai: 1 }] }], from: 2, source: "quick" });
+    const bare = withoutPatternNotes(g, 9);
+    expect(replay(bare).totals).toEqual(replay(g).totals);
+    expect(replay(bare).totals.B).toBe(9000);
+  });
+  it("a substitute's Stats nets carry the seat's points", () => {
+    let g = newGame(seats, 0, DEFAULT_SETTINGS, "jp");
+    g = withEvent(g, { t: "win", at: 1, winners: [{ seat: 3, tai: 3, points: 1920 }], from: 2, source: "quick" });
+    g = withEvent(g, { t: "swap", at: 2, seats: ["A", "B", "C", "E"] });
+    g = withEvent(g, { t: "win", at: 3, winners: [{ seat: 0, tai: 1, points: 240 }], from: 1, source: "quick" });
+    expect(replay(g).hands[1].matchAfter?.E).toBe(7700);
+  });
+
+  it("a deleted hand that took the sticks: the next win takes them", () => {
+    let g = newGame(["A", "B", "C", "D"], 0, DEFAULT_SETTINGS, "jp");
+    g = withEvent(g, { t: "jackpotIn", at: 1, shares: [{ player: "A", amount: 1000 }] });
+    g = withEvent(g, { t: "win", at: 2, winners: [{ seat: 1, tai: 1, points: 240 }], from: 2, source: "quick", jackpotTo: "B" });
+    g = withEvent(g, { t: "win", at: 3, winners: [{ seat: 3, tai: 1, points: 240 }], from: 2, source: "quick" });
+    const r = replay(deleteEvent(g, 1));
+    expect(r.pot).toBe(0);
+    expect(r.totals.D).toBe(2000);
   });
 });

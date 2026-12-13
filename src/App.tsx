@@ -24,6 +24,7 @@ import {
   loadRecentCalc,
   loadRecentHands,
   readCalcHand,
+  readCalcStyle,
   readSharedHand,
   saveRecentCalc,
   withRecentCalc,
@@ -57,6 +58,7 @@ import { savedSummary, styleTagline } from "./lib/playSaved";
 import { loadTestHands } from "./lib/lazyParts";
 import { inviteLaunch, startInstallAtInvite } from "./lib/onlineTable";
 import type { RecordRequest, ScoreHandRequest, SeatingResult } from "./ScoresPanel";
+import { WALL_SIDE_LABEL, WALL_STACKS_PER_SIDE, WALL_START, wallBreak } from "./lib/wallBreak";
 import type { SeatsTable } from "./play3d/diceScenes";
 import type { SeatCard } from "./play3d/cards";
 import { GAME_HASH, snapshotFromAnyHash, snapshotFromHash } from "./lib/scoreShare";
@@ -2958,11 +2960,14 @@ const HandScanner = forwardRef<
 
 function Calculator({
   initialHand,
+  initialStyle,
   onInitialHandLoaded,
   style = DEFAULT_STYLE,
   styleRules,
 }: {
   initialHand?: string | null;
+  // The style a share link's hand was read in, when not this one (and not shown here).
+  initialStyle?: MjStyle | null;
   onInitialHandLoaded?: () => void;
   // The tools' style: its full hand caps the tiles (HK: 14), and at its
   // own sizes its engine finds the waits (HK's 13-tile 十三么).
@@ -2978,6 +2983,13 @@ function Calculator({
   // HKTW's own, none.
   const handShape = useMemo(() => styleHandShape(engine, rules), [engine, rules]);
   const scanShape = useMemo(() => scanShapeOf(engine, rules), [engine, rules]);
+  // What the shanten counts: HKTW's own shapes, or the style's (JP: 七對子 and 國士; HK:
+  // 十三么, and 七對子 if played).
+  const shantenTitle = engine.builtIn
+    ? "Shanten: minimum discard+draw exchanges from tenpai. Covers the standard shape, Eight Pairs, and Sixteen Unrelated Tiles; doesn't yet account for jokers or Thirteen Orphans."
+    : `Shanten: minimum discard+draw exchanges from tenpai. Covers the standard shape, ${
+        engine.play(engine.rulesOf(rules)).riichiRules ? "七對子 and 國士無雙" : (rules as { sevenPairs?: boolean }).sevenPairs ? "七對子 and 十三么" : "and 十三么"
+      }.`;
   // `hand` always holds tiles in true input order - Sort never mutates it,
   // it only changes how `displayHand` (below) is derived for rendering/text.
   const [hand, setHand] = useState<HandTile[]>([]);
@@ -3150,8 +3162,10 @@ function Calculator({
     if (!initialHand) return;
     try {
       const tiles = parseHand(initialHand);
-      if (tiles.length <= COMPLETE_SIZE) commitHand(withIds(tiles));
-      else setError(`This link's hand has ${tiles.length} tiles - a ${engine.label.name} hand has at most ${COMPLETE_SIZE}`);
+      if (tiles.length <= COMPLETE_SIZE) {
+        commitHand(withIds(tiles));
+        if (initialStyle && initialStyle !== style) setError(`Shared from ${STYLE_LABEL[initialStyle].name} - read here as ${engine.label.name}, so its waits can differ`);
+      } else setError(`This link's hand has ${tiles.length} tiles - a ${engine.label.name} hand has at most ${COMPLETE_SIZE}`);
     } catch {
       setError("Could not read this link's hand");
     }
@@ -3177,7 +3191,7 @@ function Calculator({
   // a winning hand) - the 選牌 header has no room left on a phone.
   const shareControl =
     summary !== null ? (
-      <ShareButton url={() => calcShareUrl(notation)} text={`A hand's waits on MJWaits: ${summary}`} className="section-share" />
+      <ShareButton url={() => calcShareUrl(notation, style)} text={`A hand's waits on MJWaits: ${summary}`} className="section-share" />
     ) : null;
 
   // Recent: hands the Calculator analysed, newest first; building a hand up
@@ -3187,13 +3201,20 @@ function Calculator({
   useEffect(() => {
     if (summary === null) return;
     setRecentCalc((prev) => {
-      const next = withRecentCalc(prev, { hand: notation, summary, at: Date.now() });
+      const next = withRecentCalc(prev, { hand: notation, summary, at: Date.now(), ...(style !== DEFAULT_STYLE ? { style } : {}) });
       if (next !== prev) saveRecentCalc(next);
       return next;
     });
   }, [notation, summary]);
   const loadRecentCalcHand = (r: RecentCalcHand) => {
-    commitHand(withIds(parseHand(r.hand)));
+    // (The list is every style's: a 16-tile HKTW hand won't go in a 14-tile one.)
+    const tiles = parseHand(r.hand);
+    if (tiles.length > COMPLETE_SIZE) {
+      setError(`That hand has ${tiles.length} tiles - a ${engine.label.name} hand has at most ${COMPLETE_SIZE}`);
+      window.scrollTo(0, 0);
+      return;
+    }
+    commitHand(withIds(tiles));
     window.scrollTo(0, 0);
   };
 
@@ -3464,7 +3485,7 @@ function Calculator({
               打牌 <span className="section-title-en">Discards</span>
               <span
                 className="section-meta"
-                title="Shanten: minimum discard+draw exchanges from tenpai. Covers the standard shape, Eight Pairs, and Sixteen Unrelated Tiles; doesn't yet account for jokers or Thirteen Orphans."
+                title={shantenTitle}
               >
                 {shantenValue !== null ? `shanten ${shantenValue}` : "not tenpai"} · best first
               </span>
@@ -3518,7 +3539,7 @@ function Calculator({
                 shantenValue !== null && (
                   <span
                     className="section-meta"
-                    title="Shanten: minimum discard+draw exchanges from tenpai. Covers the standard shape, Eight Pairs, and Sixteen Unrelated Tiles; doesn't yet account for jokers or Thirteen Orphans."
+                    title={shantenTitle}
                   >
                     shanten {shantenValue}
                   </span>
@@ -3992,7 +4013,9 @@ function DiscardTrainer({
   stats,
   setStats,
   maxLevel = MAX_TRAINER_LEVEL,
+  shape,
 }: {
+  shape?: HandShape;
   maxLevel?: number;
   stats: Map<string, DiscardTrainerStatsEntry>;
   setStats: (updater: (prev: Map<string, DiscardTrainerStatsEntry>) => Map<string, DiscardTrainerStatsEntry>) => void;
@@ -4016,7 +4039,7 @@ function DiscardTrainer({
   const debug = useDebug();
   const newQuestion = (lvl: number, flushMode: boolean) => {
     // The developer sheet's "Repeat question" asks the same hand again.
-    setQuestion(debug.trainerRepeat && question ? question : generateDiscardQuestion(lvl, flushMode));
+    setQuestion(debug.trainerRepeat && question ? question : generateDiscardQuestion(lvl, flushMode, shape));
     selectedRef.current = null;
     setSelected(null);
     submittedRef.current = false;
@@ -4795,7 +4818,7 @@ function TrainerPanel({
       </div>
       <div className="card">
         {sub === "waits" && <WaitsTrainer stats={waitsStats} setStats={setWaitsStats} maxLevel={maxLevel} />}
-        {sub === "discards" && <DiscardTrainer stats={discardStats} setStats={setDiscardStats} maxLevel={maxLevel} />}
+        {sub === "discards" && <DiscardTrainer stats={discardStats} setStats={setDiscardStats} maxLevel={maxLevel} shape={shape} />}
         {/* Endless stays mounted so a hand in progress survives a sub-tab switch;
             `display: contents` keeps its children laid out as if direct siblings. */}
         <div style={{ display: sub === "endless" ? "contents" : "none" }}>
@@ -6491,7 +6514,7 @@ function RecentCalcRow({ entry, onLoad }: { entry: RecentCalcHand; onLoad: () =>
       <div className="recent-meta">
         <span className="recent-summary">{entry.summary}</span>
         <span className="recent-when">{timeAgo(entry.at)}</span>
-        <ShareButton url={() => calcShareUrl(entry.hand)} text={`A hand's waits on MJWaits: ${entry.summary}`} className="recent-share" />
+        <ShareButton url={() => calcShareUrl(entry.hand, entry.style)} text={`A hand's waits on MJWaits: ${entry.summary}`} className="recent-share" />
       </div>
     </div>
   );
@@ -6688,6 +6711,7 @@ function ScoringPanel({
   testHandRequest,
   onTestHandLoaded,
   canRecord,
+  recordRules,
   ledgerSettings,
   onRecord,
   forScores,
@@ -6705,6 +6729,8 @@ function ScoringPanel({
   onTestHandLoaded: () => void;
   // A Scores game is in progress, so a scored hand can be sent to it.
   canRecord: boolean;
+  // The Ledger game's own 設定, when recording a plain Scoring hand into it.
+  recordRules?: unknown;
   // That game's 設定 as they stand: what it adds itself (底, 莊/連莊, 雙響/三響)
   // comes out of a hand sent to it.
   ledgerSettings: ScoreSettings | null;
@@ -7284,6 +7310,11 @@ function ScoringPanel({
   }, [usesBonus, bonusTiles.length]);
   useEffect(() => {
     setKongDraw((c) => Math.min(c, kongCount));
+    // (And a style's own 槓 draw - JP's 嶺上開花 - once no kong is left.)
+    // (HK's 槓上槓 goes with it.)
+    if (kongCount === 0) setStyleSituation((sit) => (sit.kongDraw || sit.kongOnKong ? { ...sit, kongDraw: false, ...("kongOnKong" in sit ? { kongOnKong: false } : {}) } : sit));
+    // (HK's 槓上槓 needs two.)
+    else if (kongCount === 1) setStyleSituation((sit) => (sit.kongOnKong ? { ...sit, kongOnKong: false } : sit));
   }, [kongCount]);
   // Same clamp idiom as flowerDraw/kongDraw above: adding a declared
   // meld AFTER 天叮/地叮/天胡/地胡/人胡 was already set (rather than being
@@ -7293,6 +7324,8 @@ function ScoringPanel({
     if (!hasDeclaredMeld) return;
     setRiichi((r) => (r === "heavenly-riichi" || r === "earthly-riichi" ? "riichi" : r));
     setHeavenlyWin("none");
+    // (A style's own 天和 / 地和 chip - JP, HK - goes the same way.)
+    setStyleSituation((sit) => ("heavenly" in sit && sit.heavenly !== "none" ? { ...sit, heavenly: "none" } : sit));
   }, [hasDeclaredMeld]);
 
   const addConcealedTile = (tile: Tile) => {
@@ -7996,7 +8029,7 @@ function ScoringPanel({
 
   // The same hand under a registry style, by its engine.
   const styleContext = { ...styleSituation, seatWind, roundWind, winningTile };
-  const styleScoring = useMemo(() => {
+  const scoreStyleWith = (rules: unknown) => {
     if (!otherStyle || totalTiles !== requiredSize) return null;
     const parsed: ParsedScoringHand = {
       declaredMelds: declaredMelds.map(({ kind, concealed, tiles }) => ({ kind, concealed, tiles })),
@@ -8005,13 +8038,32 @@ function ScoringPanel({
     };
     try {
       checkTileCopies(parsed.declaredMelds, parsed.freeTiles);
-      const result = engine.score(parsed, styleContext, rulesForStyle);
+      const result = engine.score(parsed, styleContext, rules);
       return result ? { ok: true as const, result } : { ok: false as const, message: `Not a winning hand - ${shape.melds} melds and a pair, or a special hand` };
     } catch (e) {
       return { ok: false as const, message: e instanceof Error ? e.message : "Could not score hand" };
     }
+  };
+  const styleScoring = useMemo(
+    () => scoreStyleWith(rulesForStyle),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [otherStyle, engine, concealedTiles, declaredMelds, bonusTiles, totalTiles, requiredSize, seatWind, roundWind, winningTile, styleSituation, rulesForStyle]);
+    [otherStyle, engine, concealedTiles, declaredMelds, bonusTiles, totalTiles, requiredSize, seatWind, roundWind, winningTile, styleSituation, rulesForStyle],
+  );
+  // Recorded into a Ledger game with 設定 of its own: scored under those, as the
+  // game pays it (the tools' own can differ - 數え役滿, red fives, 喰いタン).
+  const recordRulesDiffer = recordRules !== undefined && JSON.stringify(recordRules) !== JSON.stringify(rulesForStyle);
+  const recordScoring = useMemo(
+    () => (recordRulesDiffer ? scoreStyleWith(recordRules) : styleScoring),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [styleScoring, recordRulesDiffer, recordRules],
+  );
+  // (The chips cap the 赤五 count at the table's red fives: when the Ledger game the hand is
+  // recorded to has more than the tools' own 設定, it can still be entered - each scoring caps it.)
+  const situationRules = useMemo(() => {
+    const own = (rulesForStyle ?? {}) as { redFives?: number };
+    const rec = (recordRulesDiffer ? recordRules : undefined) as { redFives?: number } | undefined;
+    return rec?.redFives !== undefined && own.redFives !== undefined && rec.redFives > own.redFives ? { ...own, redFives: rec.redFives } : rulesForStyle;
+  }, [rulesForStyle, recordRules, recordRulesDiffer]);
 
   // One picker tile - shared by the Classic rows and the Numpad keypad, so
   // both layouts tap and long-press the same way.
@@ -8987,7 +9039,7 @@ function ScoringPanel({
             <WindPicker label="Seat wind" zh="門風" value={seatWind} onChange={setSeatWind} />
           </div>
 
-          {StyleSituation && <StyleSituation value={styleSituation} onChange={setStyleSituation} concealed={!hasDeclaredMeld} closed={declaredMelds.every((m) => m.concealed)} />}
+          {StyleSituation && <StyleSituation value={styleSituation} onChange={setStyleSituation} concealed={!hasDeclaredMeld} closed={declaredMelds.every((m) => m.concealed)} kongs={kongCount} rules={situationRules} />}
           {!otherStyle && (
           <div className="scoring-context chip-grid">
             {/* 莊 and its 連莊 streak as one stepper, first in the grid and
@@ -9208,12 +9260,16 @@ function ScoringPanel({
           onJump={jumpToResult}
         />
       )}
-      {styleScoring?.ok && styleScoring.result.isWin && canRecord && (
+      {styleScoring?.ok && styleScoring.result.isWin && canRecord && recordRulesDiffer && !(recordScoring?.ok && recordScoring.result.isWin) && (
+        <p className="calc-help">Not a win under this Ledger game's own 設定, so it can't be recorded there.</p>
+      )}
+      {styleScoring?.ok && styleScoring.result.isWin && canRecord && recordScoring?.ok && recordScoring.result.isWin && (
         <button
           type="button"
           className={`record-to-scores${forScores ? "" : " is-quiet"}`}
+          title={recordRulesDiffer ? `Recorded under the game's own 設定: ${recordScoring.result.total}${engine.label.unit ?? ""}` : undefined}
           onClick={() => {
-            const result = styleScoring.result;
+            const result = recordScoring.result;
             recorded.current = true;
             onRecord({
               seatWind,
@@ -9439,7 +9495,8 @@ function ScoringPanel({
           </div>
         </>
       )}
-      {recentHands.length > 0 && (
+      {/* (Recent hands are HKTW's: scored and saved only there.) */}
+      {!otherStyle && recentHands.length > 0 && (
         <>
           <div className="section-head">
             <button
@@ -9515,41 +9572,7 @@ function Die({
   );
 }
 
-// The built wall, playing with bonus tiles: 136 + 8 = 144 tiles = 72 stacks of
-// two, split evenly across the four seats' walls = 18 stacks per side, and each
-// bar is drawn two tiles deep (2 x 18). The four bars are offset in a pinwheel
-// (each bar's far end juts one bar-width past its neighbour, the near end butts
-// against the next), which is how a real wall is pushed together before the deal.
-const WALL_STACKS_PER_SIDE = 18;
-
-type WallSide = "top" | "right" | "bottom" | "left";
-
-const WALL_SIDE_LABEL: Record<WallSide, string> = {
-  top: "top",
-  right: "right",
-  bottom: "bottom",
-  left: "left",
-};
-
-// Where the dice sum breaks the wall. The seat is (sum mod 4) counted round from
-// the roller; then `sum` stacks are counted clockwise along that side, so the
-// side is split sum | (18 - sum). Each bar renders its stacks in clockwise order
-// (see the flex-direction per side in the CSS), so `gapAfter` is simply how many
-// stacks precede the gap.
-type WallBreak = { side: WallSide; n: number; gapAfter: number };
-
-function wallBreak(total: number | null): WallBreak | null {
-  if (total == null || total < 3 || total > WALL_STACKS_PER_SIDE) return null;
-  // 18 counts the whole right wall and lands exactly on the bottom-right corner,
-  // so the break is drawn on the bottom side, hard against the right wall (before
-  // its first clockwise stack).
-  if (total === WALL_STACKS_PER_SIDE) {
-    return { side: "bottom", n: total, gapAfter: 0 };
-  }
-  const mod = total % 4;
-  const side: WallSide = mod === 3 ? "top" : mod === 0 ? "left" : mod === 1 ? "bottom" : "right";
-  return { side, n: total, gapAfter: total };
-}
+// The wall and where the dice break it: see lib/wallBreak.
 
 // The longest a throw on the Dice tab's table lasts (see play3d/dice.ts's
 // THROW_MS); the result shows as it ends (see useDiceRoll) - or as soon as
@@ -9695,13 +9718,21 @@ function useDiceRoll(count: number, blankUntilRolled = false, rollMs = 600) {
   return { dice, faces: tumbling ?? dice, rolling, ready, rollCount, target, lastThrow, roll, landIn, cancel, bumpDie };
 }
 
-function DicePanel() {
-  const { dice, faces, rolling, ready, rollCount, target, lastThrow, roll, landIn, bumpDie } = useDiceRoll(3, true, WALL_THROW_MS);
+// The wall the tools' style builds: 18 stacks a side with bonus tiles (144), 17
+// without (136: JP, HK played without flowers); JP breaks it with two dice.
+function wallOf(style: MjStyle, rules: unknown): { stacks: number; dice: number } {
+  const engine = engineFor(style);
+  const feats = engine.play(engine.rulesOf(rules));
+  return { stacks: feats.bonusTiles === false ? 17 : WALL_STACKS_PER_SIDE, dice: feats.riichiRules ? 2 : 3 };
+}
 
-  const total = dice[0] + dice[1] + dice[2];
+function DicePanel({ stacks = WALL_STACKS_PER_SIDE, diceCount = 3 }: { stacks?: number; diceCount?: number }) {
+  const { dice, faces, rolling, ready, rollCount, target, lastThrow, roll, landIn, bumpDie } = useDiceRoll(diceCount, true, WALL_THROW_MS);
+
+  const total = dice.reduce((a, b) => a + b, 0);
   // Nothing to show until there's a result: no total, no break.
   const shown = ready && !rolling;
-  const brk = shown ? wallBreak(total) : null;
+  const brk = shown ? wallBreak(total, stacks) : null;
   const feltRef = useRef<HTMLDivElement>(null);
   const stageRef = useFitStage();
   // The dice land inside the walls (see diceScenes' wallScene).
@@ -9711,7 +9742,7 @@ function DicePanel() {
   // Highlight two notable rolls (based on the settled dice): a three-of-a-kind
   // (green) and a 1-2-3 in any order (red).
   const sortedDice = [...dice].sort((a, b) => a - b);
-  const rollTint = !shown
+  const rollTint = !shown || dice.length !== 3
     ? ""
     : sortedDice[0] === sortedDice[2]
       ? " dice-total-trips"
@@ -9742,7 +9773,7 @@ function DicePanel() {
         <div className="gl-felt" ref={feltRef}>
         </div>
         <Suspense fallback={null}>
-          <WallTilesGL feltRef={feltRef} brk={brk && { side: brk.side, gapAfter: brk.gapAfter }} dice={onTable} onThrown={(key, ms) => key === onTable?.key && landIn(ms)} />
+          <WallTilesGL feltRef={feltRef} stacks={stacks} brk={brk && { side: brk.side, gapAfter: brk.gapAfter }} dice={onTable} onThrown={(key, ms) => key === onTable?.key && landIn(ms)} />
         </Suspense>
       </div>
       {/* (Kept through the roll, two lines as the break's are - so nothing
@@ -9756,16 +9787,23 @@ function DicePanel() {
 
       {brk && (
         <div className="wall-break-caption">
-          {brk.n === WALL_STACKS_PER_SIDE ? (
+          {brk.n === stacks ? (
             <>
-              <strong>Break the bottom wall</strong>
-              <span className="wall-break-detail">at its right-hand corner - 18 lands on the wall’s end</span>
+              <strong>Break the {WALL_SIDE_LABEL[brk.side]} wall</strong>
+              <span className="wall-break-detail">at its {WALL_START[brk.side]} corner - {stacks} lands on the wall’s end</span>
+            </>
+          ) : brk.n > stacks ? (
+            <>
+              <strong>Break the {WALL_SIDE_LABEL[brk.side]} wall</strong>
+              <span className="wall-break-detail">
+                count all {stacks} stacks of the {WALL_SIDE_LABEL[brk.counted]} wall · then {brk.n - stacks} more
+              </span>
             </>
           ) : (
             <>
               <strong>Break the {WALL_SIDE_LABEL[brk.side]} wall</strong>
               <span className="wall-break-detail">
-                count {brk.n} stacks clockwise · {WALL_STACKS_PER_SIDE - brk.n} stay on that wall
+                count {brk.n} stacks clockwise · {stacks - brk.n} stay on that wall
               </span>
             </>
           )}
@@ -10532,7 +10570,12 @@ function DiceTab({
   gameEast = null,
   gameColors,
   onUseSeating,
+  style = DEFAULT_STYLE,
+  styleRules,
 }: {
+  // The tools' style: its wall (17 or 18 a side, 2 or 3 dice), and 換牌 only where it's played.
+  style?: MjStyle;
+  styleRules?: unknown;
   seatNames: readonly string[];
   seatOrder: readonly number[];
   onRenameSeat: (player: number, name: string) => void;
@@ -10546,7 +10589,10 @@ function DiceTab({
   gameEast?: number | null; // ...with whoever won last as the provisional East
   gameColors?: readonly string[]; // ...and each in their Ledger colour
 }) {
-  const [sub, setSub] = useState<"wall" | "exchange" | "seating">(gameNames ? "seating" : "wall");
+  const wall = wallOf(style, styleRules);
+  const swapPlayed = engineFor(style).play(engineFor(style).rulesOf(styleRules)).swap !== false;
+  const [subPicked, setSub] = useState<"wall" | "exchange" | "seating">(gameNames ? "seating" : "wall");
+  const sub = subPicked === "exchange" && !swapPlayed ? "wall" : subPicked;
   const [gameOrder, setGameOrder] = useState<readonly number[]>([0, 1, 2, 3]);
   return (
     <section className="panel dice-panel">
@@ -10559,6 +10605,7 @@ function DiceTab({
         >
           擲骰 Dice
         </button>
+        {swapPlayed && (
         <button
           type="button"
           className={sub === "exchange" ? "toggle-on" : undefined}
@@ -10567,6 +10614,7 @@ function DiceTab({
         >
           換牌 Swap
         </button>
+        )}
         <button
           type="button"
           className={sub === "seating" ? "toggle-on" : undefined}
@@ -10577,7 +10625,7 @@ function DiceTab({
         </button>
       </div>
       <div className="card">
-        {sub === "wall" && <DicePanel />}
+        {sub === "wall" && <DicePanel key={`${wall.stacks}-${wall.dice}`} stacks={wall.stacks} diceCount={wall.dice} />}
         {sub === "exchange" && <ExchangePanel />}
         {sub === "seating" && (
           <SeatingPanel
@@ -11451,7 +11499,12 @@ function App() {
   // developer sheet's Style switches, or ?styles=hk) - until then the app is
   // exactly HKTW.
   const [shownStyles, setShownStyles] = useState(() => enabledStyles());
-  const [appStyle, setAppStyleState] = useState<MjStyle>(() => loadAppStyle(shownStyles));
+  // (A Waits link from a style shown here opens in it - not saved as the tools' style. A
+  // Scoring link, ?h=, is HKTW's hand: it opens in HKTW.)
+  const [appStyle, setAppStyleState] = useState<MjStyle>(() => {
+    const linked = readCalcStyle(window.location.search) ?? (readSharedHand(window.location.search) ? DEFAULT_STYLE : null);
+    return linked && shownStyles.includes(linked) ? linked : loadAppStyle(shownStyles);
+  });
   const setAppStyle = (style: MjStyle) => {
     setAppStyleState(style);
     saveAppStyle(style);
@@ -11671,6 +11724,7 @@ function App() {
   };
   // A Calculator share link (?calc=…) opens on the Calculator with its hand.
   const [calcLinkHand, setCalcLinkHand] = useState(() => readCalcHand(window.location.search));
+  const [calcLinkStyle] = useState(() => readCalcStyle(window.location.search) ?? DEFAULT_STYLE);
   // A share link (?h=…) opens straight into Scoring with that hand loaded.
   const [testHandRequest, setTestHandRequest] = useState<TestHandRequest | null>(() => {
     const shared = readSharedHand(window.location.search);
@@ -11682,8 +11736,14 @@ function App() {
   // doesn't load it over whatever was entered since.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    // (?styles= too: applied once at startup - left in the address, every later read would undo
+    // a Style switch flipped in the developer sheet.)
     if (params.has("h") || params.has("calc") || params.has("room")) {
       rewriteAddress(window.location.pathname + window.location.hash);
+    } else if (params.has("styles")) {
+      params.delete("styles");
+      const rest = params.toString();
+      rewriteAddress(window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
     }
   }, []);
   const debug = useDebug();
@@ -11862,11 +11922,12 @@ function App() {
           onTestHandLoaded={() => setTestHandRequest(null)}
           // Only into a game of the same style: 番 mean nothing to a 台 ledger.
           canRecord={scoreStore.active !== null && styleOf(scoreStore.active.style) === scoringStyle}
+          recordRules={!scoringGame && scoreStore.active && styleOf(scoreStore.active.style) === scoringStyle ? scoreStore.active.styleRules : undefined}
           ledgerSettings={scoreStore.active ? replayCached(scoreStore.active).settings : null}
           onRecord={(request) => {
             // Back to the sheet it came from: same winner, 銃 and Jackpot.
             // (A 雙響/三響 also brings its whole draft back.)
-            const back = scoreFor ? { seat: scoreFor.seat, from: scoreFor.from, jackpot: scoreFor.jackpot, draft: scoreFor.draft, zhaHu: scoreFor.zhaHu } : {};
+            const back = scoreFor ? { seat: scoreFor.seat, from: scoreFor.from, jackpot: scoreFor.jackpot, draft: scoreFor.draft, zhaHu: scoreFor.zhaHu, ...(scoreFor.bao !== undefined ? { bao: scoreFor.bao } : {}) } : {};
             setRecordRequest({ ...request, ...back, nonce: Date.now() });
             setScoreFor(null);
             setMode("scores");
@@ -11893,6 +11954,7 @@ function App() {
                 seat: scoreFor.seat,
                 from: scoreFor.from,
                 jackpot: scoreFor.jackpot,
+                ...(scoreFor.bao !== undefined ? { bao: scoreFor.bao } : {}),
                 draft: scoreFor.draft,
                 zhaHu: scoreFor.zhaHu,
                 reopenOnly: true,
@@ -11904,7 +11966,7 @@ function App() {
         />
       )}
       {!sharedScores && mode === "calculator" && (
-        <Calculator key={appStyle} style={appStyle} styleRules={rulesFor(appStyle)} initialHand={calcLinkHand} onInitialHandLoaded={() => setCalcLinkHand(null)} />
+        <Calculator key={appStyle} style={appStyle} styleRules={rulesFor(appStyle)} initialHand={calcLinkHand} initialStyle={calcLinkStyle} onInitialHandLoaded={() => setCalcLinkHand(null)} />
       )}
       {!sharedScores && mode === "trainer" && (
         <TrainerPanel
@@ -11992,6 +12054,8 @@ function App() {
       {!sharedScores && mode === "dice" && (
         <DiceTab
           key={diceSeating ? "seating" : "dice"}
+          style={appStyle}
+          styleRules={rulesFor(appStyle)}
           gameNames={diceSeating?.names}
           gameEast={diceSeating?.east ?? null}
           gameColors={diceSeating?.colors}

@@ -176,11 +176,11 @@ export const matchOf = (state: Partial<Pick<ReplayState, "style" | "styleRules">
 // A match style's table as it stands: each seat's points (the start points
 // plus its net) and, were the game to end now, its place and final score
 // (JP: ウマ / オカ, the sticks on the table to the top). Null for other styles.
-export function matchStandings(state: Pick<ReplayState, "seats" | "totals" | "pot" | "roundStartDealer"> & Partial<Pick<ReplayState, "style" | "styleRules" | "matchBase">>): MatchStanding[] | null {
+export function matchStandings(state: Pick<ReplayState, "seats" | "totals" | "pot" | "roundStartDealer"> & Partial<Pick<ReplayState, "style" | "styleRules" | "matchBase" | "matchCarry">>): MatchStanding[] | null {
   const match = matchOf(state);
   const engine = engineFor(styleOf(state.style));
   if (!match || engine.builtIn || !engine.standings) return null;
-  const points = state.seats.map((p) => match.startPoints + (state.totals[p] ?? 0) - (state.matchBase?.[p] ?? 0));
+  const points = state.seats.map((p) => match.startPoints + (state.totals[p] ?? 0) - (state.matchBase?.[p] ?? 0) + (state.matchCarry?.[p] ?? 0));
   const sticks = Math.round(state.pot / 1000);
   // The points as they stand: the sticks count in the score only, still on the table.
   return engine.standings(points, state.roundStartDealer, sticks, rulesFor(styleOf(state.style), state.styleRules)).map((st) => ({ ...st, points: points[st.seat] }));
@@ -303,7 +303,9 @@ type ScoreEventBody =
   // 詐胡: the seat's player called a win that wasn't, and pays each of the
   // others their amount. Not a hand - the deal carries on as it was. Any 拉
   // the caller holds ends there, each pulled player paid its 踢 half too.
-  | { t: "zhaHu"; at: number; seat: number; pays: { player: string; amount: number }[] }
+  // (`styled`: at the style's own amounts (HK, JP) - worked out again on replay, so a fix
+  // to an earlier hand that moves the deal reprices it, as a win is.)
+  | { t: "zhaHu"; at: number; seat: number; pays: { player: string; amount: number }[]; styled?: true }
   | { t: "swap"; at: number; seats: string[] } // the whole new seating
   // resetRound: back to 東圈東局 from this dealer. Or `round` sets any 風局:
   // wind 0-3 (東南西北) and hand 0-3 (this dealer's 東局 … 北局).
@@ -380,6 +382,8 @@ export interface HandResult {
   jackpotFed: number;
   deltas: Record<string, number>;
   totalsAfter: Record<string, number>;
+  // A match style (JP): each player's net in this match alone, after the hand.
+  matchAfter?: Record<string, number>;
   seatsAfter: string[];
 }
 
@@ -397,6 +401,9 @@ export interface ReplayState {
   // ...and the final scores (ウマ / オカ in) of every match finished, summed by
   // player - what 結帳 settles, with the match in play's.
   matchScores?: Record<string, number>;
+  // A substitute mid-match: the points they took over with the seat (the one who
+  // left is settled on their own net as they go).
+  matchCarry?: Record<string, number>;
   dealer: number;
   streak: number;
   roundWind: number; // 0-3
@@ -642,6 +649,9 @@ export function replay(game: ScoreGame): ReplayState {
   // Hands played in the current 圈 - a reset back to 東圈東局 only starts a
   // new 圈 (and a new 東) when this one had any.
   let handsThisCircle = 0;
+  // (A match style's nets since its match began - for the Stats' places.)
+  const matchNets = () =>
+    matchOf(state) ? { matchAfter: Object.fromEntries(Object.entries(state.totals).map(([p, n]) => [p, n - (state.matchBase?.[p] ?? 0) + (state.matchCarry?.[p] ?? 0)])) } : {};
   const nextCircle = () => {
     state.circle++;
     handsThisCircle = 0;
@@ -695,9 +705,12 @@ export function replay(game: ScoreGame): ReplayState {
             : null;
 
         let jackpotWon: HandResult["jackpotWon"] = null;
-        if (ev.jackpotTo && state.pot > 0) {
-          pay(CHIP_POT, ev.jackpotTo, state.pot);
-          jackpotWon = { player: ev.jackpotTo, amount: state.pot };
+        // (A match's sticks always go to the first winner - worked out here, not taken from the
+        // saved name, so deleting or fixing an earlier hand hands them to the right later win.)
+        const potTo = matchOf(state) ? state.seats[firstWinner(ev.winners, ev.from)] : ev.jackpotTo;
+        if (potTo && state.pot > 0) {
+          pay(CHIP_POT, potTo, state.pot);
+          jackpotWon = { player: potTo, amount: state.pot };
           state.pot = 0;
         }
 
@@ -720,6 +733,7 @@ export function replay(game: ScoreGame): ReplayState {
           jackpotFed: 0,
           deltas,
           totalsAfter: { ...state.totals },
+          ...matchNets(),
           seatsAfter: state.seats.slice(),
         });
         const dealerStays = ev.winners.some((w) => w.seat === state.dealer) && winKeepsDealer(state);
@@ -773,6 +787,7 @@ export function replay(game: ScoreGame): ReplayState {
           jackpotFed: fed,
           deltas,
           totalsAfter: { ...state.totals },
+          ...matchNets(),
           seatsAfter: state.seats.slice(),
         });
         // (A style may say: HK passes the deal on a 流局; a match, unless the dealer was ready.)
@@ -794,7 +809,9 @@ export function replay(game: ScoreGame): ReplayState {
       }
       case "zhaHu": {
         const me = state.seats[ev.seat];
-        for (const each of ev.pays) if (each.player !== me && each.amount > 0) pay(me, each.player, each.amount);
+        const set = ev.styled ? zhaHuDefaults(state, ev.seat) : null;
+        const pays = set ? state.seats.map((player, s) => ({ player, amount: s === ev.seat ? 0 : set[s] })) : ev.pays;
+        for (const each of pays) if (each.player !== me && each.amount > 0) pay(me, each.player, each.amount);
         for (const kick of zhaHuKicks(state, me)) pay(me, kick.player, kick.amount);
         state.lahs = state.lahs.filter((l) => l.holder !== me);
         for (const [p, d] of Object.entries(deltas)) add(state.totals, p, d);
@@ -828,11 +845,37 @@ export function replay(game: ScoreGame): ReplayState {
           for (const [p, d] of Object.entries(deltas)) add(merged, p, d);
           hand.deltas = merged;
           hand.totalsAfter = { ...state.totals };
+          Object.assign(hand, matchNets());
           hand.jackpotFed = -Object.values(deltas).reduce((s, d) => s + d, 0);
         }
         break;
       }
       case "swap":
+        // A match style, mid-match: whoever comes in takes over the seat's points,
+        // and whoever leaves is settled on their own net (1 a 1000) - so it still sums to 0.
+        if (matchOf(state) && matchStarted(state)) {
+          const leavers = state.seats.filter((p) => !ev.seats.includes(p));
+          const comers = ev.seats.filter((p) => !state.seats.includes(p));
+          const ordered = leavers.map((p) => {
+            const at = ev.seats[state.seats.indexOf(p)];
+            return comers.includes(at) ? at : null;
+          });
+          const rest = comers.filter((p) => !ordered.includes(p));
+          leavers.forEach((p, i) => {
+            const net = (state.totals[p] ?? 0) - (state.matchBase?.[p] ?? 0) + (state.matchCarry?.[p] ?? 0);
+            const comer = ordered[i] ?? rest.shift();
+            const own = net - (state.matchCarry?.[p] ?? 0);
+            const sums = (state.matchScores ??= {});
+            sums[p] = Math.round(((sums[p] ?? 0) + own / 1000) * 10) / 10;
+            const base = (state.matchBase ??= {});
+            base[p] = state.totals[p] ?? 0;
+            if (state.matchCarry) delete state.matchCarry[p];
+            if (comer) {
+              base[comer] = state.totals[comer] ?? 0;
+              (state.matchCarry ??= {})[comer] = net;
+            }
+          });
+        }
         state.seats = ev.seats.slice();
         for (const p of ev.seats) {
           if (!state.players.includes(p)) state.players.push(p);
@@ -848,11 +891,9 @@ export function replay(game: ScoreGame): ReplayState {
         if (ev.honba !== undefined) state.honba = ev.honba;
         if (ev.newMatch) {
           // (Scored before the next match's start resets the 起莊 seat, below.)
-          const done = state.hands.length > 0 && state.matchHands !== 0 ? matchStandings(state) : null;
-          if (done) {
-            const sums = (state.matchScores ??= {});
-            for (const st of done) sums[state.seats[st.seat]] = Math.round(((sums[state.seats[st.seat]] ?? 0) + st.score) * 10) / 10;
-          }
+          const done = matchStarted(state) ? matchStandings(state) : null;
+          if (done) state.matchScores = creditMatch(state, done, state.matchScores ?? {});
+          state.matchCarry = undefined;
           const base = state.matchBase ?? {};
           state.lastMatch = Object.fromEntries(Object.entries(state.totals).map(([p, n]) => [p, n - (base[p] ?? 0)]));
           state.matchBase = { ...state.totals };
@@ -898,11 +939,23 @@ export function replay(game: ScoreGame): ReplayState {
 // if it has a hand. Null for any other game (settled on its totals).
 export function matchSettleScores(state: ReplayState): Record<string, number> | null {
   if (!matchOf(state)) return null;
-  const now = state.matchHands === 0 ? null : matchStandings(state);
+  const now = matchStarted(state) ? matchStandings(state) : null;
   if (!now && !state.matchScores) return null;
-  const out: Record<string, number> = { ...(state.matchScores ?? {}) };
-  for (const st of now ?? []) out[state.seats[st.seat]] = Math.round(((out[state.seats[st.seat]] ?? 0) + st.score) * 10) / 10;
-  return out;
+  return creditMatch(state, now ?? [], { ...(state.matchScores ?? {}) });
+}
+
+// Whether the match in play has had a hand (a win or a draw).
+function matchStarted(state: Pick<ReplayState, "hands" | "matchHands">): boolean {
+  return state.matchHands === undefined ? state.hands.length > 0 : state.matchHands > 0;
+}
+
+// Adds a match's final scores to `sums`, less any points a substitute came in with.
+function creditMatch(state: Pick<ReplayState, "seats" | "matchCarry">, standings: MatchStanding[], sums: Record<string, number>): Record<string, number> {
+  for (const st of standings) {
+    const p = state.seats[st.seat];
+    sums[p] = Math.round(((sums[p] ?? 0) + st.score - (state.matchCarry?.[p] ?? 0) / 1000) * 10) / 10;
+  }
+  return sums;
 }
 
 export function settle(totals: Record<string, number>, multiplier = 1): { from: string; to: string; amount: number }[] {
@@ -1048,7 +1101,12 @@ export function withoutPatternNotes(game: ScoreGame, at = Date.now()): ScoreGame
   if (patternNoteCount(game) === 0) return game;
   const bare = (ev: ScoreEvent): ScoreEvent => {
     if (ev.t !== "win" || !ev.winners.some((w) => w.patterns?.length)) return ev;
-    return { ...ev, winners: ev.winners.map((w) => (w.patterns?.length ? { seat: w.seat, tai: w.tai } : w)) };
+    // (Only the patterns and their rules mark: a style's own fields - JP's points and 包 - price the hand.)
+    return { ...ev, winners: ev.winners.map((w) => {
+      if (!w.patterns?.length) return w;
+      const { patterns: _patterns, rules: _rules, ...rest } = w;
+      return rest;
+    }) };
   };
   return { ...game, events: game.events.map(bare), ...(game.undone ? { undone: game.undone.map(bare) } : {}), updatedAt: at };
 }

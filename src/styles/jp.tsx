@@ -48,8 +48,14 @@ function Count({ label, value, max, onChange, disabled = false }: { label: strin
  * The JP situation chips. They keep each other consistent: リーチ and 一発
  * need a concealed hand; 嶺上, 海底 and 天和 / 地和 are ツモ; 搶槓 isn't.
  */
-function JpSituationChips({ value, onChange, concealed, closed = concealed }: StyleSituationProps<JpSituation>) {
+function JpSituationChips({ value, onChange, concealed, closed = concealed, kongs, rules }: StyleSituationProps<JpSituation>) {
   const set = (patch: Partial<JpSituation>) => onChange({ ...value, ...patch });
+  // (Fewer red fives at this table - none - and the count comes down with them.)
+  const reds = ((rules as Partial<JpRules> | undefined) ?? DEFAULT_JP_RULES).redFives ?? DEFAULT_JP_RULES.redFives;
+  useEffect(() => {
+    if (value.red > reds) onChange({ ...value, red: reds });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reds, value.red]);
   const chip = (on: boolean, label: string, title: string, onClick: () => void, disabled = false) => (
     <button type="button" className={on ? "toggle-on" : undefined} aria-pressed={on} disabled={disabled} onClick={onClick} title={title}>
       {label}
@@ -60,12 +66,12 @@ function JpSituationChips({ value, onChange, concealed, closed = concealed }: St
     <>
       <div className="scoring-context chip-grid">
         {chip(value.riichi === "riichi", "立直", closed ? "立直 Riichi - declared ready" : "Riichi needs a hand with nothing called (a concealed kong is fine)", () => set(value.riichi === "riichi" ? noRiichi : { riichi: "riichi" }), !closed)}
-        {chip(value.riichi === "double", "雙立直", concealed ? "雙立直 Double riichi - declared with your first discard, no call before it" : "Needs a hand with nothing called", () => set(value.riichi === "double" ? noRiichi : { riichi: "double" }), !concealed)}
+        {chip(value.riichi === "double", "雙立直", closed ? "雙立直 Double riichi - declared with your first discard, no call before it" : "Double riichi needs a hand with nothing called (a concealed kong is fine)", () => set(value.riichi === "double" ? noRiichi : { riichi: "double" }), !closed)}
         {chip(value.ippatsu, "一發", "一發 Ippatsu - won within a go-around of declaring, no call between", () => set(value.ippatsu ? { ippatsu: false } : { ippatsu: true, kongDraw: false, riichi: value.riichi === "none" ? "riichi" : value.riichi }), !closed)}
         {chip(value.selfDraw, "自摸", "自摸 Tsumo - drew the winning tile yourself", () =>
           set(value.selfDraw ? { selfDraw: false, kongDraw: false, heavenly: "none" } : { selfDraw: true, robKong: false }),
         )}
-        {chip(value.kongDraw, "嶺上開花", "嶺上開花 Rinshan - won on a kong's replacement draw", () => set(value.kongDraw ? { kongDraw: false } : { kongDraw: true, selfDraw: true, robKong: false, lastTile: false, ippatsu: false }))}
+        {chip(value.kongDraw, "嶺上開花", kongs === 0 ? "嶺上開花 needs a kong - declare one first" : "嶺上開花 Rinshan - won on a kong's replacement draw", () => set(value.kongDraw ? { kongDraw: false } : { kongDraw: true, selfDraw: true, robKong: false, lastTile: false, ippatsu: false }), kongs === 0)}
         {chip(value.robKong, "搶槓", "搶槓 Chankan - won on the tile another player added to a pung", () => set(value.robKong ? { robKong: false } : { robKong: true, selfDraw: false, kongDraw: false, lastTile: false, heavenly: "none" }))}
         {chip(value.lastTile, value.selfDraw ? "海底撈月" : "河底撈魚", value.selfDraw ? "海底撈月 Haitei - won on the wall's last tile" : "河底撈魚 Houtei - won off the last discard", () =>
           set(value.lastTile ? { lastTile: false } : { lastTile: true, kongDraw: false, robKong: false }),
@@ -76,7 +82,7 @@ function JpSituationChips({ value, onChange, concealed, closed = concealed }: St
       <div className="scoring-context jp-dora-row">
         <Count label="寶牌 Dora" value={value.doraCount ?? 0} max={20} onChange={(doraCount) => set({ doraCount })} />
         <Count label="裏寶牌 Ura" value={value.uraCount ?? 0} max={20} disabled={value.riichi === "none"} onChange={(uraCount) => set({ uraCount })} />
-        <Count label="赤五 Red" value={value.red} max={3} onChange={(red) => set({ red })} />
+        {reds > 0 && <Count label="赤五 Red" value={value.red} max={reds} onChange={(red) => set({ red })} />}
       </div>
     </>
   );
@@ -163,7 +169,7 @@ function JpRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<JpRules
           {toggle("Nagashi mangan", "nagashi")}
           {toggle("Bust ends the game", "bust")}
           {toggle("Dealer in 1st can stop at the end", "agariyame")}
-          {toggle(`West round if nobody has ${rules.returnPoints}`, "westRound")}
+          {toggle(`${rules.rounds === "east" ? "South" : "West"} round if nobody has ${rules.returnPoints}`, "westRound")}
           <YakuList rules={rules} />
           <div className="hk-rule-row">
             <span />
@@ -256,7 +262,7 @@ export const JP_UI: StyleUi<JpRules, JpSituation> = {
       r.redFives ? `${r.redFives} red fives` : "No red fives",
       ...(r.openTanyao ? ["Open tanyao"] : ["Closed tanyao"]),
       ...(r.kiriage ? ["Kiriage"] : []),
-      ...(r.westRound ? ["West round"] : []),
+      ...(r.westRound ? [r.rounds === "east" ? "South round" : "West round"] : []),
     ].join(" · "),
   pointsNote: (score: StyleScore) => jpPointsNote(score),
 };

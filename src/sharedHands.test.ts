@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { TEST_HAND_BASE_CONTEXT } from "@mjwaits/shared/engine/testHands";
 import {
   formatBonus,
@@ -110,5 +110,22 @@ describe("Calculator hands", () => {
   it("returns the same list when nothing changed", () => {
     const list = [entry("123m")];
     expect(withRecentCalc(list, entry("123m"))).toBe(list);
+  });
+});
+
+describe("a Waits link's style", () => {
+  it("goes in the link past HKTW and reads back, HKTW's links staying as they were", async () => {
+    const { calcShareUrl, readCalcStyle } = await import("./sharedHands");
+    vi.stubGlobal("window", { location: { origin: "https://x.test" } });
+    const jp = new URL(calcShareUrl("19m19t19b1234567z", "jp"));
+    expect(jp.searchParams.get("style")).toBe("jp");
+    expect(readCalcStyle(jp.search)).toBe("jp");
+    const hk = new URL(calcShareUrl("123m", "hktw"));
+    expect(hk.searchParams.has("style")).toBe(false);
+    // (A link with no style is HKTW's - it opens in HKTW, not the reader's own tools style.)
+    expect(readCalcStyle(hk.search)).toBe("hktw");
+    expect(readCalcStyle("?calc=123m&style=nope")).toBe("hktw");
+    expect(readCalcStyle("?style=jp")).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

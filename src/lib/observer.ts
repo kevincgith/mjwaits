@@ -20,12 +20,13 @@ const hidden = (m: MeldView): MeldView => ("hidden" in m || !(m.kind === "kong" 
 
 // (`kongsShown`: JP's 暗槓 are declared face up - left as they are.)
 function closed(p: SeatView, kongsShown: boolean): SeatView {
-  const { overWater: _overWater, passedWin: _passedWin, passedPung: _passedPung, passedPungs: _passedPungs, threw: _threw, ...rest } = p;
+  const { overWater: _overWater, passedWin: _passedWin, passedWins: _passedWins, passedPung: _passedPung, passedPungs: _passedPungs, threw: _threw, ...rest } = p;
   return {
     ...rest,
     hand: null,
     melds: kongsShown ? p.melds : p.melds.map(hidden),
-    ...(p.riichi ? { riichi: { state: p.riichi.state, discard: p.riichi.discard, ippatsu: p.riichi.ippatsu } } : {}),
+    // (Its ponds and melds at the 立直 are on the table for all - as viewFor sends a player.)
+    ...(p.riichi ? { riichi: { state: p.riichi.state, discard: p.riichi.discard, ippatsu: p.riichi.ippatsu, ...(p.riichi.ponds ? { ponds: p.riichi.ponds } : {}), ...(p.riichi.melds ? { melds: p.riichi.melds } : {}) } } : {}),
   };
 }
 
@@ -64,6 +65,11 @@ export function wallCounts(s: GameState): Map<string, number> {
     p.melds.forEach((m) => m.tiles.forEach(see));
   }
   if (s.phase.kind === "swap") for (const pile of s.phase.piles) pile?.forEach((t) => t && see(t));
+  // (JP: the face-up dora indicators are out of play too - and the ura, when this view has them.)
+  if (s.dora) {
+    s.dora.indicators.slice(0, s.dora.shown).forEach(see);
+    s.dora.ura.forEach(see);
+  }
   return counts;
 }
 

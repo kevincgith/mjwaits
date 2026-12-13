@@ -170,6 +170,13 @@ export function forUnit(lines: string[], unit: string): string[] {
   return fit.length ? fit : lines;
 }
 
+// Lines that call a riichi 叮 fit only a table that says 叮 (HKTW): at JP's 立直, or HK's
+// table with no riichi at all (word ""), they're left out - none left, nothing said (the
+// burst already reads 立直; the voices are recorded).
+export function forRiichiWord(lines: string[], word: string): string[] {
+  return word === "叮" ? lines : lines.filter((l) => !l.includes("叮"));
+}
+
 // What a bot knows of the table when it opens its mouth.
 export interface TableMood {
   seat: number;
@@ -177,6 +184,8 @@ export interface TableMood {
   history: Outcome[]; // this seat's hands, oldest first
   riichi: boolean[]; // who has declared 叮
   liveLeft: number; // tiles left to draw
+  // Ahead or behind by this much is worth remarking on (default MARGIN, in 台; JP: points).
+  margin?: number;
 }
 
 export type Situation = "idle" | "ahead" | "behind" | "hot" | "cold" | "pressure" | "late";
@@ -184,6 +193,8 @@ export type Situation = "idle" | "ahead" | "behind" | "hot" | "cold" | "pressure
 export const LATE_TILES = 16;
 // Ahead or behind by this many 台 or more, before it's worth remarking on.
 export const MARGIN = 6;
+// A match style's (JP's) margin, in points: about a 滿貫.
+export const MATCH_TALK_MARGIN = 8000;
 export const BIG_WIN_TAI = 10;
 
 // A win's size in the talk's terms (台 at HKTW's scale), from its total in
@@ -196,8 +207,9 @@ export function situations(m: TableMood): Situation[] {
   const out: Situation[] = [];
   const mine = m.totals[m.seat];
   const others = m.totals.filter((_, i) => i !== m.seat);
-  if (mine - Math.max(...others) >= MARGIN) out.push("ahead");
-  if (Math.min(...others) - mine >= MARGIN) out.push("behind");
+  const margin = m.margin ?? MARGIN;
+  if (mine - Math.max(...others) >= margin) out.push("ahead");
+  if (Math.min(...others) - mine >= margin) out.push("behind");
   const last3 = m.history.slice(-3);
   if (last3.filter((o) => o === "win").length >= 2) out.push("hot");
   const last5 = m.history.slice(-5);

@@ -223,6 +223,7 @@ export type ScoreHandAsk = {
   scan: boolean;
   target: number;
   entries: DraftEntry[];
+  bao?: number;
   zhaHu?: { player: string; amount: number }[];
   // Back to Scoring: the hand to open again, and this sheet as it is now.
   restore?: unknown;
@@ -393,6 +394,8 @@ export function WinSheet({
   const toggleExtra = (s: number) => {
     if (s === from) return;
     const has = entries.some((e) => e.seat === s);
+    // (HK 截糊: one winner off a discard - the first in turn after it.)
+    if (!has && oneWinner) return;
     if (!has && entries.length >= 3) return;
     const next = has ? entries.filter((e) => e.seat !== s) : [...entries, { seat: s, tai: "" }];
     setEntries(next);
@@ -436,6 +439,8 @@ export function WinSheet({
   // A match style (JP): each win's 符 too, its points from 飜 and 符; the
   // リーチ sticks on the table (the pot) go to the first winner.
   const match = matchOf(state) !== null;
+  // HK at 截糊 (the table's rule): no 雙響 / 三響 to key.
+  const oneWinner = !match && enginePays(state.style) && engine.play(styleRules).multiWin === false;
   const pointsOf = (e: DraftEntry) => keyedJpPoints(Number(e.tai || 0), e.fu ?? 30, styleRules as JpRules);
   const winners: WinnerEntry[] = entries.map((e) => ({ seat: e.seat, tai: Number(e.tai || 0), ...(match ? { points: pointsOf(e) } : {}), ...notesOf(e) }));
   const fromValid = from === null ? multi === 1 : from >= 0;
@@ -451,8 +456,10 @@ export function WinSheet({
   const multiTai = from !== null && from >= 0 ? multiWinTai(state.settings, multi) : 0;
   // 包 (JP): a single 役滿 win's liable player - who fed the 大三元 / 大四喜's
   // last set: pays it all on a 自摸, half with the discarder off a discard.
+  // (HK: on a 自摸 only - 十二章包 / 大三元包, the 包 seat pays all three shares.)
   const [baoPick, setBaoPick] = useState<number | null>(initial?.bao ?? null);
-  const baoAsk = match && multi === 1 && Number(entries[0]?.tai || 0) >= 13;
+  const hkBao = !match && enginePays(state.style);
+  const baoAsk = multi === 1 && (match ? Number(entries[0]?.tai || 0) >= 13 : hkBao && from === null);
   const bao = baoAsk && baoPick !== null && baoPick !== entries[0].seat ? baoPick : null;
   const pairs = fromValid ? previewWin(state, winners, from, multiTai, 0, bao) : [];
   // 反雪 rides on the payer's line: the 自摸 after a 雙響/三響 they won.
@@ -472,7 +479,8 @@ export function WinSheet({
       ...(fanXueOf(p.payer) ? { fanXue: fmt(fanXueOf(p.payer)) } : {}),
     },
     total: p.worth + fanXueOf(p.payer),
-    high: state.settings.highScore !== null && p.worth >= state.settings.highScore,
+    // (Not a match style's: it pays in points - every row would be 高分.)
+    high: !match && state.settings.highScore !== null && p.worth >= state.settings.highScore,
   }));
 
   const submit = () => {
@@ -500,10 +508,11 @@ export function WinSheet({
       scan: false,
       target: patternsFor,
       entries,
+      ...(baoPick !== null ? { bao: baoPick } : {}),
       restore: initial?.scoring,
       reopen: {
         seat: winnerSeat,
-        initial: { ...initial!, selfDraw: from === null, from, jackpot, tai: Number(entries[0].tai || 0), entries: multi > 1 ? entries : undefined, patternsFor },
+        initial: { ...initial!, selfDraw: from === null, from, jackpot, tai: Number(entries[0].tai || 0), entries: multi > 1 ? entries : undefined, patternsFor, bao: baoPick ?? undefined },
       },
     });
 
@@ -537,7 +546,7 @@ export function WinSheet({
       <div className="sc-field">
         <div className="sc-field-head">
           <span className="sc-label">Who dealt in?</span>
-          <span className="sc-help">{onZhaHu ? "Hold: 多響 · 詐胡 · Double-tap: 胡" : "Hold: 多響 · Double-tap: 胡"}</span>
+          <span className="sc-help">{oneWinner ? (onZhaHu ? "Hold: 詐胡 · Double-tap: 胡 · 截糊: one winner" : "Double-tap: 胡 · 截糊: one winner") : onZhaHu ? "Hold: 多響 · 詐胡 · Double-tap: 胡" : "Hold: 多響 · Double-tap: 胡"}</span>
         </div>
         <TablePicker
           store={store}
@@ -596,7 +605,7 @@ export function WinSheet({
             <button
               type="button"
               className="sc-outline"
-              onClick={() => onScoreHand({ from, jackpot, scan: true, target: entries[focus].seat, entries })}
+              onClick={() => onScoreHand({ from, jackpot, scan: true, target: entries[focus].seat, entries, ...(baoPick !== null ? { bao: baoPick } : {}) })}
               aria-label={multi > 1 ? `Scan ${seats[entries[focus].seat]}'s hand` : "Scan hand"}
               title="Scan hand"
             >
@@ -605,7 +614,7 @@ export function WinSheet({
             <button
               type="button"
               className="sc-secondary"
-              onClick={() => onScoreHand({ from, jackpot, scan: false, target: entries[focus].seat, entries })}
+              onClick={() => onScoreHand({ from, jackpot, scan: false, target: entries[focus].seat, entries, ...(baoPick !== null ? { bao: baoPick } : {}) })}
               aria-label={multi > 1 ? `Score ${seats[entries[focus].seat]}'s tiles` : "Score tiles"}
               title="Score tiles"
             >
@@ -646,7 +655,13 @@ export function WinSheet({
               </button>
             ))}
           </div>
-          {state.pot > 0 && <span className="sc-help">Riichi sticks {fmt(state.pot)} to {seats[entries[0].seat]}</span>}
+          {(state.pot > 0 || (entries.length > 1 && (state.honba ?? 0) > 0)) && (
+            <span className="sc-help">
+              {/* (A ダブロン: the sticks and 本場 to the first winner after the discarder.) */}
+              {state.pot > 0 ? `Riichi sticks ${fmt(state.pot)}` : `${state.honba} 本場`}
+              {state.pot > 0 && entries.length > 1 && (state.honba ?? 0) > 0 ? ` and ${state.honba} 本場` : ""} to {seats[firstWinner(entries, from)]}
+            </span>
+          )}
         </div>
       )}
       <Keypad
@@ -663,7 +678,7 @@ export function WinSheet({
         <div className="sc-field">
           <div className="sc-field-head">
             <span className="sc-label">包 Liable</span>
-            <span className="sc-help">{bao === null ? "Who gave the 大三元 / 大四喜's last set, if anyone" : from === null ? `${seats[bao]} pays it all` : from === bao ? `${seats[bao]} dealt in too - pays it all` : `${seats[bao]} pays half with ${seats[from ?? 0]}`}</span>
+            <span className="sc-help">{bao === null ? (hkBao ? "Who gave the 4th shown set (十二章) or the 3rd dragon set (大三元), if anyone" : "Who gave the 大三元 / 大四喜's last set, if anyone") : from === null ? `${seats[bao]} pays it all` : from < 0 ? `${seats[bao]} is liable - now pick who dealt in, or 自摸` : from === bao ? `${seats[bao]} dealt in too - pays it all` : `${seats[bao]} pays half with ${seats[from]}`}</span>
           </div>
           <TablePicker store={store} seats={seats} dealer={state.dealer} streak={state.streak} isOn={(seat) => bao === seat} isDisabled={(seat) => seat === entries[0].seat} onPick={(seat) => setBaoPick((b) => (b === seat ? null : seat))} />
         </div>
@@ -787,7 +802,16 @@ export function ZhaHuSheet({
             type="button"
             className="sc-danger"
             disabled={total <= 0}
-            onClick={() => onDone({ t: "zhaHu", at: Date.now(), seat, pays: others.map((s2, i) => ({ player: state.seats[s2], amount: Number(amounts[i] || 0) })) })}
+            onClick={() =>
+              onDone({
+                t: "zhaHu",
+                at: Date.now(),
+                seat,
+                pays: others.map((s2, i) => ({ player: state.seats[s2], amount: Number(amounts[i] || 0) })),
+                // (Left at the style's amounts: priced on replay by who deals then.)
+                ...(styled && others.every((s2, i) => Number(amounts[i] || 0) === styled[s2]) ? { styled: true as const } : {}),
+              })
+            }
           >
             {total > 0 ? `Confirm · ${fmt(total + kickTotal)}` : "Confirm"}
           </button>
@@ -825,8 +849,10 @@ export function ZhaHuSheet({
             </button>
           ))}
         </div>
-        {/* As on 食胡: work the called hand out on Scoring - by photo or by tiles. */}
-        {onScoreHand && (
+        {/* As on 食胡: work the called hand out on Scoring - by photo or by tiles.
+            (Not a match style's: its 詐胡 is a set penalty, whatever the hand.) */}
+        {/* (A style with a set 詐糊 - HK, JP - isn't priced off the hand.) */}
+        {onScoreHand && !zhaHuDefaults(state, seat) && (
           <span className="sc-score-hand">
             <button type="button" className="sc-outline" onClick={() => scoreIt(true)} aria-label="Scan hand" title="Scan hand">
               {Icons.camera}
@@ -931,7 +957,9 @@ export function BonusSheet({
   // A 預設獎罰 picked (花, 暗槓…): its name goes on the entry, until the
   // amount or its way is changed by hand.
   const [preset, setPreset] = useState<string | null>(initial?.name ?? null);
-  const presets = bonusPresets(state.settings);
+  // (A match style - JP - has none of HKTW's 花 / 暗槓 / 骰 picks: points, not farn.)
+  // (HK: flowers score 番 in the hand and the table bonuses are off - only 嗌錯.)
+  const presets = matchOf(state) ? [] : enginePays(state.style) ? bonusPresets(state.settings).filter((p) => p.name === "嗌錯") : bonusPresets(state.settings);
   // (JP: the リーチ stick, where the style has one.)
   const bonusEngine = engineFor(state.style);
   const riichiStick = matchOf(state) ? (bonusEngine.play(bonusEngine.rulesOf(state.styleRules)).riichiRules?.stick ?? 0) : 0;
@@ -1245,6 +1273,9 @@ export function RoundOption({ verb, label }: { verb: string; label: string }) {
 export const SEAT_MOVE_MS = 800;
 // ...and how much a card shrinks while it's lifted - the shadow does most of the lift.
 export const SEAT_DIP = 0.08;
+
+// A match style's 局 within its round (東一局…).
+const NUMBERS = ["一", "二", "三", "四"];
 
 export function SeatsSheet({
   store,
@@ -1874,8 +1905,8 @@ export function SeatsSheet({
             }}
             options={[
               { value: "keep", label: <RoundOption verb="Keep" label={state.label} /> },
-              { value: "reset", label: <RoundOption verb="Reset" label={roundLabel(0, dealer, dealer)} /> },
-              { value: "set", label: <RoundOption verb="Set" label={round === "set" ? `${WIND_CHARS[custom.wind]}圈${WIND_CHARS[custom.hand]}局` : "any 風局"} /> },
+              { value: "reset", label: <RoundOption verb="Reset" label={roundLabel(0, dealer, dealer, isMatch)} /> },
+              { value: "set", label: <RoundOption verb="Set" label={round === "set" ? (isMatch ? `${WIND_CHARS[custom.wind]}${NUMBERS[custom.hand]}局` : `${WIND_CHARS[custom.wind]}圈${WIND_CHARS[custom.hand]}局`) : "any 風局"} /> },
             ]}
           />
           {round === "set" && (
@@ -1883,7 +1914,7 @@ export function SeatsSheet({
               <span className="sc-help">風</span>
               <Segmented value={custom.wind} onChange={(wind) => setCustom((c) => ({ ...c, wind }))} options={[0, 1, 2, 3].map((w) => ({ value: w, label: WIND_CHARS[w] }))} />
               <span className="sc-help">局</span>
-              <Segmented value={custom.hand} onChange={(hand) => setCustom((c) => ({ ...c, hand }))} options={[0, 1, 2, 3].map((h) => ({ value: h, label: WIND_CHARS[h] }))} />
+              <Segmented value={custom.hand} onChange={(hand) => setCustom((c) => ({ ...c, hand }))} options={[0, 1, 2, 3].map((h) => ({ value: h, label: isMatch ? NUMBERS[h] : WIND_CHARS[h] }))} />
             </div>
           )}
         </div>
@@ -2640,7 +2671,12 @@ export const SETTING_GROUPS: { title: string; rows: { key: keyof ScoreSettings; 
 export function SettingsSheet({ settings, onSave, onClose, style }: { settings: ScoreSettings; onSave: (s: ScoreSettings) => void; onClose: () => void; style?: MjStyle }) {
   const [s, setS] = useState<ScoreSettings>(settings);
   // A style whose engine pays (HK…) has no 底, 莊, 拉/踢, 反雪 or Jackpot.
-  const hidden = new Set<keyof ScoreSettings>(enginePays(style) ? ENGINE_PAYS_UNUSED : []);
+  // (HK: no table-bonus picks but 嗌錯.)
+  const tablePicks = ["presetFlower", "presetGrass", "presetBoth", "presetKong", "presetChase", "presetChaseBig", "presetSnake", "presetTriple", "presetSevenOne", "presetOneSeven", "presetEightImmortals"] as const;
+  const hidden = new Set<keyof ScoreSettings>([
+    ...(enginePays(style) ? [...ENGINE_PAYS_UNUSED, ...tablePicks] : []),
+    ...(matchOf({ style }) ? (["highScore", "bonusPresets", "presetWrongCall"] as const) : []),
+  ]);
   const set = <K extends keyof ScoreSettings>(key: K, value: ScoreSettings[K]) => setS((prev) => ({ ...prev, [key]: value }));
   return (
     <Sheet
@@ -2666,7 +2702,7 @@ export function SettingsSheet({ settings, onSave, onClose, style }: { settings: 
               const text = (
                 <span className="sc-row-main sc-row-stack">
                   {label}
-                  {help && <span className="sc-help">{help}</span>}
+                  {help && <span className="sc-help">{key === "zhaHu" && enginePays(style) ? `${help} the style's set amount` : help}</span>}
                 </span>
               );
               if (kind === "bool")
@@ -2701,7 +2737,9 @@ export function SettingsSheet({ settings, onSave, onClose, style }: { settings: 
                       {text}
                       <Toggle checked={value !== null} onChange={(v) => set(key, (v ? DEFAULT_SETTINGS[key] ?? 50 : null) as never)} label={label} />
                     </label>
-                    {/* Greyed out while the switch is off, like the other dependent rows. */}
+                    {/* Greyed out while the switch is off, like the other dependent rows.
+                        (詐胡 where the style sets the amount - HK, JP: only on or off.) */}
+                    {!(key === "zhaHu" && enginePays(style)) && (
                     <div className={`sc-row${value === null ? " is-off" : ""}`}>
                       <span className="sc-row-main sc-row-stack">
                         {key === "scoreCap" ? "上限" : key === "surrenderPrompt" ? "局數" : key === "zhaHu" ? "每人" : key === "tipsAutoHide" ? "秒數" : "門檻"}
@@ -2722,6 +2760,7 @@ export function SettingsSheet({ settings, onSave, onClose, style }: { settings: 
                         <NumberField value={value ?? (DEFAULT_SETTINGS[key] as number)} onChange={(v) => set(key, Math.max(1, v) as never)} label={label} pill disabled={value === null} />
                       )}
                     </div>
+                    )}
                   </Fragment>
                 );
               }
@@ -2744,14 +2783,19 @@ export function SettingsSheet({ settings, onSave, onClose, style }: { settings: 
 // A match style's 流局 (JP): who was ready (聴牌) - tapped on the table -
 // and the pay-in between ready and not; or the hand called off (途中流局),
 // nothing paid. The dealer stays when ready, or on a hand called off.
-export function TenpaiSheet({ store, state, onDone, onClose }: { store: ScoreStore; state: ReplayState; onDone: (ev: ScoreEvent) => void; onClose: () => void }) {
-  const [ready, setReady] = useState<number[]>([]);
-  const [abortive, setAbortive] = useState(false);
+// A recorded 流局, opened again to fix it.
+export type DrawInitial = { tenpai: number[]; nagashi: number[]; abortive?: string };
+
+export function TenpaiSheet({ store, state, initial, onDone, onClose }: { store: ScoreStore; state: ReplayState; initial?: DrawInitial; onDone: (ev: ScoreEvent) => void; onClose: () => void }) {
+  const [ready, setReady] = useState<number[]>(() => initial?.tenpai ?? []);
+  const [abortive, setAbortive] = useState(() => !!initial?.abortive);
+  // (Which abortive draw it was, kept as recorded when it's left one.)
+  const abortiveWord = initial?.abortive || "途中流局";
   // 流局滿貫 (JP): who made it - paid as a 滿貫 自摸, the 流局 otherwise as it was (本場 on, the sticks stay).
-  const [nagashi, setNagashi] = useState<number[]>([]);
+  const [nagashi, setNagashi] = useState<number[]>(() => initial?.nagashi ?? []);
   const nagashiOn = matchNagashiOn(state);
   const made = nagashiOn && !abortive ? nagashi.slice().sort() : [];
-  const owed = matchDrawPayments(state, abortive ? { abortive: "途中流局" } : { tenpai: ready, ...(made.length ? { nagashi: made } : {}) });
+  const owed = matchDrawPayments(state, abortive ? { abortive: abortiveWord } : { tenpai: ready, ...(made.length ? { nagashi: made } : {}) });
   const stays = abortive || ready.includes(state.dealer);
   const rows: PayRow[] = owed.flatMap((d, seat) => (d < 0 ? [{ who: state.seats[seat], cells: { tai: fmt(-d) }, total: -d }] : []));
   return (
@@ -2759,7 +2803,7 @@ export function TenpaiSheet({ store, state, onDone, onClose }: { store: ScoreSto
       title="Draw · Who was tenpai?"
       onClose={onClose}
       actions={
-        <button type="button" className="sc-primary" onClick={() => onDone({ t: "draw", at: Date.now(), ...(abortive ? { abortive: "途中流局" } : { tenpai: ready.slice().sort(), ...(made.length ? { nagashi: made } : {}) }) })}>
+        <button type="button" className="sc-primary" onClick={() => onDone({ t: "draw", at: Date.now(), ...(abortive ? { abortive: abortiveWord } : { tenpai: ready.slice().sort(), ...(made.length ? { nagashi: made } : {}) }) })}>
           {abortive ? "Abortive draw" : "Draw"}
         </button>
       }

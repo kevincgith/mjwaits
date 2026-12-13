@@ -1251,6 +1251,43 @@ describe("hiding losing hands", () => {
       return { hidden, open: [0, 1, 2, 3].map((s) => table.handShown(over, s)) };
     });
     expect(shown).toEqual({ hidden: [true, false, true, false], open: [true, true, true, true] });
+    // A JP 流局: a tenpai seat is paid for its hand, so shows it (HKTW's draw: no).
+    const drawn = (style?: string) => ({ ...(style ? { style } : {}), phase: { kind: "over", result: { winner: null, tenpai: [false, true, false, false] } } });
+    const tenpai = await runInDurableObject(stubFor(code), (t: Table) => {
+      const table = t as unknown as { rt: { settings: { reveal?: boolean }; shown?: number[] }; handShown: (g: unknown, s: number) => boolean };
+      table.rt = { settings: { reveal: false }, shown: [] };
+      return { jp: [0, 1, 2, 3].map((s) => table.handShown(drawn("jp"), s)), hktw: [0, 1, 2, 3].map((s) => table.handShown(drawn(), s)) };
+    });
+    expect(tenpai).toEqual({ jp: [false, true, false, false], hktw: [false, false, false, false] });
+    // A 九種九牌: the caller's hand is the proof - shown (the seat holding a draw).
+    const hand = (n: number) => ({ hand: Array.from({ length: n }, () => ({ suit: "m", rank: 1 })) });
+    const nine = { style: "jp", players: [hand(13), hand(13), hand(14), hand(13)], phase: { kind: "over", result: { winner: null, abortive: "九種九牌" } } };
+    const called = await runInDurableObject(stubFor(code), (t: Table) => {
+      const table = t as unknown as { rt: { settings: { reveal?: boolean }; shown?: number[] }; handShown: (g: unknown, s: number) => boolean };
+      table.rt = { settings: { reveal: false }, shown: [] };
+      return [0, 1, 2, 3].map((s) => table.handShown(nine, s));
+    });
+    expect(called).toEqual([false, false, true, false]);
+  });
+});
+
+describe("out of time with nothing drawn", () => {
+  it("throws a tile, as the Play tab does - never a 自摸 made for you", async () => {
+    const { code, host } = await withBots(0);
+    host.send({ t: "start" });
+    await host.table((s) => !!s.options?.turn);
+    const move = await runInDurableObject(stubFor(code), (t: Table) => {
+      const tt = t as unknown as { load(): { game: GameState }; aloneMove(seat: number, timedOut?: boolean): { kind: string } };
+      const g = tt.load().game;
+      const win: Tile[] = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5].map((rank) => ({ suit: "m", rank }) as Tile).concat([{ suit: "t", rank: 9 } as Tile, { suit: "t", rank: 9 } as Tile]);
+      g.players[0].melds = [];
+      g.players[0].flowers = [];
+      if (g.phase.kind !== "turn") throw new Error("not a turn");
+      g.phase = { ...g.phase, seat: 0, drawn: null };
+      g.players[0].hand = win;
+      return tt.aloneMove(0, true);
+    });
+    expect(move.kind).toBe("discard");
   });
 });
 

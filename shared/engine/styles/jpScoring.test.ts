@@ -128,7 +128,10 @@ describe("JP scoring - everyday hands", () => {
   it("situational 役: 嶺上, 搶槓, 海底, 河底, 一発, ダブル立直", () => {
     const hand = "234567m22345t678b";
     const has = (ctx: Partial<JpContext>, id: string) => !!score(hand, { winningTile: tile("8b"), ...ctx })?.lines.some((l) => l.id === id);
-    expect(has({ selfDraw: true, kongDraw: true }, "rinshan")).toBe(true);
+    // (嶺上 needs a kong: the chip on a hand without one adds nothing.)
+    expect(has({ selfDraw: true, kongDraw: true }, "rinshan")).toBe(false);
+    expect(!!score("[9999m]567m22345t678b", { winningTile: tile("8b"), selfDraw: true, kongDraw: true })?.lines.some((l) => l.id === "rinshan")).toBe(true);
+    expect(!!score("11m33m55m77m99m11t33t", { winningTile: tile("3t"), selfDraw: true, kongDraw: true })?.lines.some((l) => l.id === "rinshan")).toBe(false);
     expect(has({ robKong: true }, "chankan")).toBe(true);
     expect(has({ selfDraw: true, lastTile: true }, "haitei")).toBe(true);
     expect(has({ lastTile: true }, "houtei")).toBe(true);
@@ -309,7 +312,7 @@ describe("包 as Tenhou pays it", () => {
 describe("JP situation combos that can't happen at a table", () => {
   const hand = "234567m22345t678b";
   it("一發 ends with a kong: no 一發 on a 嶺上 win", () => {
-    const r = score(hand, { winningTile: tile("8b"), riichi: "riichi", ippatsu: true, selfDraw: true, kongDraw: true });
+    const r = score("[9999m]567m22345t678b", { winningTile: tile("8b"), riichi: "riichi", ippatsu: true, selfDraw: true, kongDraw: true });
     expect(lines(r)).toContain("rinshan:1");
     expect(lines(r)).not.toContain("ippatsu:1");
   });
@@ -318,6 +321,10 @@ describe("JP situation combos that can't happen at a table", () => {
     expect(yk(1, "earth")).toContain("tenhou");
     expect(yk(2, "heaven")).toContain("chiihou");
     expect(yk(2, "heaven")).not.toContain("tenhou");
+    // (A kong first - its draw a 嶺上 tile, not the deal's: no 天和 / 地和.)
+    const kong = (seatWind: 1 | 2) => score("[9999m]567m22345t678b", { winningTile: tile("8b"), selfDraw: true, kongDraw: true, heavenly: "heaven", seatWind })?.lines.map((l) => l.id);
+    expect(kong(1)).not.toContain("tenhou");
+    expect(kong(2)).not.toContain("chiihou");
   });
   it("赤ドラ count up to the table's red fives - none with them off", () => {
     expect(lines(score(hand, { winningTile: tile("8b"), riichi: "riichi", red: 4 }))).toContain("red:3");

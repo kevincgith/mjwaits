@@ -4,12 +4,12 @@
 import { DEFAULT_STYLE, STYLE_LABEL } from "@mjwaits/shared/engine/styles/index";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CHIP_POT, ENGINE_PAYS_UNUSED, enginePays, matchOf, matchStandings } from "@mjwaits/shared/engine/ledger";
-import { DEFAULT_SETTINGS, SEATS, drawKeepsDealer, previewWin, canRedo, redoEvent, replay, deleteEvent, replaceEvent, undoEvent, stepAt, handAt, withEvent, withEvents, type HandResult, type ReplayState, type ScoreEvent, type ScoreGame, type ScoreStore, chipMoves, playTimes } from "@mjwaits/shared/engine/ledger";
+import { DEFAULT_SETTINGS, SEATS, drawKeepsDealer, previewWin, canRedo, redoEvent, replay, deleteEvent, replaceEvent, undoEvent, stepAt, handAt, withEvent, withEvents, zhaHuDefaults, type HandResult, type ReplayState, type ScoreEvent, type ScoreGame, type ScoreStore, chipMoves, playTimes } from "@mjwaits/shared/engine/ledger";
 import { changeKind, provisionalEast, sameEvent } from "../lib/scoreViews";
 import { WIND_CHARS, SEAT_AREAS, facing, FIT_MIN, FIT_GAP, type RecordRequest, type ScoreHandRequest, type SeatingResult, fmt, signed, tone, colorOf, Icons, Monogram, Sheet, withRoster } from "./shared";
 import type { JpRules } from "@mjwaits/shared/engine/styles/jpRules";
 import { rulesFor, styleOf } from "@mjwaits/shared/engine/styles/index";
-import { keyedJpFu, type HandInitial, type HandMode, HandSheet, SeatsSheet, LahSheet, JackpotSheet, NameSheet, SettleSheet, SettingsSheet, Confirm, TenpaiSheet } from "./sheets";
+import { keyedJpFu, type DrawInitial, type HandInitial, type HandMode, HandSheet, SeatsSheet, LahSheet, JackpotSheet, NameSheet, SettleSheet, SettingsSheet, Confirm, TenpaiSheet } from "./sheets";
 import { playerColor } from "../lib/picture";
 import { readBackedUpAt, saveBackupFile, handsSinceBackup, BACKUP_NUDGE_HANDS } from "./stats";
 
@@ -20,7 +20,7 @@ export type BoardSheet =
   | { kind: "hand"; seat: number; initial?: HandInitial; mode?: HandMode; editIndex?: number }
   | { kind: "entry"; index: number }
   | { kind: "recent" }
-  | { kind: "draw" }
+  | { kind: "draw"; editIndex?: number; initial?: DrawInitial } // editIndex: fixing that older 流局 (JP)
   | { kind: "seats"; proposal?: { seats: string[]; east: string } } // proposal: from the seat ceremony
   | { kind: "name" }
   | { kind: "lah" }
@@ -181,13 +181,15 @@ export function EventRow({ ev, deltas, match = false }: { ev: ScoreEvent; deltas
         : ev.t === "swap"
           ? `換人 · ${ev.seats.join(" · ")}`
           : ev.t === "dealer"
-            ? `莊家設定${ev.streak > 0 ? ` · 連${ev.streak}` : ""}${ev.resetRound ? " · back to 東圈東局" : ""}`
+            ? match
+              ? `${ev.newMatch ? "New match" : "莊家設定"}${ev.resetRound && !ev.newMatch ? " · back to 東一局" : ""}${ev.honba ? ` · ${ev.honba}本場` : ""}`
+              : `莊家設定${ev.streak > 0 ? ` · 連${ev.streak}` : ""}${ev.resetRound ? " · back to 東圈東局" : ""}`
             : ev.t === "jackpot"
               ? match ? "Sticks handed out" : "Jackpot handed out"
               : ev.t === "jackpotIn"
                 ? match ? "Riichi · a stick on the table" : "Paid into the Jackpot"
                 : ev.t === "zhaHu"
-                  ? `詐胡 · ${ev.pays.map((x) => fmt(x.amount)).join(" / ")}`
+                  ? `詐胡 · ${(ev.styled ? Object.values(deltas).filter((d) => d > 0) : ev.pays.map((x) => x.amount)).map(fmt).join(" / ")}`
                   : "設定 changed";
   const moved = Object.entries(deltas).filter(([, d]) => d !== 0);
   return (
@@ -305,7 +307,7 @@ export function RecentRows({
 export function winInitial(ev: Extract<ScoreEvent, { t: "win" }>, jpRules?: JpRules): HandInitial {
   const first = ev.winners[0];
   const fuOf = (w: (typeof ev.winners)[number]) => (jpRules ? { fu: keyedJpFu(w.tai, w.points, jpRules) } : {});
-  const base = { from: ev.from, jackpot: ev.jackpotTo !== undefined, patterns: first.patterns ?? [], patternsFor: first.seat, rules: first.rules, ...(jpRules && ev.bao !== undefined ? { bao: ev.bao } : {}) };
+  const base = { from: ev.from, jackpot: ev.jackpotTo !== undefined, patterns: first.patterns ?? [], patternsFor: first.seat, rules: first.rules, ...(ev.bao !== undefined ? { bao: ev.bao } : {}) };
   // (A 雙響/三響: every winner's own patterns come back with them.)
   return ev.winners.length > 1
     ? { ...base, selfDraw: false, entries: ev.winners.map((w) => ({ seat: w.seat, tai: String(w.tai), ...fuOf(w), ...(w.patterns?.length ? { patterns: w.patterns, ...(w.rules ? { rules: w.rules } : {}) } : {}) })) }
@@ -356,7 +358,11 @@ export function describeEvent(ev: ScoreEvent, state: ReplayState, i: number): st
   if (ev.t === "surrender") return `${ev.pulled} 投降`;
   if (ev.t === "jackpot") return matchOf(state) ? "Sticks handed out" : "Jackpot handed out";
   if (ev.t === "jackpotIn") return matchOf(state) ? "Riichi stick" : "Paid into the Jackpot";
-  if (ev.t === "zhaHu") return `${state.seats[ev.seat] ?? ""} 詐胡 ${fmt(ev.pays.reduce((t, x) => t + x.amount, 0))}`.trim();
+  if (ev.t === "zhaHu") {
+    // (At the style's amounts: what the replay paid, by who dealt then.)
+    const paid = ev.styled ? -(stepAt(state, i)?.deltas[state.seats[ev.seat]] ?? 0) : ev.pays.reduce((t, x) => t + x.amount, 0);
+    return `${state.seats[ev.seat] ?? ""} 詐胡 ${fmt(paid)}`.trim();
+  }
   if (ev.t === "swap") return "換人";
   if (ev.t === "dealer") return "莊家設定";
   return "設定";
@@ -401,7 +407,7 @@ export function Board({
   // open sheet (someone else's 還原, or a new entry in its place): the sheet
   // then closes rather than fix or delete whatever sits at that index now.
   const [picked, setPicked] = useState<ScoreEvent | null>(null);
-  const pickedIndex = sheet?.kind === "entry" ? sheet.index : sheet?.kind === "hand" || sheet?.kind === "jackpot" ? sheet.editIndex : undefined;
+  const pickedIndex = sheet?.kind === "entry" ? sheet.index : sheet?.kind === "hand" || sheet?.kind === "jackpot" || sheet?.kind === "draw" ? sheet.editIndex : undefined;
   const pickedGone = pickedIndex !== undefined && !sameEvent(game.events[pickedIndex], picked ?? undefined);
   useEffect(() => {
     if (!pickedGone) return;
@@ -477,7 +483,7 @@ export function Board({
   // Fixing an older hand: the sheet sees the table as it stood just before it.
   const sheetState = useMemo(
     () =>
-      (sheet?.kind === "hand" || sheet?.kind === "jackpot") && sheet.editIndex !== undefined ? replay({ ...game, events: game.events.slice(0, sheet.editIndex) }) : state,
+      (sheet?.kind === "hand" || sheet?.kind === "jackpot" || sheet?.kind === "draw") && sheet.editIndex !== undefined ? replay({ ...game, events: game.events.slice(0, sheet.editIndex) }) : state,
     [sheet, game, state],
   );
   const add = (ev: ScoreEvent, message?: string) => {
@@ -532,10 +538,11 @@ export function Board({
         initial: {
           selfDraw: false,
           patterns: [],
-          zhaHu: request.reopenOnly
+          // (A style's set 詐糊 - HK, JP - is a set penalty: back as it was.)
+          zhaHu: request.reopenOnly || zhaHuDefaults(state, caller)
             ? request.zhaHu
             : request.zhaHu.map((x) => ({ player: x.player, amount: Math.max(floor, worth(state.seats.indexOf(x.player))) })),
-          ...(request.reopenOnly ? {} : { note: `From Scoring: ${request.tai}${taiWord}${dealerNote} - each pays what it's worth to them, ${fmt(floor)} at least.` }),
+          ...(request.reopenOnly || zhaHuDefaults(state, caller) ? {} : { note: `From Scoring: ${request.tai}${taiWord}${dealerNote} - each pays what it's worth to them, ${fmt(floor)} at least.` }),
         },
       });
       onRequestDone();
@@ -559,6 +566,7 @@ export function Board({
             ? draft.entries
             : draft.entries.map((e) => (e.seat === scored ? { seat: e.seat, tai: String(request.tai), ...(request.fu !== undefined ? { fu: request.fu } : {}), patterns: request.patterns, ...(request.rules ? { rules: request.rules } : {}) } : e)),
           patternsFor: scored,
+          ...(request.bao !== undefined ? { bao: request.bao } : {}),
           ...(request.reopenOnly || request.scoring === undefined ? {} : { scoring: request.scoring }),
           ...(request.reopenOnly ? {} : { note: `From Scoring: ${state.seats[scored]} ${request.tai}${taiWord}${dealerNote}${rulesNote}.` }),
         },
@@ -567,7 +575,7 @@ export function Board({
       return;
     }
     if (request.reopenOnly) {
-      setSheet({ kind: "hand", seat, initial: { selfDraw: request.from === null, patterns: [], from: request.from ?? -1, jackpot: request.jackpot } });
+      setSheet({ kind: "hand", seat, initial: { selfDraw: request.from === null, patterns: [], from: request.from === undefined ? -1 : request.from, jackpot: request.jackpot, ...(request.bao !== undefined ? { bao: request.bao } : {}) } });
       onRequestDone();
       return;
     }
@@ -581,6 +589,7 @@ export function Board({
         patterns: request.patterns,
         rules: request.rules,
         ...(request.scoring !== undefined ? { scoring: request.scoring } : {}),
+        ...(request.bao !== undefined ? { bao: request.bao } : {}),
         // Scoring has the last word on 自摸; who dealt in carries over otherwise.
         ...(request.seat !== undefined ? { from: request.selfDraw ? null : request.from === null || request.from === undefined ? -1 : request.from, jackpot: request.jackpot } : {}),
         note:
@@ -710,7 +719,8 @@ export function Board({
     { label: "還原", icon: Icons.undo, onClick: () => undo(), disabled: game.events.length === 0 },
     { label: "重做", icon: Icons.redo, onClick: () => redo(), disabled: !canRedo(game) },
     { label: "座位", icon: Icons.seat, onClick: () => setSheet({ kind: "seats" }) },
-    { label: "拉踢", icon: Icons.lah, onClick: () => setSheet({ kind: "lah" }), badge: state.lahs.length || undefined },
+    // (A style whose engine pays - HK, JP - has no 拉 / 踢.)
+    ...(enginePays(game.style) ? [] : [{ label: "拉踢", icon: Icons.lah, onClick: () => setSheet({ kind: "lah" }), badge: state.lahs.length || undefined }]),
     { label: "最近", icon: Icons.recent, onClick: () => setSheet({ kind: "recent" }) },
     { label: "設定", icon: Icons.settings, onClick: () => setSheet({ kind: "settings" }) },
     ...(live ? [{ label: "線上", icon: Icons.live, onClick: live.onOpen, on: live.on }] : []),
@@ -1027,6 +1037,7 @@ export function Board({
                 from: ask.from,
                 fromName: ask.from !== null && ask.from >= 0 ? state.seats[ask.from] : null,
                 jackpot: ask.jackpot,
+                ...(ask.bao !== undefined ? { bao: ask.bao } : {}),
                 roundWind: (state.roundWind + 1) as 1 | 2 | 3 | 4,
                 seatWind: (((seat - state.dealer + SEATS) % SEATS) + 1) as 1 | 2 | 3 | 4,
                 scan: ask.scan,
@@ -1051,7 +1062,8 @@ export function Board({
       {sheet?.kind === "entry" && !pickedGone && (
         <EntrySheet
           label={describeEvent(game.events[sheet.index], state, sheet.index)}
-          canEdit={["win", "bonus", "zhaHu", "jackpot", "jackpotIn"].includes(game.events[sheet.index]?.t ?? "")}
+          // (A JP 流局 holds who was tenpai - it pays, and keeps or passes the deal.)
+          canEdit={["win", "bonus", "zhaHu", "jackpot", "jackpotIn", ...(matchOf(state) ? ["draw"] : [])].includes(game.events[sheet.index]?.t ?? "")}
           onEdit={() => {
             const ev = game.events[sheet.index];
             if (ev?.t === "win") setSheet({ kind: "hand", seat: ev.winners[0].seat, initial: winInitial(ev, matchOf(state) ? (rulesFor(styleOf(state.style), state.styleRules) as JpRules) : undefined), editIndex: sheet.index });
@@ -1063,8 +1075,10 @@ export function Board({
                 initial: { selfDraw: false, patterns: [], bonus: { kind: ev.kind, other: ev.other ?? null, amount: ev.amount, ...(ev.name ? { name: ev.name } : {}) } },
                 editIndex: sheet.index,
               });
+            if (ev?.t === "draw")
+              setSheet({ kind: "draw", editIndex: sheet.index, initial: { tenpai: ev.tenpai ?? [], nagashi: ev.nagashi ?? [], abortive: ev.abortive } });
             if (ev?.t === "zhaHu")
-              setSheet({ kind: "hand", seat: ev.seat, mode: "zhaHu", initial: { selfDraw: false, patterns: [], zhaHu: ev.pays }, editIndex: sheet.index });
+              setSheet({ kind: "hand", seat: ev.seat, mode: "zhaHu", initial: { selfDraw: false, patterns: [], ...(ev.styled ? {} : { zhaHu: ev.pays }) }, editIndex: sheet.index });
             if (ev?.t === "jackpot" || ev?.t === "jackpotIn")
               setSheet({ kind: "jackpot", editIndex: sheet.index, initial: { mode: ev.t === "jackpot" ? "out" : "in", shares: ev.shares } });
           }}
@@ -1092,7 +1106,20 @@ export function Board({
           onClose={close}
         />
       )}
-      {sheet?.kind === "draw" && matchOf(state) && <TenpaiSheet store={store} state={state} onDone={(ev) => add(ev, "Recorded the draw")} onClose={close} />}
+      {sheet?.kind === "draw" && matchOf(state) && !pickedGone && (
+        <TenpaiSheet
+          store={store}
+          state={sheetState}
+          initial={sheet.initial}
+          onDone={(ev) => {
+            if (sheet.editIndex === undefined) return add(ev, "Recorded the draw");
+            update(replaceEvent(game, sheet.editIndex, ev));
+            close();
+            flash("Entry fixed - later hands updated");
+          }}
+          onClose={close}
+        />
+      )}
       {sheet?.kind === "draw" && !matchOf(state) && (
         <Confirm
           title="流局？"

@@ -17,6 +17,16 @@ describe("擲骰's wall on the WebGL felt", () => {
     }
   });
 
+  it("is 17 stacks a side for a wall without bonus tiles (JP's 136), still inside the border", () => {
+    const { pieces } = wallScene(350, null, 17);
+    expect(pieces.length).toBe(4 * 17 * 2);
+    for (const p of pieces) {
+      const [x, y] = centre(p.m);
+      expect(Math.min(x, y)).toBeGreaterThan(16);
+      expect(Math.max(x, y)).toBeLessThan(350 - 16);
+    }
+  });
+
   it("rims the counted run in gold and opens the gap after it - on that side only", () => {
     const whole = wallScene(350, null).pieces;
     const broken = wallScene(350, { side: "right", gapAfter: 10 });

@@ -49,6 +49,7 @@ export interface RecordRequest {
   seat?: number;
   from?: number | null;
   jackpot?: boolean;
+  bao?: number; // the 包 picked on the sheet (HK 自摸 / JP 役滿), kept through Scoring
   // Cancelled on Scoring: just reopen that sheet as it was, with no tai.
   reopenOnly?: boolean;
   draft?: ScoreHandRequest["draft"]; // a 雙響/三響 sheet to put back together
@@ -70,6 +71,7 @@ export interface ScoreHandRequest {
   from: number | null; // null = 自摸, -1 = not picked yet
   fromName: string | null;
   jackpot: boolean;
+  bao?: number; // the sheet's 包, to bring back with the hand
   roundWind: 1 | 2 | 3 | 4;
   seatWind: 1 | 2 | 3 | 4;
   scan: boolean; // open the camera straight away

@@ -2,7 +2,7 @@
 // past games and backups.
 
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { exportScores, matchOf, mergeScores, parseBackup, patternNoteCount, withoutPatternNotes, replay, replayCached, type HandResult, type ReplayState, type ScoreGame, type ScoreStore, playTimes } from "@mjwaits/shared/engine/ledger";
+import { enginePays, exportScores, matchOf, mergeScores, parseBackup, patternNoteCount, withoutPatternNotes, replay, replayCached, type HandResult, type ReplayState, type ScoreGame, type ScoreStore, playTimes } from "@mjwaits/shared/engine/ledger";
 import { sheetCsv, sheetRows, type SheetRow } from "../lib/scoreViews";
 import { careerPlayerStats, careerStats, careerTrend, smoothed, periodKey, periodLabel, periodsOf, type Period, headToHead, marks, patternCounts, handsByPlayer, type WonHand, playerStats, rankedBy, RECENT_HANDS, SEAT_WINDS, POSITIONS, trend, trendSummary, type PlayerStats, type Swing, type SeatLine, type PositionLine } from "../lib/scoreStats";
 import { fmt, signed, pct, tone, colorOf, Icons, SectionHead, Monogram, Sheet, Segmented, Sparkline } from "./shared";
@@ -163,9 +163,11 @@ export const signedDp = (n: number | null) => (n === null ? "–" : signed(Math.
 
 // Cantonese for each stat, a few words of English under it, in the style's
 // unit (番, or another style's own).
-export const statGroups = (unit: string): { zh: string; en: string; rows: StatRow[] }[] => {
+// (A match style's pot is its 立直 sticks; a style whose engine pays has no 拉 / 踢 / 反雪 - nor,
+// past a match, any pot: HK.)
+export const statGroups = (unit: string, { match = false, noLah = false }: { match?: boolean; noLah?: boolean } = {}): { zh: string; en: string; rows: StatRow[] }[] => {
   const en = unit === "番" ? "farn" : unit;
-  return [
+  const groups: { zh: string; en: string; rows: StatRow[] }[] = [
   {
     zh: "戰績",
     en: "Record",
@@ -216,8 +218,10 @@ export const statGroups = (unit: string): { zh: string; en: string; rows: StatRo
       { key: "discardGain", zh: "食糊贏", en: "Won off discards", show: (s) => signed(s.discardGain), tone: (s) => s.discardGain },
       { key: "discardLoss", zh: "出銃輸", en: "Lost dealing in", show: (s) => fmt(s.discardLoss), tone: (s) => s.discardLoss },
       { key: "selfDrawLoss", zh: "被自摸輸", en: "Paid on others' 自摸", show: (s) => fmt(s.selfDrawLoss), tone: (s) => s.selfDrawLoss },
+      // (HK 半銃: the two who didn't throw it pay too.)
+      ...(noLah && !match ? [{ key: "sideLoss", zh: "陪銃輸", en: "Paid on others' deal-ins", show: (s) => fmt(s.sideLoss), tone: (s) => s.sideLoss } satisfies StatRow] : []),
       { key: "bonus", zh: "獎罰", en: "Bonuses and 詐胡", show: (s) => signed(s.bonus), tone: (s) => s.bonus },
-      { key: "jackpot", zh: "彩池", en: "Jackpot won", show: (s) => fmt(s.jackpot) },
+      ...(match ? [{ key: "jackpot", zh: "立直棒", en: "Riichi sticks won", show: (s) => fmt(s.jackpot) } satisfies StatRow] : noLah ? [] : [{ key: "jackpot", zh: "彩池", en: "Jackpot won", show: (s) => fmt(s.jackpot) } satisfies StatRow]),
     ],
   },
   {
@@ -252,6 +256,7 @@ export const statGroups = (unit: string): { zh: string; en: string; rows: StatRo
     ],
   },
   ];
+  return noLah ? groups.filter((g) => g.zh !== "拉踢") : groups;
 };
 
 // Where a player's points came from and went: gains to the right of the
@@ -265,6 +270,7 @@ export function PointsBar({ s }: { s: PlayerStats }) {
   const losses = [
     { label: "出銃", value: -s.discardLoss, cls: "is-l1" },
     { label: "被自摸", value: -s.selfDrawLoss, cls: "is-l2" },
+    { label: "陪銃", value: -(s.sideLoss ?? 0), cls: "is-l4" },
     { label: "獎罰", value: Math.max(0, -s.bonus), cls: "is-l3" },
   ].filter((x) => x.value > 0);
   const gain = gains.reduce((t, x) => t + x.value, 0);
@@ -433,7 +439,7 @@ export function PlayerCard({
   picture?: { title: string; file: (player: string) => string };
 }) {
   const s = stats[index];
-  const STAT_GROUPS = useMemo(() => statGroups(STYLE_LABEL[style].unit), [style]);
+  const STAT_GROUPS = useMemo(() => statGroups(STYLE_LABEL[style].unit, { match: !!matchOf({ style }), noLah: enginePays(style) }), [style]);
   const markFor = useMemo(() => Object.fromEntries(STAT_GROUPS.flatMap((g) => g.rows).map((r) => [r.key, marks(stats, r.key)])), [STAT_GROUPS, stats]);
   const values = seriesOf(s.player);
   const rank = stats.slice().sort((a, b) => b.net - a.net).findIndex((x) => x.player === s.player) + 1;

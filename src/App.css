@@ -10555,6 +10555,7 @@ details.sc-stat-group:not([open]) {
 .sc-pointsbar .is-l1 { background: var(--sc-neg); }
 .sc-pointsbar .is-l2 { background: color-mix(in srgb, var(--sc-neg) 60%, white); }
 .sc-pointsbar .is-l3 { background: color-mix(in srgb, var(--sc-neg) 30%, white); }
+.sc-pointsbar .is-l4 { background: color-mix(in srgb, var(--sc-neg) 45%, white); }
 
 .sc-pointsbar-legend {
   display: flex;

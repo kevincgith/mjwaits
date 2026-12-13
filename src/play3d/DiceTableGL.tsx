@@ -7,7 +7,7 @@ import { useRef, type RefObject } from "react";
 import { FeltGL, type FeltScene } from "./FeltGL";
 import { laidDice, diceScene, throwDice, THROW_FPS, type Block, type Box, type Thrown } from "./dice";
 import { cardBlocks, cardsScene, paintCardFaces, type SeatCard } from "./cards";
-import { seatsScene, tileBlocks, wallFence, wallScene, type SeatsTable, type WallBreakAt } from "./diceScenes";
+import { seatsScene, tileBlocks, WALL_STACKS, wallFence, wallScene, type SeatsTable, type WallBreakAt } from "./diceScenes";
 
 export type { SeatCard, SeatsTable, WallBreakAt };
 
@@ -96,7 +96,7 @@ export function SeatTilesGL({ feltRef, table, cards, dice, onThrown }: { feltRef
   return <FeltGL feltRef={feltRef} scene={scene} look={`${JSON.stringify(table)}|${JSON.stringify(cards)}|${dice?.key ?? ""}`} />;
 }
 
-export function WallTilesGL({ feltRef, brk, dice, onThrown }: { feltRef: RefObject<HTMLElement | null>; brk: WallBreakAt | null; dice: DiceOnTable | null; onThrown?: OnThrown }) {
-  const onTable = useDice(dice, { land: WALL_LAND, fence: wallFence }, onThrown);
-  return <FeltGL feltRef={feltRef} scene={(w) => withDice(wallScene(w, brk), onTable(w))} look={`${brk ? `${brk.side}${brk.gapAfter}` : ""}|${dice?.key ?? ""}`} />;
+export function WallTilesGL({ feltRef, brk, dice, onThrown, stacks = WALL_STACKS }: { feltRef: RefObject<HTMLElement | null>; brk: WallBreakAt | null; dice: DiceOnTable | null; onThrown?: OnThrown; stacks?: number }) {
+  const onTable = useDice(dice, { land: WALL_LAND, fence: (w) => wallFence(w, stacks) }, onThrown);
+  return <FeltGL feltRef={feltRef} scene={(w) => withDice(wallScene(w, brk, stacks), onTable(w))} look={`${stacks}|${brk ? `${brk.side}${brk.gapAfter}` : ""}|${dice?.key ?? ""}`} />;
 }

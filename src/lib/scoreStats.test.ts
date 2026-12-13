@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, newGame, replay, type ScoreEvent, type ScoreGame } from "@mjwaits/shared/engine/ledger";
+import { DEFAULT_HK_RULES } from "@mjwaits/shared/engine/styles/hkScoring";
 import { careerPlayerStats, careerStats, careerTrend, smoothed, periodKey, periodLabel, periodsOf, headToHead, marks, patternCounts, handsByPlayer, playerStats, rankedBy, trend, trendSummary } from "./scoreStats";
 
 const PLAIN = { ...DEFAULT_SETTINGS, dealerTai: 0, streakTai: 0, jackpot: false };
@@ -335,5 +336,45 @@ describe("handsByPlayer's tai", () => {
     // A deals (莊 1 tai) and wins 10 off B: paid on 11.
     const g = { ...newGame(["A", "B", "C", "D"], 0, { ...PLAIN, dealerTai: 1 }), events: [win(0, 10, 1)] };
     expect(handsByPlayer(replay(g))[0].hands[0].tai).toBe(11);
+  });
+});
+
+describe("JP career firsts", () => {
+  it("go by the summed final scores, as 結帳 settles - not raw points over matches", async () => {
+    const { newGame, withEvent, DEFAULT_SETTINGS } = await import("@mjwaits/shared/engine/ledger");
+    let g = newGame(["A", "B", "C", "D"], 0, DEFAULT_SETTINGS, "jp");
+    // Match 1: A's yakuman off B. Matches 2 and 3: C wins each, small.
+    g = withEvent(g, { t: "win", at: 1, winners: [{ seat: 0, tai: 13, points: 8000 }], from: 1, source: "quick" });
+    for (const at of [2, 4]) {
+      g = withEvent(g, { t: "dealer", at, seat: 0, streak: 0, resetRound: true, newMatch: true });
+      g = withEvent(g, { t: "win", at: at + 1, winners: [{ seat: 2, tai: 1, points: 240 }], from: 0, source: "quick" });
+    }
+    const c = careerStats([g]);
+    expect(c.find((x) => x.player === "C")?.firsts).toBe(1);
+    expect(c.find((x) => x.player === "A")?.firsts).toBe(0);
+  });
+});
+
+describe("JP 牌型 counts", () => {
+  it("name a counted line without one hand's count", async () => {
+    const { newGame, withEvent, DEFAULT_SETTINGS, replay } = await import("@mjwaits/shared/engine/ledger");
+    let g = newGame(["A", "B", "C", "D"], 0, DEFAULT_SETTINGS, "jp");
+    g = withEvent(g, { t: "win", at: 1, winners: [{ seat: 0, tai: 3, points: 960, patterns: [{ id: "dora", name: "寶牌 ×2", tai: 2 }] }], from: 1, source: "quick" });
+    g = withEvent(g, { t: "win", at: 2, winners: [{ seat: 1, tai: 2, points: 480, patterns: [{ id: "dora", name: "寶牌", tai: 1 }] }], from: 2, source: "quick" });
+    expect(patternCounts(replay(g)).find((p) => p.count === 2)?.name).toBe("寶牌");
+  });
+});
+
+describe("HK 半銃 in Stats", () => {
+  it("counts what the other two pay on a discard as 陪銃, apart from the discarder's 出銃", () => {
+    const g: ScoreGame = { ...newGame(["A", "B", "C", "D"], 0, PLAIN, "hk", { ...DEFAULT_HK_RULES, discardPays: "half" }), events: [win(0, 3, 2)] };
+    const state = replay(g);
+    const s = Object.fromEntries(playerStats(state, g).map((x) => [x.player, x]));
+    // 3番 半辣: the discarder 2× (8), the others 1× (4) each.
+    expect(s.C.discardLoss).toBe(state.totals.C);
+    expect(s.B.sideLoss).toBe(state.totals.B);
+    expect(s.B.sideLoss).toBeLessThan(0);
+    expect(s.C.sideLoss).toBe(0);
+    expect(s.B.discardLoss + s.B.selfDrawLoss).toBe(0);
   });
 });

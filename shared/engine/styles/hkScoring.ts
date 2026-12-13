@@ -315,14 +315,17 @@ function tilePatterns(all: Tile[]): Partial<Record<HkPatternId, number>> {
   return out;
 }
 
-function bonusPatterns(bonus: BonusTile[], seat: Wind): Partial<Record<HkPatternId, number>> {
+// (A pattern set to 0番 gives way to the smaller one it replaces, as settle does: with
+// 一台花 off, a full set's seat flower counts as 正花.)
+function bonusPatterns(bonus: BonusTile[], seat: Wind, rules: HkRules): Partial<Record<HkPatternId, number>> {
+  const setsCount = fanOf(rules, "flower-set") !== 0;
   if (!bonus.length) return { "no-flowers": 1 };
   const out: Partial<Record<HkPatternId, number>> = {};
   let sets = 0;
   let seatFlowers = 0;
   for (const kind of ["flower", "season"] as const) {
     const held = bonus.filter((b) => b.kind === kind);
-    if (new Set(held.map((b) => b.rank)).size === 4) sets++;
+    if (setsCount && new Set(held.map((b) => b.rank)).size === 4) sets++;
     else if (held.some((b) => b.rank === seat)) seatFlowers++;
   }
   if (sets) out["flower-set"] = sets;
@@ -333,7 +336,7 @@ function bonusPatterns(bonus: BonusTile[], seat: Wind): Partial<Record<HkPattern
 /** What the bonus tiles alone are worth under these rules (無花 / 正花 / 一台花), 番. */
 export function hkBonusFan(bonus: BonusTile[], seat: Wind, rules: HkRules = DEFAULT_HK_RULES): number {
   if (!rules.flowers) return 0;
-  const counts = bonusPatterns(bonus, seat);
+  const counts = bonusPatterns(bonus, seat, rules);
   let fan = 0;
   for (const id of Object.keys(counts) as HkPatternId[]) {
     const v = fanOf(rules, id);
@@ -442,7 +445,7 @@ export function scoreHkHand(parsed: ParsedScoringHand, ctx: HkContext = DEFAULT_
   const all = [...parsed.declaredMelds.flatMap((m) => m.tiles), ...free];
 
   // (No 花 番 in a game played without flowers.)
-  const common = { ...tilePatterns(all), ...(rules.flowers ? bonusPatterns(parsed.bonusTiles, ctx.seatWind) : {}), ...situationPatterns(ctx) };
+  const common = { ...tilePatterns(all), ...(rules.flowers ? bonusPatterns(parsed.bonusTiles, ctx.seatWind, rules) : {}), ...situationPatterns(ctx) };
   const candidates: HkScore[] = [];
 
   const special = hkSpecialHand(free, meldsNeeded, { sevenPairs: rules.sevenPairs });
@@ -481,6 +484,7 @@ export function scoreHkFlowerWin(parsed: ParsedScoringHand, ctx: HkContext, rule
   const n = parsed.bonusTiles.length;
   if (!rules.flowers || n < 7) return null;
   const { "self-draw": _selfDraw, ...situation } = situationPatterns({ ...ctx, heavenly: "none", robKong: false });
-  const counts: Partial<Record<HkPatternId, number>> = { ...situation, [n >= 8 ? "big-flower-win" : "small-flower-win"]: 1 };
+  // (All eight hold seven too: with 大花糊 at 0番, 小花糊 is what's left - settle drops it otherwise.)
+  const counts: Partial<Record<HkPatternId, number>> = { ...situation, "small-flower-win": 1, ...(n >= 8 ? { "big-flower-win": 1 } : {}) };
   return settle(counts, rules, { shape: "flowers", tiles: [...parsed.declaredMelds.flatMap((m) => m.tiles), ...parsed.freeTiles] });
 }

@@ -102,6 +102,19 @@ describe("HK scoring - big hands", () => {
     expect(score("1359m2468t1357b", { flowerWin: true, selfDraw: true }, { flowers: false }, seven)).toBeNull();
   });
 
+  it("a flower pattern set to 0番 gives way to the smaller one, as the others do", () => {
+    const season = (rank: 1 | 2 | 3 | 4): BonusTile => ({ kind: "season", rank });
+    const fullSet = [flower(1), flower(2), flower(3), flower(4)];
+    const hand = "123m456m789t234b55z";
+    // 一台花 off: the set's seat flower is still 正花.
+    expect(parts(score(hand, { selfDraw: true, seatWind: 2 }, {}, fullSet))).toEqual(["all-runs:1", "self-draw:1", "flower-set:2"]);
+    expect(parts(score(hand, { selfDraw: true, seatWind: 2 }, { fan: { ...DEFAULT_HK_RULES.fan, "flower-set": 0 } }, fullSet))).toEqual(["all-runs:1", "self-draw:1", "seat-flower:1"]);
+    // 大花糊 off: all eight still make 小花糊.
+    const eight = [...fullSet, season(1), season(2), season(3), season(4)];
+    expect(parts(score("1359m2468t1357b", { flowerWin: true, selfDraw: true }, { fan: { ...DEFAULT_HK_RULES.fan, "big-flower-win": 0 } }, eight))).toEqual(["small-flower-win:3"]);
+    expect(score("1359m2468t1357b", { flowerWin: true, selfDraw: true }, {}, eight)?.matched.map((m) => m.id)).toEqual(["big-flower-win"]);
+  });
+
   it("stops at 爆棚", () => {
     // 清一色 7 + 對對糊 3 + 門前清 + 自摸 = 12 → 10.
     const r = score("111m333m555m777m99m", { selfDraw: true }, {}, [flower(3)]);
