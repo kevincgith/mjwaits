@@ -10160,20 +10160,20 @@
      },
      {
       "t": "win",
-      "at": 1896,
+      "at": 1903,
       "winners": [
        {
-        "seat": 0,
-        "tai": 3,
+        "seat": 1,
+        "tai": 5,
         "patterns": [
          {
-          "id": "dragon",
-          "name": "三元牌",
-          "tai": 1
+          "id": "half-flush",
+          "name": "混一色",
+          "tai": 3
          },
          {
-          "id": "self-draw",
-          "name": "自摸",
+          "id": "seat-wind",
+          "name": "門風",
           "tai": 1
          },
          {
@@ -10184,7 +10184,7 @@
         ]
        }
       ],
-      "from": null,
+      "from": 3,
       "source": "scoring"
      }
     ],

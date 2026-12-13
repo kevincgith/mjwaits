@@ -305,7 +305,7 @@ export function RecentRows({
 export function winInitial(ev: Extract<ScoreEvent, { t: "win" }>, jpRules?: JpRules): HandInitial {
   const first = ev.winners[0];
   const fuOf = (w: (typeof ev.winners)[number]) => (jpRules ? { fu: keyedJpFu(w.tai, w.points, jpRules) } : {});
-  const base = { from: ev.from, jackpot: ev.jackpotTo !== undefined, patterns: first.patterns ?? [], patternsFor: first.seat, rules: first.rules };
+  const base = { from: ev.from, jackpot: ev.jackpotTo !== undefined, patterns: first.patterns ?? [], patternsFor: first.seat, rules: first.rules, ...(jpRules && ev.bao !== undefined ? { bao: ev.bao } : {}) };
   // (A 雙響/三響: every winner's own patterns come back with them.)
   return ev.winners.length > 1
     ? { ...base, selfDraw: false, entries: ev.winners.map((w) => ({ seat: w.seat, tai: String(w.tai), ...fuOf(w), ...(w.patterns?.length ? { patterns: w.patterns, ...(w.rules ? { rules: w.rules } : {}) } : {}) })) }

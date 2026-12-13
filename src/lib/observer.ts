@@ -2,7 +2,7 @@
 // sends this phone all four hands, and how much of it is shown is this screen's
 // choice - from one player's seat, from the corner between two, or all of it.
 
-import type { GameState } from "@mjwaits/shared/engine/game";
+import { playFeatures, type GameState } from "@mjwaits/shared/engine/game";
 import { allTileKinds, tileKey, type Tile } from "@mjwaits/shared/engine/mahjong";
 import type { MeldView, SeatView, TableView } from "@mjwaits/shared/engine/view";
 
@@ -18,12 +18,13 @@ export const seatsSeen = ({ mode, seat }: Observe): number[] => (mode === "pov" 
 
 const hidden = (m: MeldView): MeldView => ("hidden" in m || !(m.kind === "kong" && m.concealed) ? m : { kind: "kong", concealed: true, hidden: true, from: null });
 
-function closed(p: SeatView): SeatView {
+// (`kongsShown`: JP's 暗槓 are declared face up - left as they are.)
+function closed(p: SeatView, kongsShown: boolean): SeatView {
   const { overWater: _overWater, passedWin: _passedWin, passedPung: _passedPung, passedPungs: _passedPungs, threw: _threw, ...rest } = p;
   return {
     ...rest,
     hand: null,
-    melds: p.melds.map(hidden),
+    melds: kongsShown ? p.melds : p.melds.map(hidden),
     ...(p.riichi ? { riichi: { state: p.riichi.state, discard: p.riichi.discard, ippatsu: p.riichi.ippatsu } } : {}),
   };
 }
@@ -35,10 +36,11 @@ export function observedView(view: TableView, observe: Observe): TableView {
   const seen = seatsSeen(observe);
   const shows = (seat: number) => view.phase.kind === "over" || seen.includes(seat);
   const ph = view.phase;
+  const kongsShown = !!playFeatures({ style: view.style, styleRules: view.styleRules }).concealedKongShown;
   return {
     ...view,
     you: observe.seat,
-    players: view.players.map((p, seat) => (shows(seat) ? p : closed(p))),
+    players: view.players.map((p, seat) => (shows(seat) ? p : closed(p, kongsShown))),
     phase:
       ph.kind === "turn" && !seen.includes(ph.seat)
         ? { kind: "turn", seat: ph.seat, drawn: null, ...(ph.drew ? { drew: true as const } : {}), replacement: ph.replacement, ...(ph.chain ? { chain: ph.chain } : {}) }

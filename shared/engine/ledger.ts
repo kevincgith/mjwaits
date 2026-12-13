@@ -196,6 +196,13 @@ export function matchDrawPayments(state: Pick<ReplayState, "dealer"> & Partial<P
   return engine.drawPayments([0, 1, 2, 3].map((seat) => !!ev.tenpai?.includes(seat)), state.dealer, rules);
 }
 
+// Whether a keyed 流局 can be a 流し満貫 at this table (JP, with it on).
+export function matchNagashiOn(state: Partial<Pick<ReplayState, "style" | "styleRules">>): boolean {
+  const engine = engineFor(styleOf(state.style));
+  const rules = rulesFor(styleOf(state.style), state.styleRules) as { nagashi?: boolean };
+  return !engine.builtIn && !!engine.nagashiPayments && rules.nagashi !== false;
+}
+
 // Whether the dealer's own win keeps the deal (連莊): yes, unless the style
 // says not (HK's 設定 can).
 export function winKeepsDealer(state: Partial<Pick<ReplayState, "style" | "styleRules">>): boolean {
@@ -300,7 +307,7 @@ type ScoreEventBody =
   | { t: "swap"; at: number; seats: string[] } // the whole new seating
   // resetRound: back to 東圈東局 from this dealer. Or `round` sets any 風局:
   // wind 0-3 (東南西北) and hand 0-3 (this dealer's 東局 … 北局).
-  | { t: "dealer"; at: number; seat: number; streak: number; resetRound: boolean; round?: { wind: number; hand: number }; newMatch?: boolean }
+  | { t: "dealer"; at: number; seat: number; streak: number; resetRound: boolean; round?: { wind: number; hand: number }; newMatch?: boolean; honba?: number }
   | { t: "settings"; at: number; settings: ScoreSettings };
 
 export interface ScoreGame {
@@ -387,6 +394,9 @@ export interface ReplayState {
   // nets before it (what an online 終局 shows if the next is barely dealt).
   matchHands?: number;
   lastMatch?: Record<string, number>;
+  // ...and the final scores (ウマ / オカ in) of every match finished, summed by
+  // player - what 結帳 settles, with the match in play's.
+  matchScores?: Record<string, number>;
   dealer: number;
   streak: number;
   roundWind: number; // 0-3
@@ -834,7 +844,15 @@ export function replay(game: ScoreGame): ReplayState {
         state.streak = ev.streak;
         // (A match started over: no 本場 - and, a new match, its points from the start.)
         if (ev.resetRound) state.honba = 0;
+        // (Set by hand - a JP match keyed from partway through.)
+        if (ev.honba !== undefined) state.honba = ev.honba;
         if (ev.newMatch) {
+          // (Scored before the next match's start resets the 起莊 seat, below.)
+          const done = state.hands.length > 0 && state.matchHands !== 0 ? matchStandings(state) : null;
+          if (done) {
+            const sums = (state.matchScores ??= {});
+            for (const st of done) sums[state.seats[st.seat]] = Math.round(((sums[state.seats[st.seat]] ?? 0) + st.score) * 10) / 10;
+          }
           const base = state.matchBase ?? {};
           state.lastMatch = Object.fromEntries(Object.entries(state.totals).map(([p, n]) => [p, n - (base[p] ?? 0)]));
           state.matchBase = { ...state.totals };
@@ -875,6 +893,18 @@ export function replay(game: ScoreGame): ReplayState {
 
 // 結帳: the fewest payments that settle everyone up - the biggest loser
 // pays the biggest winner, repeatedly - with every amount × `multiplier`.
+// A match style's game as 結帳 settles it: each player's final scores (JP:
+// thousands, with ウマ / オカ) - every finished match's and the one in play's,
+// if it has a hand. Null for any other game (settled on its totals).
+export function matchSettleScores(state: ReplayState): Record<string, number> | null {
+  if (!matchOf(state)) return null;
+  const now = state.matchHands === 0 ? null : matchStandings(state);
+  if (!now && !state.matchScores) return null;
+  const out: Record<string, number> = { ...(state.matchScores ?? {}) };
+  for (const st of now ?? []) out[state.seats[st.seat]] = Math.round(((out[state.seats[st.seat]] ?? 0) + st.score) * 10) / 10;
+  return out;
+}
+
 export function settle(totals: Record<string, number>, multiplier = 1): { from: string; to: string; amount: number }[] {
   const debtors = Object.entries(totals)
     .filter(([, v]) => v < 0)

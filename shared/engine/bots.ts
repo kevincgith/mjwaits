@@ -967,12 +967,30 @@ function botTurnChosen(s: GameState, own: BotProfile, rng: Rng): { move: TurnMov
 // wait with live tiles; a wider wait and a concealed hand (門清叮 is 10
 // tai, plain 叮 5) make it likelier, scaled by the profile's appetite.
 function shouldRiichi(s: GameState, seat: number, choice: DiscardChoice, profile: BotProfile, rng: Rng): boolean {
-  if (profile.riichi <= 0 || choice.shanten !== 0 || choice.acceptance < 2) return false;
+  if (choice.shanten !== 0 || choice.acceptance < 1) return false;
   if (!riichiDiscards(s, seat).some((t) => sameTile(t, choice.tile))) return false;
+  // JP: ready with no 役 but リーチ - it's that or win by 自摸 alone, so declare.
+  if (playFeatures(s).riichiRules && !damaRons(s, seat, removeTiles(s.players[seat].hand, [choice.tile]))) return true;
+  if (profile.riichi <= 0 || choice.acceptance < 2) return false;
   const concealed = s.players[seat].melds.every((m) => m.concealed);
   const wide = Math.min(1, choice.acceptance / 8);
   const want = profile.riichi * (0.35 + 0.65 * wide) * (concealed ? 1 : 0.6);
   return rng() < want;
+}
+
+// Whether a ready hand (`rest`, after its discard) could win off a discard
+// as it is - undeclared: some wait scores a 役 without リーチ.
+function damaRons(s: GameState, seat: number, rest: Tile[]): boolean {
+  const p = s.players[seat];
+  for (const w of handWaits(s, rest, meldsNeeded(p, s))) {
+    const won = { ...s, players: s.players.map((pl, i) => (i === seat ? { ...pl, hand: [...rest, w] } : pl)) };
+    try {
+      if (styleScoreWin(won, seat, (seat + 1) % SEATS, w, null)?.isWin) return true;
+    } catch {
+      // (Not scorable: no help.)
+    }
+  }
+  return false;
 }
 
 // The tai a win off the tile up for claiming would score - worked out as the

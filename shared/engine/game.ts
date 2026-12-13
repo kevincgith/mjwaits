@@ -894,6 +894,9 @@ export function furiten(p: Player, t?: TableStyle): boolean {
 // Whether `seat` may 自摸 now: a winning hand, not passed up, worth a win.
 export function canSelfDraw(s: GameState, seat: number): boolean {
   if (s.phase.kind !== "turn" || s.phase.seat !== seat || s.phase.owed) return false;
+  // (Straight after a 上 / 碰 nothing's been drawn: a hand the call made whole
+  // throws - a win off that tile was the ロン, passed or barred.)
+  if (justClaimed(s.phase)) return false;
   const p = s.players[seat];
   if (!canWin(p, undefined, s)) return false;
   return winWorthIt(s, seat, null, s.phase.drawn ?? p.hand[p.hand.length - 1], s.phase.chain ?? null, false);

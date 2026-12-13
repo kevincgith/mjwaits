@@ -191,3 +191,36 @@ describe("ledger - a JP match finished and the next dealt", () => {
     expect(replay(withEvent(g, { t: "draw", at: 3, tenpai: [] })).matchHands).toBe(1);
   });
 });
+
+describe("ledger - a JP game settled, and set by hand", () => {
+  const jpg = () => newGame(seats, 0, DEFAULT_SETTINGS, "jp");
+  it("結帳 settles each match's final scores (uma / oka in), summed over matches", async () => {
+    const { matchSettleScores } = await import("./ledger");
+    let g = jpg();
+    g = withEvent(g, { t: "draw", at: 1, tenpai: [2] });
+    const one = replay(g);
+    const now = matchSettleScores(one)!;
+    expect(Object.values(now).reduce((a, b) => a + b, 0)).toBeCloseTo(0, 5);
+    expect(now.C).toBeGreaterThan(now.A);
+    g = withEvent(g, { t: "dealer", at: 2, seat: 0, streak: 0, resetRound: true, newMatch: true });
+    const between = replay(g);
+    expect(between.matchScores).toEqual(now);
+    expect(matchSettleScores(between)).toEqual(now);
+    g = withEvent(g, { t: "draw", at: 3, tenpai: [2] });
+    const two = matchSettleScores(replay(g))!;
+    expect(two.C).toBeCloseTo(2 * now.C, 5);
+  });
+  it("a dealer event can set the 本場", () => {
+    const g = withEvent(jpg(), { t: "dealer", at: 1, seat: 1, streak: 0, resetRound: false, honba: 2 });
+    expect(replay(g).honba).toBe(2);
+    expect(checkGame(g).ok).toBe(true);
+  });
+  it("a keyed 流し滿貫 is paid as a 滿貫 自摸", () => {
+    const r = replay(withEvent(jpg(), { t: "draw", at: 1, tenpai: [], nagashi: [2] }));
+    expect(r.totals).toEqual({ A: -4000, B: -2000, C: 8000, D: -2000 });
+  });
+  it("a keyed 役滿 with 包: the liable player pays it all on a 自摸", () => {
+    const r = replay(withEvent(jpg(), { t: "win", at: 1, winners: [{ seat: 1, tai: 13, points: 8000 }], from: null, source: "quick", bao: 2 }));
+    expect(r.totals).toEqual({ A: 0, B: 32000, C: -32000, D: 0 });
+  });
+});
