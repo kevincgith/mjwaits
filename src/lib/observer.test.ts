@@ -69,3 +69,14 @@ describe("remembering an observer's view", () => {
     }
   });
 });
+
+describe("watching a JP table", () => {
+  it("keeps a seat's 暗槓 face up, as JP declares it, though the hand is closed", async () => {
+    const { parseHand } = await import("@mjwaits/shared/engine/mahjong");
+    let s = dealHand({ dealer: 0, roundWind: 1, dealerStreak: 0, style: "jp" } as never);
+    s = { ...s, players: s.players.map((p, i) => (i === 2 ? { ...p, melds: [{ kind: "kong" as const, tiles: parseHand("9999m"), concealed: true, from: null }] } : p)) };
+    const seen = observedView(viewFor(s, -1, () => true, true), { mode: "pov", seat: 0 });
+    const kong = seen.players[2].melds[0];
+    expect("hidden" in kong).toBe(false);
+  });
+});

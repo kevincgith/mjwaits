@@ -216,6 +216,17 @@ table bonus), so saved games and the protocol are unchanged.
   (the sticks on the table to the top); the status shows 本場 and 供託 in place of 東 / 圈.
   Play's and online records start each new match's points over (the dealer event's
   `newMatch`), and the online 終局 page ranks a JP table by the match's standings.
+- Bots declare リーチ on any ready concealed hand with no 役 without it (else it could only
+  win by 自摸): arena seeds 41/42, 600 walls, rule on vs off per bot - net per hand Veteran
+  +40/+156, Speedster +20/+143, Iron Wall +113/+251, Hunter -52/+50 (noise). Kept.
+- No 自摸 straight after a 吃 / 碰: a call that completes the hand must discard (the win off
+  that tile was the ロン - passed, or barred by フリテン).
+- Ledger 結帳 for a JP game settles the final scores (uma / oka in, sticks still on the table
+  to the top player), each finished match's added up, at $ per point.
+- Ledger keyed entry: 流局滿貫 (nagashi) on the 流局 sheet; 包 for a single 役滿 win (pays all on a
+  自摸, half with the discarder - or all, being the discarder - off a discard); 本場 set on
+  the 座位 sheet (in place of HKTW's 連莊) for a match keyed from partway through.
+- Scoring → Ledger: a 數え役滿 goes as one 役滿 (13 飜), however many 飜.
 - Several yakuman in one hand: each line shows its own 13 飜, the hand named 雙倍役滿 /
   三倍役滿 ... (Scoring tab and Play's result card alike).
 - 包 on the result card: a ロン by the 包 seat itself reads that it pays it all; a ダブロン's

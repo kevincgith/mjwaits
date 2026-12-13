@@ -9220,7 +9220,8 @@ function ScoringPanel({
               selfDraw: styleSituation.selfDraw,
               // (JP: 13+ 飜 short of 役滿 - 數え役滿 off - is a 三倍滿; the
               // Ledger keys 13 飜 as 役滿, so it goes in as 12, which pays the same.)
-              tai: result.limitName === "三倍滿" ? Math.min(result.total, 12) : result.total,
+              // (A 數え役滿 - 13+ 飜 with no yakuman of its own - is one 役滿, however many.)
+              tai: result.limitName === "三倍滿" ? Math.min(result.total, 12) : result.limitName === "役滿" && !result.lines.some((l) => l.value === "limit") ? Math.min(result.total, 13) : result.total,
               removedDealerTai: 0,
               patterns: result.lines.map((l) => ({ id: l.id, name: l.zh.slice(0, PATTERN_NAME_MAX), tai: l.value === "limit" ? (l.limitValue ?? result.total) : l.value })),
               // A style with 符 (JP): the hand's, so the Ledger pays it as

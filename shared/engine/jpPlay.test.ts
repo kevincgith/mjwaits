@@ -518,3 +518,39 @@ describe("JP table manners", () => {
     expect(after.players[1].hand.some((x) => x.red)).toBe(false);
   });
 });
+
+describe("JP: no 自摸 straight after a call", () => {
+  it("a 碰 that makes the hand whole throws - it isn't a 自摸 (a furiten hand can't win that way)", () => {
+    const s = table({ 0: "1357m1357t1357b7z", 1: "123m456m789m22t55b" });
+    s.players[1].discards = [t("5b")];
+    const out = onDiscard(s, 0, "5b");
+    expect(claimOptions(out, 1).map((c) => c.kind)).not.toContain("win");
+    const after = resolveClaims(out, [null, { kind: "pung" }, null, null]);
+    expect(after.phase.kind === "turn" && after.phase.seat).toBe(1);
+    expect(canSelfDraw(after, 1)).toBe(false);
+    expect(() => applyTurnMove(after, { kind: "selfDraw" })).toThrow();
+  });
+});
+
+describe("JP bots: ready with no 役 but リーチ", () => {
+  it("declare - every profile, even a cautious one on a one-tile wait", async () => {
+    const { botTurnMoveFor, profileById } = await import("./bots");
+    // 123m 789m 456t 11b 24b + 1z drawn: throw 1z for a 嵌張 3b - no 役 undeclared.
+    const base = table({ 1: "123m789m456t11b24b" });
+    const drawn = t("1z");
+    const s: GameState = { ...base, players: base.players.map((p, i) => (i === 1 ? { ...p, hand: [...p.hand, drawn] } : p)), phase: { kind: "turn", seat: 1, drawn, replacement: null } };
+    let thrown = 0;
+    for (const id of ["wall", "veteran", "casual"]) {
+      for (let seed = 1; seed <= 20; seed++) {
+        let x = seed;
+        const rng = () => ((x = (x * 16807) % 2147483647) / 2147483647);
+        const m = botTurnMoveFor(s, profileById(id), rng);
+        if (m.kind === "discard" && m.tile.suit === "z") {
+          thrown++;
+          expect(m.riichi, `${id} seed ${seed}`).toBe(true);
+        }
+      }
+    }
+    expect(thrown).toBeGreaterThan(30);
+  });
+});

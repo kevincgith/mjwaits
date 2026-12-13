@@ -4,7 +4,7 @@
 
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DEFAULT_STYLE, STYLE_LABEL, engineFor, styleOf, type MjStyle } from "@mjwaits/shared/engine/styles/index";
-import { ENGINE_PAYS_UNUSED, enginePays, firstWinner, matchDrawPayments, matchOf } from "@mjwaits/shared/engine/ledger";
+import { ENGINE_PAYS_UNUSED, enginePays, firstWinner, matchDrawPayments, matchNagashiOn, matchOf, matchSettleScores } from "@mjwaits/shared/engine/ledger";
 import { jpBasicPoints } from "@mjwaits/shared/engine/styles/jpScoring";
 import type { JpRules } from "@mjwaits/shared/engine/styles/jpRules";
 import { DEFAULT_SETTINGS, SEATS, nameProblem, previewFanXue, previewWin, multiWinTai, half, roundLabel, settle, type PatternNote, type ReplayState, type ScoreEvent, type ScoreGame, type ScoreSettings, type ScoreStore, type WinnerEntry, bonusPresets, type BonusPreset, evenShares, zhaHuDefaults, zhaHuKicks } from "@mjwaits/shared/engine/ledger";
@@ -171,6 +171,7 @@ export type HandInitial = {
   selfDraw: boolean;
   tai?: number;
   fu?: number; // JP: the 符 picked (or scored)
+  bao?: number; // JP: a 役滿's liable player, as recorded
   patterns: PatternNote[];
   note?: string;
   from?: number | null;
@@ -448,7 +449,12 @@ export function WinSheet({
   const complete = fromValid && entries.every((e) => e.tai !== "" && Number(e.tai) >= minWin);
   // 雙響/三響's tai, added on each pair like 莊 (設定 · 雙響 / 三響).
   const multiTai = from !== null && from >= 0 ? multiWinTai(state.settings, multi) : 0;
-  const pairs = fromValid ? previewWin(state, winners, from, multiTai) : [];
+  // 包 (JP): a single 役滿 win's liable player - who fed the 大三元 / 大四喜's
+  // last set: pays it all on a 自摸, half with the discarder off a discard.
+  const [baoPick, setBaoPick] = useState<number | null>(initial?.bao ?? null);
+  const baoAsk = match && multi === 1 && Number(entries[0]?.tai || 0) >= 13;
+  const bao = baoAsk && baoPick !== null && baoPick !== entries[0].seat ? baoPick : null;
+  const pairs = fromValid ? previewWin(state, winners, from, multiTai, 0, bao) : [];
   // 反雪 rides on the payer's line: the 自摸 after a 雙響/三響 they won.
   const fanXue = fromValid ? previewFanXue(state, winners, from) : [];
   const fanXueOf = (payer: string) => fanXue.find((f) => f.from === payer)?.amount ?? 0;
@@ -478,6 +484,7 @@ export function WinSheet({
       from,
       source: winners.some((w) => w.patterns?.length) ? "scoring" : "quick",
       ...(multiTai ? { multiTai } : {}),
+      ...(bao !== null ? { bao } : {}),
       ...((jackpot || match) && state.pot > 0 ? { jackpotTo: seats[match ? firstWinner(entries, from) : winnerSeat] } : {}),
     });
   };
@@ -652,6 +659,15 @@ export function WinSheet({
           if (v && from === -1 && multi === 1) setFrom(null);
         }}
       />
+      {baoAsk && (
+        <div className="sc-field">
+          <div className="sc-field-head">
+            <span className="sc-label">包 Liable</span>
+            <span className="sc-help">{bao === null ? "Who gave the 大三元 / 大四喜's last set, if anyone" : from === null ? `${seats[bao]} pays it all` : from === bao ? `${seats[bao]} dealt in too - pays it all` : `${seats[bao]} pays half with ${seats[from ?? 0]}`}</span>
+          </div>
+          <TablePicker store={store} seats={seats} dealer={state.dealer} streak={state.streak} isOn={(seat) => bao === seat} isDisabled={(seat) => seat === entries[0].seat} onPick={(seat) => setBaoPick((b) => (b === seat ? null : seat))} />
+        </div>
+      )}
 
       {/* What each payer owes, as a small table: a row per payer, with room
           for three (a 自摸) always kept, so nothing moves as the hand is
@@ -1296,6 +1312,9 @@ export function SeatsSheet({
   const startDealer = state.seats[state.dealer];
   const [dealerName, setDealerName] = useState(startDealer);
   const [streak, setStreak] = useState(state.streak);
+  // A match style (JP) counts 本場, not 連莊: set here for a match keyed from partway through.
+  const isMatch = matchOf(state) !== null;
+  const [honba, setHonba] = useState(state.honba ?? 0);
   // 風局: keep the round going, reset to 東圈東局 from the dealer, or set any
   // 風 and 局. Keep until a new 莊 is picked - that's usually 執位, so it then
   // flips to Reset, unless it was chosen by hand.
@@ -1689,7 +1708,8 @@ export function SeatsSheet({
 
   const seatsChanged = seats.some((p, i) => p !== state.seats[i]);
   const dealer = Math.max(0, seats.indexOf(dealerName));
-  const dealerChanged = dealer !== state.dealer || streak !== state.streak;
+  const honbaChanged = isMatch && honba !== (state.honba ?? 0);
+  const dealerChanged = dealer !== state.dealer || streak !== state.streak || honbaChanged;
   // Keep means the round as it stands, whichever seat 莊 now sits in.
   const hereHand = (state.dealer - state.roundStartDealer + SEATS) % SEATS;
   const anything = seatsChanged || dealerChanged || reset || added.length > 0 || removed.length > 0;
@@ -1706,13 +1726,14 @@ export function SeatsSheet({
       newNames: added,
       removedNames: removed,
       dealer:
-        finalDealer !== state.dealer || streak !== state.streak || reset
+        finalDealer !== state.dealer || streak !== state.streak || reset || honbaChanged
           ? {
               t: "dealer",
               at: Date.now(),
               seat: finalDealer,
               streak,
               resetRound: round === "reset",
+              ...(honbaChanged ? { honba } : {}),
               ...(round === "set" ? { round: custom } : round === "keep" ? { round: { wind: state.roundWind, hand: hereHand } } : {}),
             }
           : null,
@@ -1832,10 +1853,17 @@ export function SeatsSheet({
         )}
       </div>
       <div className="sc-list">
-        <div className="sc-row">
-          <span>連莊</span>
-          <Stepper value={streak} onChange={setStreak} label="連莊" />
-        </div>
+        {isMatch ? (
+          <div className="sc-row">
+            <span>本場</span>
+            <Stepper value={honba} onChange={setHonba} label="本場" />
+          </div>
+        ) : (
+          <div className="sc-row">
+            <span>連莊</span>
+            <Stepper value={streak} onChange={setStreak} label="連莊" />
+          </div>
+        )}
         {/* What each choice leaves the round at, with the dealer as drafted. */}
         <div className="sc-row sc-round-row">
           <Segmented
@@ -2410,7 +2438,10 @@ export function SettleSheet({
   // every payment at $0.)
   const multiplierOk = /^(\d+\.?\d*|\.\d+)$/.test(multiplier) && Number(multiplier) > 0;
   const m = multiplierOk ? Number(multiplier) : 0;
-  const payments = settle(state.totals, m);
+  // (A match style - JP - settles its final scores, ウマ / オカ in, at $ a point.)
+  const scores = useMemo(() => matchSettleScores(state), [state]);
+  const nets = scores ?? state.totals;
+  const payments = settle(nets, m);
   const [confirm, setConfirm] = useState(false);
   const [copied, setCopied] = useState(false);
   // The settlement as plain text, for the group chat.
@@ -2418,8 +2449,8 @@ export function SettleSheet({
     `MJWaits 結帳 · ${state.label} · ${state.hands.length}局${m !== 1 ? ` · ×${multiplier}` : ""}`,
     ...state.players
       .filter((p) => state.hands.some((h) => h.seatsAfter.includes(p)))
-      .sort((a, b) => (state.totals[b] ?? 0) - (state.totals[a] ?? 0))
-      .map((p) => `${p} ${signed(state.totals[p] ?? 0)}`),
+      .sort((a, b) => (nets[b] ?? 0) - (nets[a] ?? 0))
+      .map((p) => `${p} ${scores ? `${(nets[p] ?? 0) > 0 ? "+" : ""}${(nets[p] ?? 0).toFixed(1)}` : signed(nets[p] ?? 0)}`),
     "",
     ...(payments.length ? payments.map((p) => `${p.from} → ${p.to} $${cash(p.amount)}`) : ["Everyone is level."]),
   ].join("\n");
@@ -2486,12 +2517,12 @@ export function SettleSheet({
     >
       <div className="sc-row sc-row-boxed">
         <span>
-          倍數<span className="sc-help"> · $ per farn</span>
+          倍數<span className="sc-help"> · {scores ? "$ per point of final score (uma / oka in)" : "$ per farn"}</span>
         </span>
         <input className="sc-input sc-input-short" inputMode="decimal" value={multiplier} onChange={(e) => setMultiplier(e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"))} aria-label="Multiplier" aria-invalid={!multiplierOk} />
       </div>
       {!multiplierOk && <p className="sc-warn" role="alert">Enter a multiplier above 0 (1, 0.5, 10…) to see who pays what.</p>}
-      {state.pot > 0 && <p className="sc-note">Jackpot {fmt(state.pot)} is still in the pot — hand it out first if it should count.</p>}
+      {state.pot > 0 && (scores ? <p className="sc-note">The {fmt(state.pot)} in 立直 sticks still on the table count to the top player.</p> : <p className="sc-note">Jackpot {fmt(state.pot)} is still in the pot — hand it out first if it should count.</p>)}
       <div className="sc-share-row">
         <button type="button" className="sc-outline" onClick={copy} disabled={!multiplierOk}>
           {copied ? "Copied ✓" : "Copy as text"}
@@ -2716,7 +2747,11 @@ export function SettingsSheet({ settings, onSave, onClose, style }: { settings: 
 export function TenpaiSheet({ store, state, onDone, onClose }: { store: ScoreStore; state: ReplayState; onDone: (ev: ScoreEvent) => void; onClose: () => void }) {
   const [ready, setReady] = useState<number[]>([]);
   const [abortive, setAbortive] = useState(false);
-  const owed = matchDrawPayments(state, abortive ? { abortive: "途中流局" } : { tenpai: ready });
+  // 流局滿貫 (JP): who made it - paid as a 滿貫 自摸, the 流局 otherwise as it was (本場 on, the sticks stay).
+  const [nagashi, setNagashi] = useState<number[]>([]);
+  const nagashiOn = matchNagashiOn(state);
+  const made = nagashiOn && !abortive ? nagashi.slice().sort() : [];
+  const owed = matchDrawPayments(state, abortive ? { abortive: "途中流局" } : { tenpai: ready, ...(made.length ? { nagashi: made } : {}) });
   const stays = abortive || ready.includes(state.dealer);
   const rows: PayRow[] = owed.flatMap((d, seat) => (d < 0 ? [{ who: state.seats[seat], cells: { tai: fmt(-d) }, total: -d }] : []));
   return (
@@ -2724,7 +2759,7 @@ export function TenpaiSheet({ store, state, onDone, onClose }: { store: ScoreSto
       title="Draw · Who was tenpai?"
       onClose={onClose}
       actions={
-        <button type="button" className="sc-primary" onClick={() => onDone({ t: "draw", at: Date.now(), ...(abortive ? { abortive: "途中流局" } : { tenpai: ready.slice().sort() }) })}>
+        <button type="button" className="sc-primary" onClick={() => onDone({ t: "draw", at: Date.now(), ...(abortive ? { abortive: "途中流局" } : { tenpai: ready.slice().sort(), ...(made.length ? { nagashi: made } : {}) }) })}>
           {abortive ? "Abortive draw" : "Draw"}
         </button>
       }
@@ -2745,6 +2780,15 @@ export function TenpaiSheet({ store, state, onDone, onClose }: { store: ScoreSto
           center={{ label: "Abort", sub: "Called off", on: abortive, onPick: () => setAbortive((a) => !a) }}
         />
       </div>
+      {nagashiOn && !abortive && (
+        <div className="sc-field">
+          <div className="sc-field-head">
+            <span className="sc-label">流局滿貫</span>
+            <span className="sc-help">Only terminals and honours thrown, none called - paid as a 滿貫 self-draw</span>
+          </div>
+          <TablePicker store={store} seats={state.seats} dealer={state.dealer} streak={state.streak} isOn={(seat) => nagashi.includes(seat)} onPick={(seat) => setNagashi((n) => (n.includes(seat) ? n.filter((x) => x !== seat) : [...n, seat]))} />
+        </div>
+      )}
       <PayTable
         cols={[{ key: "tai", label: "Pays" }]}
         rows={rows}

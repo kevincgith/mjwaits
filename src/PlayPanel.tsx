@@ -4218,8 +4218,9 @@ export function PlayPanel({
       ...(wonFrom !== null && wonWith(seat) && seat !== wonHolder ? { winGhost: true } : {}),
       melds: p.melds,
       // (JP declares a 暗槓 face up - its middle two shown, as at any riichi table.)
-      hideConcealed: hidden || (!over && !watch && !playFeatures(game).concealedKongShown),
-      ...(playFeatures(game).concealedKongShown && !hidden ? { kongsShown: true } : {}),
+      // (Online too: the server sends a JP 暗槓's tiles though the hand comes blank.)
+      hideConcealed: playFeatures(game).concealedKongShown ? false : hidden || (!over && !watch),
+      ...(playFeatures(game).concealedKongShown ? { kongsShown: true } : {}),
       flowers: settled?.flowers[seat] ?? p.flowers,
       wallGrow: SIDES[seat] === "top" ? 1 : sideWallGrow(p.melds.length),
       ...(peekKongs.current[seat] ? { glassKongs: peekKongs.current[seat], peekOpen: !!peeked && peekSeat === seat } : {}),
