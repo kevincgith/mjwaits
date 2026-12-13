@@ -1132,6 +1132,8 @@ export class Table extends Hub<TableMessage> {
   private canRetract(seat: number): boolean {
     const c = this.rt.lastCall;
     const g = this.rt.game;
+    // (No 嗌錯 where the style has none - JP.)
+    if (g && playFeatures(g).takeBack === false) return false;
     // (A kong's beat - unless it's the kong chosen after a 嗌錯: that one stands.)
     if (this.rt.kongBeat?.seat === seat && g?.phase.kind === "claims") return this.rt.firstCall?.seat !== seat;
     return (

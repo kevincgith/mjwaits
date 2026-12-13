@@ -48,7 +48,7 @@ function Count({ label, value, max, onChange, disabled = false }: { label: strin
  * The JP situation chips. They keep each other consistent: リーチ and 一発
  * need a concealed hand; 嶺上, 海底 and 天和 / 地和 are ツモ; 搶槓 isn't.
  */
-function JpSituationChips({ value, onChange, concealed }: StyleSituationProps<JpSituation>) {
+function JpSituationChips({ value, onChange, concealed, closed = concealed }: StyleSituationProps<JpSituation>) {
   const set = (patch: Partial<JpSituation>) => onChange({ ...value, ...patch });
   const chip = (on: boolean, label: string, title: string, onClick: () => void, disabled = false) => (
     <button type="button" className={on ? "toggle-on" : undefined} aria-pressed={on} disabled={disabled} onClick={onClick} title={title}>
@@ -59,13 +59,13 @@ function JpSituationChips({ value, onChange, concealed }: StyleSituationProps<Jp
   return (
     <>
       <div className="scoring-context chip-grid">
-        {chip(value.riichi === "riichi", "立直", concealed ? "立直 Riichi - declared ready" : "Riichi needs a hand with nothing called", () => set(value.riichi === "riichi" ? noRiichi : { riichi: "riichi" }), !concealed)}
+        {chip(value.riichi === "riichi", "立直", closed ? "立直 Riichi - declared ready" : "Riichi needs a hand with nothing called (a concealed kong is fine)", () => set(value.riichi === "riichi" ? noRiichi : { riichi: "riichi" }), !closed)}
         {chip(value.riichi === "double", "雙立直", concealed ? "雙立直 Double riichi - declared with your first discard, no call before it" : "Needs a hand with nothing called", () => set(value.riichi === "double" ? noRiichi : { riichi: "double" }), !concealed)}
-        {chip(value.ippatsu, "一發", "一發 Ippatsu - won within a go-around of declaring, no call between", () => set(value.ippatsu ? { ippatsu: false } : { ippatsu: true, riichi: value.riichi === "none" ? "riichi" : value.riichi }), !concealed)}
+        {chip(value.ippatsu, "一發", "一發 Ippatsu - won within a go-around of declaring, no call between", () => set(value.ippatsu ? { ippatsu: false } : { ippatsu: true, kongDraw: false, riichi: value.riichi === "none" ? "riichi" : value.riichi }), !closed)}
         {chip(value.selfDraw, "自摸", "自摸 Tsumo - drew the winning tile yourself", () =>
           set(value.selfDraw ? { selfDraw: false, kongDraw: false, heavenly: "none" } : { selfDraw: true, robKong: false }),
         )}
-        {chip(value.kongDraw, "嶺上開花", "嶺上開花 Rinshan - won on a kong's replacement draw", () => set(value.kongDraw ? { kongDraw: false } : { kongDraw: true, selfDraw: true, robKong: false, lastTile: false }))}
+        {chip(value.kongDraw, "嶺上開花", "嶺上開花 Rinshan - won on a kong's replacement draw", () => set(value.kongDraw ? { kongDraw: false } : { kongDraw: true, selfDraw: true, robKong: false, lastTile: false, ippatsu: false }))}
         {chip(value.robKong, "搶槓", "搶槓 Chankan - won on the tile another player added to a pung", () => set(value.robKong ? { robKong: false } : { robKong: true, selfDraw: false, kongDraw: false, lastTile: false, heavenly: "none" }))}
         {chip(value.lastTile, value.selfDraw ? "海底撈月" : "河底撈魚", value.selfDraw ? "海底撈月 Haitei - won on the wall's last tile" : "河底撈魚 Houtei - won off the last discard", () =>
           set(value.lastTile ? { lastTile: false } : { lastTile: true, kongDraw: false, robKong: false }),
@@ -76,7 +76,7 @@ function JpSituationChips({ value, onChange, concealed }: StyleSituationProps<Jp
       <div className="scoring-context jp-dora-row">
         <Count label="寶牌 Dora" value={value.doraCount ?? 0} max={20} onChange={(doraCount) => set({ doraCount })} />
         <Count label="裏寶牌 Ura" value={value.uraCount ?? 0} max={20} disabled={value.riichi === "none"} onChange={(uraCount) => set({ uraCount })} />
-        <Count label="赤五 Red" value={value.red} max={4} onChange={(red) => set({ red })} />
+        <Count label="赤五 Red" value={value.red} max={3} onChange={(red) => set({ red })} />
       </div>
     </>
   );
@@ -237,9 +237,10 @@ export function jpPointsNote(score: StyleScore): string | null {
   if (!score.isWin || score.points === undefined) return null;
   const b = score.points;
   const head = score.fu !== undefined && !score.limit ? `${score.fu} fu ${score.total} han` : `${score.total} han`;
-  return score.selfDraw
-    ? `${head} · 自摸 Tsumo: ${up100(b)}/${up100(2 * b)} · dealer ${up100(2 * b)} all`
-    : `${head} · 食胡 Ron: ${up100(4 * b)} · dealer ${up100(6 * b)}`;
+  // (Priced at the seat it was scored for: 東 is the dealer, whose 役牌 and
+  // pair 符 it counted.)
+  if (score.dealer) return score.selfDraw ? `${head} · 莊 dealer 自摸 Tsumo: ${up100(2 * b)} all` : `${head} · 莊 dealer 食胡 Ron: ${up100(6 * b)}`;
+  return score.selfDraw ? `${head} · 自摸 Tsumo: ${up100(b)}/${up100(2 * b)}` : `${head} · 食胡 Ron: ${up100(4 * b)}`;
 }
 
 export const JP_UI: StyleUi<JpRules, JpSituation> = {

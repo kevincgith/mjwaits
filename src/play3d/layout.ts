@@ -370,7 +370,9 @@ export const TRAY_H = TILE_H + 0.45;
 export function wallFaces(w: GLWall, reversed = false): { faces: string[]; win: number } {
   if (!(w.down && w.tiles)) return { faces: Array<string>(w.count).fill(UNSEEN), win: -1 };
   const sorted = sortTiles(w.tiles);
-  const at = w.winningTile ? sorted.findIndex((t) => sameTile(t, w.winningTile!)) : -1;
+  // (The winning tile itself: a red five won on is the red one, a plain the plain.)
+  const exact = w.winningTile ? sorted.findIndex((t) => sameTile(t, w.winningTile!) && !!t.red === !!w.winningTile!.red) : -1;
+  const at = exact >= 0 ? exact : w.winningTile ? sorted.findIndex((t) => sameTile(t, w.winningTile!)) : -1;
   const faces = (at < 0 ? sorted : [...sorted.filter((_, i) => i !== at), sorted[at]]).map(faceOf);
   if (reversed) faces.reverse();
   return { faces, win: at < 0 ? -1 : reversed ? 0 : faces.length - 1 };
@@ -559,7 +561,7 @@ export function layoutTable(view: GLTableView, d: Dims): Layout {
     // that would wrap a meld that fits without them: then they're a column
     // of their own, toward the middle (flowersOwn).
     const room = cy1 - band[1];
-    const melds = seeThrough(which, w, w.melds.map((m, i) => ({ ...meldGroup(m, w.hideConcealed, false, T, i >= (view.safeSince?.[which]?.meld ?? Infinity)), flipAt: w.topple.at, id: `meld:${which}:${i}` })));
+    const melds = seeThrough(which, w, w.melds.map((m, i) => ({ ...unflipped(meldGroup(m, w.hideConcealed, false, T, i >= (view.safeSince?.[which]?.meld ?? Infinity)), w), flipAt: w.topple.at, id: `meld:${which}:${i}` })));
     const columns = (colMax: number) => {
       const cs: Group[][] = [];
       let len = 0;
@@ -618,7 +620,7 @@ export function layoutTable(view: GLTableView, d: Dims): Layout {
   const tEdgeH = 0.55 * Wt;
   const tFlowersRaw = flowerGroup(top.flowers, T);
   const tFlowers = tFlowersRaw && { ...tFlowersRaw, id: "flower:top" };
-  const tMelds = seeThrough("top", top, top.melds.map((m, i) => ({ ...meldGroup(m, top.hideConcealed, false, T, i >= (view.safeSince?.top?.meld ?? Infinity)), flipAt: top.topple.at, id: `meld:top:${i}` })));
+  const tMelds = seeThrough("top", top, top.melds.map((m, i) => ({ ...unflipped(meldGroup(m, top.hideConcealed, false, T, i >= (view.safeSince?.top?.meld ?? Infinity)), top), flipAt: top.topple.at, id: `meld:top:${i}` })));
   const tGap = 0.15 * T;
   const meldsLong = sum(tMelds.map((g) => g.along + tGap));
   const laid = meldsLong + (tFlowers ? tFlowers.along + tGap : 0);
@@ -1283,15 +1285,21 @@ function facingEye(at: [number, number, number], eye: [number, number, number], 
   return m;
 }
 
+// A kong already face up all hand (JP) has nothing to turn over at the end.
+function unflipped(g: Group, w: GLWall): Group {
+  return w.kongsShown ? { ...g, slots: g.slots.map(({ flip: _f, ...s }) => s) } : g;
+}
+
 // 見牌 Seen copies: with a tile held, every tile out in the open (the ponds,
 // the melds - yours too - and the bonus tiles) greyed but its copies, fading
 // there and back. (Your own concealed tiles stay as they are; so does a tile
 // lying face down - a concealed kong's - which shows nothing to count.)
 function seenCopies(pieces: Piece[], focus: Tile | null | undefined) {
-  const held = focus ? faceOf(focus) : null;
+  // (A red five is a copy of its plain five, and the other way round.)
+  const held = focus ? faceOf(focus).replace(/r$/, "") : null;
   for (const p of pieces) {
     if (!p.seen || p.face === BACK) continue;
-    if (held !== null && p.face !== held) p.tint = Math.min(p.tint, POND_GREY);
+    if (held !== null && p.face.replace(/r$/, "") !== held) p.tint = Math.min(p.tint, POND_GREY);
     p.fade = { key: p.seen, dur: POND_FADE_S };
   }
 }

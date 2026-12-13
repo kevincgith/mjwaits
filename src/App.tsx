@@ -1048,8 +1048,11 @@ interface BreakdownReading {
 // Usually exactly one of these applies, but a hand can genuinely be
 // ambiguous (see BreakdownReading), in which case every valid reading is
 // returned so the UI can show all of them instead of silently picking one.
-function allBreakdownReadings(hand: Tile[], meldsRequired: number): BreakdownReading[] {
+// (`shape`: a 13-tile style's own check - with it, a 14-tile hand's 國士無雙,
+// and 七對子 where the style plays it, read out too.)
+function allBreakdownReadings(hand: Tile[], meldsRequired: number, shape?: HandShape): BreakdownReading[] {
   const readings: BreakdownReading[] = [];
+  if (shape && hand.length === 14 && meldsRequired === 4) readings.push(...fourteenTileSpecials(hand, shape));
 
   const standard = decomposeHand(hand, meldsRequired);
   if (standard) {
@@ -1099,6 +1102,26 @@ function allBreakdownReadings(hand: Tile[], meldsRequired: number): BreakdownRea
   return readings;
 }
 
+// A 14-tile hand read as 七對子 (seven different pairs - if the style counts
+// it: its check passes a hand that's only that) or 國士無雙 (one of each
+// terminal and honour, one paired), from the hand's own tiles.
+const SEVEN_PAIRS_PROBE = "11m33m55m77m99m11t33t";
+function fourteenTileSpecials(hand: Tile[], shape: HandShape): BreakdownReading[] {
+  const out: BreakdownReading[] = [];
+  const byKind = new Map<string, Tile[]>();
+  for (const t of hand) byKind.set(tileKey(t), [...(byKind.get(tileKey(t)) ?? []), t]);
+  const kinds = [...byKind.values()];
+  if (kinds.length === 7 && kinds.every((k) => k.length === 2) && shape.isComplete(parseHand(SEVEN_PAIRS_PROBE), 4)) {
+    out.push({ label: "七對子 Seven pairs", groups: sortTiles(hand).filter((_, i) => i % 2 === 0).map((t, i) => ({ tiles: byKind.get(tileKey(t))!, key: `pair-${i}` })) });
+  }
+  const orphan = (t: Tile) => t.suit === "z" || t.rank === 1 || t.rank === 9;
+  if (kinds.length === 13 && hand.every(orphan)) {
+    const pair = kinds.find((k) => k.length === 2)!;
+    out.push({ label: "國士無雙 Thirteen orphans", groups: [{ tiles: pair, key: "pair" }, { tiles: kinds.filter((k) => k !== pair).flat(), key: "singles" }] });
+  }
+  return out;
+}
+
 function WaitBreakdownRow({
   result,
   nonJokerHand,
@@ -1106,7 +1129,9 @@ function WaitBreakdownRow({
   sorted,
   remainingCount,
   bare,
+  shape,
 }: {
+  shape?: HandShape;
   result: JokerWaitResult;
   nonJokerHand: Tile[];
   meldsRequired: number;
@@ -1117,7 +1142,7 @@ function WaitBreakdownRow({
   bare?: boolean;
 }) {
   const complete = [...nonJokerHand, ...result.jokers, result.wait];
-  const readings = allBreakdownReadings(complete, meldsRequired);
+  const readings = allBreakdownReadings(complete, meldsRequired, shape);
 
   if (readings.length === 0) {
     // Shouldn't happen for any hand that reaches this component with a wait
@@ -1222,12 +1247,14 @@ function CompleteHandBreakdown({
   hand,
   meldsRequired,
   sorted,
+  shape,
 }: {
   hand: Tile[];
   meldsRequired: number;
   sorted: boolean;
+  shape?: HandShape;
 }) {
-  const readings = allBreakdownReadings(hand, meldsRequired);
+  const readings = allBreakdownReadings(hand, meldsRequired, shape);
   if (readings.length === 0) return null;
 
   return (
@@ -3003,6 +3030,11 @@ function Calculator({
     setText(value);
     try {
       const parsed = withIds(parseHand(value));
+      // (A style's own hand size: 14 tiles at most in JP and HK.)
+      if (parsed.length > COMPLETE_SIZE) {
+        setError(`A ${engine.label.name} hand has at most ${COMPLETE_SIZE} tiles`);
+        return;
+      }
       handRef.current = parsed;
       setHand(parsed);
       setError(null);
@@ -3081,8 +3113,8 @@ function Calculator({
   const notTenpaiCheckpoint =
     !hasJokers && canCalculate && hand.length > 0 && outcome !== null && !outcome.overflowed && outcome.results.length === 0;
   const discardEfficiency = useMemo(
-    () => (notTenpaiCheckpoint ? timed("Calculator · discards", () => analyzeDiscardEfficiency(hand, meldsForSize(hand.length))) : null),
-    [notTenpaiCheckpoint, hand]
+    () => (notTenpaiCheckpoint ? timed("Calculator · discards", () => analyzeDiscardEfficiency(hand, meldsForSize(hand.length), handShape)) : null),
+    [notTenpaiCheckpoint, hand, handShape]
   );
   const atCompleteCheckpoint = isCompleteCheckpointSize(hand.length);
   const discardChoices = useMemo(
@@ -3116,7 +3148,13 @@ function Calculator({
   // A share link opened on the Calculator (?calc=…) loads its hand once.
   useEffect(() => {
     if (!initialHand) return;
-    commitHand(withIds(parseHand(initialHand)));
+    try {
+      const tiles = parseHand(initialHand);
+      if (tiles.length <= COMPLETE_SIZE) commitHand(withIds(tiles));
+      else setError(`This link's hand has ${tiles.length} tiles - a ${engine.label.name} hand has at most ${COMPLETE_SIZE}`);
+    } catch {
+      setError("Could not read this link's hand");
+    }
     onInitialHandLoaded?.();
     // Only the hand the tab opened with.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3207,7 +3245,8 @@ function Calculator({
       disabled={hand.length >= COMPLETE_SIZE || tileCount(hand, t) >= 4}
     />
   );
-  const jokerButton = (
+  // (Jokers are HKTW's: no other style has them.)
+  const jokerButton = !engine.builtIn ? null : (
     <TileButton
       key="joker"
       tile={JOKER_TILE}
@@ -3351,7 +3390,7 @@ function Calculator({
                 type="text"
                 value={text}
                 onChange={(e) => onTextChange(e.target.value)}
-                placeholder="e.g. 111222333444m11t22b"
+                placeholder={COMPLETE_SIZE === 14 ? "e.g. 111222333m11t22b" : "e.g. 111222333444m11t22b"}
                 spellCheck={false}
               />
               {error && <span className="error">{error}</span>}
@@ -3395,6 +3434,7 @@ function Calculator({
                     meldsRequired={meldsForSize(hand.length)}
                     sorted={breakdownMode === "sorted"}
                     remainingCount={remainingCounts?.get(tileLabel(r.wait)) ?? null}
+                    shape={handShape}
                   />
                 ))
               : outcome.results.map((r) => (
@@ -3460,6 +3500,7 @@ function Calculator({
                 hand={nonJokerHand}
                 meldsRequired={meldsForCompleteSize(hand.length)}
                 sorted={breakdownMode === "sorted"}
+                shape={handShape}
               />
             )}
           </div>
@@ -8946,7 +8987,7 @@ function ScoringPanel({
             <WindPicker label="Seat wind" zh="門風" value={seatWind} onChange={setSeatWind} />
           </div>
 
-          {StyleSituation && <StyleSituation value={styleSituation} onChange={setStyleSituation} concealed={!hasDeclaredMeld} />}
+          {StyleSituation && <StyleSituation value={styleSituation} onChange={setStyleSituation} concealed={!hasDeclaredMeld} closed={declaredMelds.every((m) => m.concealed)} />}
           {!otherStyle && (
           <div className="scoring-context chip-grid">
             {/* 莊 and its 連莊 streak as one stepper, first in the grid and
@@ -9177,11 +9218,14 @@ function ScoringPanel({
             onRecord({
               seatWind,
               selfDraw: styleSituation.selfDraw,
-              tai: result.total,
+              // (JP: 13+ 飜 short of 役滿 - 數え役滿 off - is a 三倍滿; the
+              // Ledger keys 13 飜 as 役滿, so it goes in as 12, which pays the same.)
+              tai: result.limitName === "三倍滿" ? Math.min(result.total, 12) : result.total,
               removedDealerTai: 0,
-              patterns: result.lines.map((l) => ({ id: l.id, name: l.zh.slice(0, PATTERN_NAME_MAX), tai: l.value === "limit" ? result.total : l.value })),
-              // A style with 符 (JP): the hand's, so the Ledger pays it as scored.
-              ...(result.fu !== undefined && !result.limit ? { fu: result.fu } : {}),
+              patterns: result.lines.map((l) => ({ id: l.id, name: l.zh.slice(0, PATTERN_NAME_MAX), tai: l.value === "limit" ? (l.limitValue ?? result.total) : l.value })),
+              // A style with 符 (JP): the hand's, so the Ledger pays it as
+              // scored - a limit's too (4 飜 40 符 is a 滿貫 only with its 符).
+              ...(result.fu !== undefined ? { fu: result.fu } : {}),
               scoring: snapshot(),
             });
           }}

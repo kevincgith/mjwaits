@@ -1166,6 +1166,8 @@ function pastDeal(g: GameState, swaps: boolean): boolean {
 // A JP win's limit, by its 基本点 (2000 滿貫 ... 8000 役滿), as Hong Kong
 // players write them (traditional characters, no kana).
 function limitName(points: number): string {
+  const yakuman = Math.floor(points / 8000);
+  if (yakuman >= 2) return `${["", "", "雙", "三", "四", "五", "六"][Math.min(yakuman, 6)]}倍役滿`;
   return points >= 8000 ? "役滿" : points >= 6000 ? "三倍滿" : points >= 4000 ? "倍滿" : points >= 3000 ? "跳滿" : "滿貫";
 }
 
@@ -1300,7 +1302,7 @@ export function PlayPanel({
   // Online, the hand this table opened in, if it was already past its deal
   // then: a reload mid-swap (no discard all the while) doesn't deal it again
   // - its dice, its bonuses. Opened at a deal's very start, it's dealt as ever.
-  const joinedHand = useRef(online && pastDeal(game, !!online.table.settings.swapRules?.winds.includes(game.roundWind)) ? online.table.hand : null);
+  const joinedHand = useRef(online && pastDeal(game, !!playFeatures(game).swap && !!online.table.settings.swapRules?.winds.includes(game.roundWind)) ? online.table.hand : null);
   // A deal just begun - and seen beginning.
   const dealFresh = game.discardsMade === 0 && !(online && joinedHand.current === online.table.hand);
   // Something the table says or shows a moment on (a bot's line, a burst,
@@ -2101,6 +2103,15 @@ export function PlayPanel({
   // In a sentence: with the seat's wind, when another seat has the same name.
   const labelOf = (seat: number): string =>
     [0, 1, 2, 3].some((other) => other !== seat && nameOf(other) === nameOf(seat)) ? `${WIND_CHARS[seatWind(seat, game.dealer)]} ${nameOf(seat)}` : nameOf(seat);
+  // A style's 包 line (大三元包 ...): on a 自摸 the 包 seat pays it all; on a
+  // ロン it pays half with the discarder - or all of it, being the discarder.
+  const baoLine = (rule: string, bao: number, winner: number, from: number | null): string => {
+    const pay = isMe(bao) ? "pay" : "pays";
+    const why = `${isMe(bao) ? "you" : "they"} gave ${labelOf(winner)} the set that made it`;
+    if (from === null) return `${rule} · ${labelOf(bao)} ${pay} for everyone - ${why}`;
+    if (from === bao) return `${rule} · ${labelOf(bao)} ${pay} it all - ${why}, then dealt in`;
+    return `${rule} · ${labelOf(bao)} ${pay} half with ${labelOf(from)} - ${why}`;
+  };
   // One character for a seat: 你, a bot's avatar character, a person's initial.
   const initialOf = (seat: number) =>
     seat === HUMAN && seated ? "你" : bots[seat] ? (mysteryStyle(bots[seat]!) ? "?" : bots[seat]!.name[0]) : nameOf(seat).slice(0, 1).toUpperCase();
@@ -2787,13 +2798,13 @@ export function PlayPanel({
   // (Online, the table keeps your call and says when it can go back.)
   const canRetract = online
     ? !!online.table.options?.turn?.retract || !!online.table.options?.retract
-    : (!!kongBeat && !kongBeat.stands) ||
+    : playFeatures(game).takeBack !== false && ((!!kongBeat && !kongBeat.stands) ||
       (!!lastCall &&
       game.phase.kind === "turn" &&
       game.phase.seat === HUMAN &&
       lastCall.decisions[HUMAN]?.kind !== "kong" &&
       game.discardsMade === lastCall.before.discardsMade &&
-      game.players[HUMAN].melds.length === lastCall.before.players[HUMAN].melds.length + 1);
+      game.players[HUMAN].melds.length === lastCall.before.players[HUMAN].melds.length + 1));
   const retract = () => {
     if (online) {
       if (canRetract) online.send({ t: "retract", step: online.table.step });
@@ -3266,9 +3277,11 @@ export function PlayPanel({
   // included) can claim moves on by itself.
   useEffect(() => {
     if (online) {
-      // The server plays the bots; a locked 叮 hand still throws its draw by itself.
+      // The server plays the bots; a locked 叮 hand still throws its draw by
+      // itself - unless there's a kong it may make (JP: one keeping its waits).
       const phase = game.phase;
       if (!myTurn || phase.kind !== "turn" || !me.riichi || canWin(me, undefined, game) || !phase.drawn) return;
+      if (online.table.options?.turn?.kongs?.length) return;
       const tile = phase.drawn;
       const id = window.setTimeout(() => doTurn({ kind: "discard", tile }), 700);
       return () => window.clearTimeout(id);
@@ -3370,8 +3383,14 @@ export function PlayPanel({
         window.clearTimeout(think);
         window.clearTimeout(timer);
       };
-    } else if (phase.kind === "turn" && game.players[HUMAN].riichi && !canWin(game.players[HUMAN], undefined, game)) {
-      // Your locked 叮 hand throws the draw by itself.
+    } else if (
+      phase.kind === "turn" &&
+      game.players[HUMAN].riichi &&
+      !canWin(game.players[HUMAN], undefined, game) &&
+      !(liveTilesLeft(game) > 0 && kongOptions(game.players[HUMAN], phase, game).length > 0)
+    ) {
+      // Your locked 叮 hand throws the draw by itself - unless there's a kong
+      // it may make (JP: one keeping its waits): that's yours to choose.
       const tile = riichiForcedDiscard(game);
       if (tile) move = () => advance(applyTurnMove(game, { kind: "discard", tile }));
       delay = 700;
@@ -3970,7 +3989,7 @@ export function PlayPanel({
     return {
       ...r,
       score: winScoreView({ score, styleScore }),
-      ...(alsoWon ? { alsoWon: alsoWon.map((w) => ({ winner: w.winner, score: winScoreView(w), scoreError: w.scoreError })) } : {}),
+      ...(alsoWon ? { alsoWon: alsoWon.map((w) => ({ winner: w.winner, score: winScoreView(w), scoreError: w.scoreError, ...(w.bao !== undefined ? { bao: w.bao, ...(w.baoRule ? { baoRule: w.baoRule } : {}) } : {}) })) } : {}),
     };
   }, [game, net]);
   // (Nobody yet while the swap settles: the dealer's turn begins once it has.)
@@ -4198,7 +4217,9 @@ export function PlayPanel({
       winningTile: wonWith(seat),
       ...(wonFrom !== null && wonWith(seat) && seat !== wonHolder ? { winGhost: true } : {}),
       melds: p.melds,
-      hideConcealed: hidden || (!over && !watch),
+      // (JP declares a 暗槓 face up - its middle two shown, as at any riichi table.)
+      hideConcealed: hidden || (!over && !watch && !playFeatures(game).concealedKongShown),
+      ...(playFeatures(game).concealedKongShown && !hidden ? { kongsShown: true } : {}),
       flowers: settled?.flowers[seat] ?? p.flowers,
       wallGrow: SIDES[seat] === "top" ? 1 : sideWallGrow(p.melds.length),
       ...(peekKongs.current[seat] ? { glassKongs: peekKongs.current[seat], peekOpen: !!peeked && peekSeat === seat } : {}),
@@ -4416,7 +4437,7 @@ export function PlayPanel({
                 {online.table.settings.jackpot && !online.table.settings.style ? ` · 獎池 ${online.table.settings.jackpot}` : ""}
                 {online.table.settings.fanXue === false && !scoredByStyle(game) ? " · 反雪 off" : ""}
                 {online.table.settings.baoZimo === false && !online.table.settings.style ? " · 包自摸 off" : ""}
-                {online.table.settings.secondChance === false ? " · second chance off" : ""}
+                {online.table.settings.secondChance === false && playFeatures(game).secondChance !== false ? " · second chance off" : ""}
                 {online.table.settings.reveal === false ? " · losing hands hidden" : ""}
                 {online.table.settings.botSpeed && online.table.settings.botSpeed !== "normal" ? ` · bots ${SPEEDS[online.table.settings.botSpeed].label.toLowerCase()}` : ""}
                 {online.table.watching > 0 && ` · ${online.table.watching} watching`}
@@ -5187,17 +5208,19 @@ export function PlayPanel({
                     {w.scoreError && <p className="play-result-error">Couldn't score this hand: {w.scoreError}</p>}
                   </div>
                 ))}
-              {((result.pairs ?? []).some((p) => p.lah || p.dealer) || !!result.fanXue?.length || result.bao !== undefined) && (
+              {((result.pairs ?? []).some((p) => p.lah || p.dealer) || !!result.fanXue?.length || result.bao !== undefined || !!result.alsoWon?.some((w) => w.bao !== undefined)) && (
                 <ul className="play-result-lah">
                   {/* 包自摸: a 自摸 off a kong of someone's discard - they pay alone. A style's 包 (十二章包 ...): its rule names who. */}
                   {result.bao !== undefined && result.winner !== null && (
                     <li key="包自摸">
-                      {result.baoRule && result.from !== null
-                        ? `${result.baoRule} · ${labelOf(result.bao)} ${isMe(result.bao) ? "pay" : "pays"} half with ${labelOf(result.from)} - ${isMe(result.bao) ? "you" : "they"} gave ${labelOf(result.winner)} the set that made it`
-                        : result.baoRule
-                        ? `${result.baoRule} · ${labelOf(result.bao)} ${isMe(result.bao) ? "pay" : "pays"} for everyone - ${isMe(result.bao) ? "you" : "they"} gave ${labelOf(result.winner)} the set that made it`
+                      {result.baoRule
+                        ? baoLine(result.baoRule, result.bao, result.winner, result.from)
                         : `包自摸 · ${labelOf(result.bao)} ${isMe(result.bao) ? "pay" : "pays"} alone - ${labelOf(result.winner)} konged ${isMe(result.bao) ? "your" : "their"} discard`}
                     </li>
+                  )}
+                  {/* A later winner's own 包 (a ダブロン's second hand). */}
+                  {(result.alsoWon ?? []).map((w) =>
+                    w.bao !== undefined && w.baoRule ? <li key={`包-${w.winner}`}>{baoLine(w.baoRule, w.bao, w.winner, result.from)}</li> : null,
                   )}
                   {/* 反雪: the last 雙響 / 三響's winners pay its loser back. */}
                   {(result.fanXue ?? []).map((f) => (

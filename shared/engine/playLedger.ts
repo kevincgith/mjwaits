@@ -99,7 +99,7 @@ export function playEvents(before: GameState | null, after: GameState, seats: st
   for (const b of was.slice(common)) out.push(...reversed(b, at));
   for (const b of now.slice(common)) out.push(...bonusOf(b, at, seats));
   // A match started over (its last hand ended it): back to the first deal, no 本場.
-  if (before?.phase.kind === "over" && before.phase.result.gameEnd && after.phase.kind !== "over") out.push({ t: "dealer", at, seat: after.dealer, streak: 0, resetRound: true });
+  if (before?.phase.kind === "over" && before.phase.result.gameEnd && after.phase.kind !== "over") out.push({ t: "dealer", at, seat: after.dealer, streak: 0, resetRound: true, newMatch: true });
   // A hand's end.
   if (after.phase.kind === "over" && before?.phase.kind !== "over") {
     const r = after.phase.result;

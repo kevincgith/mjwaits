@@ -305,3 +305,35 @@ describe("包 as Tenhou pays it", () => {
     expect(jpWinPayments({ winner: 1, discarder: 2, dealer: 0, basic: 8000, honba: 2, sticks: 0, pao: { seat: 3, basic: 8000 } })).toEqual([0, 32600, -16000, -16600]);
   });
 });
+
+describe("JP situation combos that can't happen at a table", () => {
+  const hand = "234567m22345t678b";
+  it("一發 ends with a kong: no 一發 on a 嶺上 win", () => {
+    const r = score(hand, { winningTile: tile("8b"), riichi: "riichi", ippatsu: true, selfDraw: true, kongDraw: true });
+    expect(lines(r)).toContain("rinshan:1");
+    expect(lines(r)).not.toContain("ippatsu:1");
+  });
+  it("a win on the deal is 天和 at the dealer's seat, 地和 at any other", () => {
+    const yk = (seatWind: 1 | 2, heavenly: "heaven" | "earth") => score(hand, { winningTile: tile("8b"), selfDraw: true, heavenly, seatWind })?.lines.map((l) => l.id);
+    expect(yk(1, "earth")).toContain("tenhou");
+    expect(yk(2, "heaven")).toContain("chiihou");
+    expect(yk(2, "heaven")).not.toContain("tenhou");
+  });
+  it("赤ドラ count up to the table's red fives - none with them off", () => {
+    expect(lines(score(hand, { winningTile: tile("8b"), riichi: "riichi", red: 4 }))).toContain("red:3");
+    expect(lines(score(hand, { winningTile: tile("8b"), riichi: "riichi", red: 2 }, { redFives: 0 }))?.some((l) => l.startsWith("red"))).toBe(false);
+  });
+});
+
+describe("JP double yakuman, as the screens show it", () => {
+  it("each yakuman line keeps its own 13, and the hand is named by how many", async () => {
+    const { JP_ENGINE } = await import("./jp");
+    const { styleScoreView } = await import("../view");
+    const hand = parseScoringHand("555z666z777z111z22z");
+    const r = JP_ENGINE.score({ ...hand, bonusTiles: [] }, { ...JP_ENGINE.defaultSituation, seatWind: 2, roundWind: 1, selfDraw: true, winningTile: tile("2z") } as never, DEFAULT_JP_RULES)!;
+    // (大三元, 字一色 and - all concealed, self-drawn - 四暗刻.)
+    expect(r.total).toBe(39);
+    expect(r.limitName).toBe("三倍役滿");
+    expect(styleScoreView(r).patterns.map((p) => p.tai)).toEqual([13, 13, 13]);
+  });
+});

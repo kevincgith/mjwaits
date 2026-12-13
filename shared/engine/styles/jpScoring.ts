@@ -305,7 +305,8 @@ function addYaku(t: Tally, id: JpYakuId, han: number) {
 function situationYaku(t: Tally, ctx: JpContext, closed: boolean) {
   if (closed && ctx.riichi !== "none") {
     addYaku(t, ctx.riichi === "double" ? "double-riichi" : "riichi", ctx.riichi === "double" ? 2 : 1);
-    if (ctx.ippatsu) addYaku(t, "ippatsu", 1);
+    // (A kong - its 嶺上 draw - ends 一発, one's own concealed kong too.)
+    if (ctx.ippatsu && !ctx.kongDraw) addYaku(t, "ippatsu", 1);
   }
   if (closed && ctx.selfDraw) addYaku(t, "menzen-tsumo", 1);
   if (ctx.kongDraw && ctx.selfDraw) addYaku(t, "rinshan", 1);
@@ -320,8 +321,9 @@ function tileYakuman(t: Tally, all: Tile[], ctx: JpContext, closed: boolean) {
   if (all.every(isHonor)) t.yakuman.set("tsuuiisou", 1);
   if (all.every(isTerminal)) t.yakuman.set("chinroutou", 1);
   if (all.every(isGreen)) t.yakuman.set("ryuuiisou", 1);
-  if (closed && ctx.heavenly === "heaven" && ctx.selfDraw) t.yakuman.set("tenhou", 1);
-  if (closed && ctx.heavenly === "earth" && ctx.selfDraw) t.yakuman.set("chiihou", 1);
+  // A win on the deal / the first draw: 天和 for the dealer (seat 東), 地和
+  // for anyone else - whichever was keyed, the seat decides.
+  if (closed && ctx.heavenly !== "none" && ctx.selfDraw) t.yakuman.set(ctx.seatWind === 1 ? "tenhou" : "chiihou", 1);
 }
 
 // 役 by the hand's tiles alone (the flush family, 断么九, 混老頭).
@@ -488,8 +490,10 @@ function settle(t: Tally, ctx: JpContext, all: Tile[], closed: boolean, rules: J
   const ura = closed && ctx.riichi !== "none" ? doraCount(ctx.uraIndicators, all) + Math.max(0, ctx.uraCount ?? 0) : 0;
   if (dora) lines.push({ id: "dora", han: dora, count: dora });
   if (ura) lines.push({ id: "ura", han: ura, count: ura });
-  if (ctx.red > 0) lines.push({ id: "red", han: ctx.red, count: ctx.red });
-  const han = yakuHan + dora + ura + Math.max(0, ctx.red);
+  // 赤ドラ: up to the table's red fives (none with them off).
+  const red = Math.max(0, Math.min(ctx.red, rules.redFives));
+  if (red > 0) lines.push({ id: "red", han: red, count: red });
+  const han = yakuHan + dora + ura + red;
   const { basic, limit } = isWin ? jpBasicPoints(han, t.fu, 0, rules) : { basic: 0, limit: null };
   const yakuman = limit === "yakuman" ? 1 : 0;
   return { han, fu: t.fu, yakuman, basic, limit, isWin, lines, reading };

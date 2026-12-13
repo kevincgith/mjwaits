@@ -176,11 +176,11 @@ export const matchOf = (state: Partial<Pick<ReplayState, "style" | "styleRules">
 // A match style's table as it stands: each seat's points (the start points
 // plus its net) and, were the game to end now, its place and final score
 // (JP: ウマ / オカ, the sticks on the table to the top). Null for other styles.
-export function matchStandings(state: Pick<ReplayState, "seats" | "totals" | "pot" | "roundStartDealer"> & Partial<Pick<ReplayState, "style" | "styleRules">>): MatchStanding[] | null {
+export function matchStandings(state: Pick<ReplayState, "seats" | "totals" | "pot" | "roundStartDealer"> & Partial<Pick<ReplayState, "style" | "styleRules" | "matchBase">>): MatchStanding[] | null {
   const match = matchOf(state);
   const engine = engineFor(styleOf(state.style));
   if (!match || engine.builtIn || !engine.standings) return null;
-  const points = state.seats.map((p) => match.startPoints + (state.totals[p] ?? 0));
+  const points = state.seats.map((p) => match.startPoints + (state.totals[p] ?? 0) - (state.matchBase?.[p] ?? 0));
   const sticks = Math.round(state.pot / 1000);
   // The points as they stand: the sticks count in the score only, still on the table.
   return engine.standings(points, state.roundStartDealer, sticks, rulesFor(styleOf(state.style), state.styleRules)).map((st) => ({ ...st, points: points[st.seat] }));
@@ -300,7 +300,7 @@ type ScoreEventBody =
   | { t: "swap"; at: number; seats: string[] } // the whole new seating
   // resetRound: back to 東圈東局 from this dealer. Or `round` sets any 風局:
   // wind 0-3 (東南西北) and hand 0-3 (this dealer's 東局 … 北局).
-  | { t: "dealer"; at: number; seat: number; streak: number; resetRound: boolean; round?: { wind: number; hand: number } }
+  | { t: "dealer"; at: number; seat: number; streak: number; resetRound: boolean; round?: { wind: number; hand: number }; newMatch?: boolean }
   | { t: "settings"; at: number; settings: ScoreSettings };
 
 export interface ScoreGame {
@@ -380,6 +380,13 @@ export interface ReplayState {
   seats: string[];
   players: string[]; // everyone who has sat at this game, in order of first sitting
   totals: Record<string, number>;
+  // A match style: the totals as its current match began (a dealer event's
+  // newMatch) - its points are the start points plus the net since.
+  matchBase?: Record<string, number>;
+  // ...and the hands (wins and draws) played in it, and the last match's own
+  // nets before it (what an online 終局 shows if the next is barely dealt).
+  matchHands?: number;
+  lastMatch?: Record<string, number>;
   dealer: number;
   streak: number;
   roundWind: number; // 0-3
@@ -505,6 +512,14 @@ export function previewWin(
   return pairs;
 }
 
+// Of several winners off one discard, the first in turn order after it -
+// who takes a match style's 本場 and sticks (上家取り). (自摸: the one.)
+export function firstWinner(winners: { seat: number }[], from: number | null): number {
+  if (from === null || winners.length < 2) return winners[0]?.seat ?? -1;
+  const after = (seat: number) => (seat - from + SEATS) % SEATS;
+  return winners.reduce((a, w) => (after(w.seat) < after(a.seat) ? w : a)).seat;
+}
+
 // A win under a style whose engine pays: each payer's share from the engine
 // (HK: points for the 番, 半銃 / 全銃, 自摸), one PairPayment each, with
 // no 拉 / 莊 / 底. 包自摸: on a 自摸 the 包 seat pays everyone's share.
@@ -521,9 +536,10 @@ function engineWin(
   // A match style: the dealer, and the 本場 to the first winner (its sticks
   // are the pot, taken by jackpotTo).
   const match = !!engine.play(rules).match;
+  const first = firstWinner(winners, from);
   winners.forEach((w, i) => {
     // Who pays what is the engine's (包自摸 included); here it's only split into pairs.
-    const extra = match ? { dealer: state.dealer, honba: i === 0 ? (state.honba ?? 0) : 0, sticks: 0, ...(w.points !== undefined ? { points: w.points } : {}) } : {};
+    const extra = match ? { dealer: state.dealer, honba: w.seat === first ? (state.honba ?? 0) : 0, sticks: 0, ...(w.points !== undefined ? { points: w.points } : {}) } : {};
     // 包: the event's is the first winner's; a later winner's is its own (none: none).
     const wBao = i === 0 ? bao : (w.bao ?? null);
     const delta = engine.payments({ winner: w.seat, value: w.tai, discarder: from, bao: wBao, ...extra }, rules, SEATS);
@@ -649,6 +665,7 @@ export function replay(game: ScoreGame): ReplayState {
 
     switch (ev.t) {
       case "win": {
+        if (state.matchHands !== undefined) state.matchHands++;
         const pairs = previewWin(state, ev.winners, ev.from, ev.multiTai ?? 0, ev.dealerExtra ?? 0, ev.bao ?? null);
         const winnerNames = new Set(ev.winners.map((w) => state.seats[w.seat]));
         for (const pair of pairs) pay(pair.payer, pair.winner, pair.worth);
@@ -702,6 +719,7 @@ export function replay(game: ScoreGame): ReplayState {
         break;
       }
       case "draw": {
+        if (state.matchHands !== undefined) state.matchHands++;
         let fed = 0;
         // A match style's tenpai (or 流し満貫) payments.
         const match = matchOf(state);
@@ -814,8 +832,14 @@ export function replay(game: ScoreGame): ReplayState {
       case "dealer":
         state.dealer = ev.seat;
         state.streak = ev.streak;
-        // (A match started over: no 本場.)
+        // (A match started over: no 本場 - and, a new match, its points from the start.)
         if (ev.resetRound) state.honba = 0;
+        if (ev.newMatch) {
+          const base = state.matchBase ?? {};
+          state.lastMatch = Object.fromEntries(Object.entries(state.totals).map(([p, n]) => [p, n - (base[p] ?? 0)]));
+          state.matchBase = { ...state.totals };
+          state.matchHands = 0;
+        }
         // Before the first hand it's just who deals first, so the 圈 starts
         // from them too, reset or not.
         if (ev.round) {

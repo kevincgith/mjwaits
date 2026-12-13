@@ -10,6 +10,8 @@ export interface StyleSituationProps<S> {
   onChange: (s: S) => void;
   /** Nothing called yet (天糊-type wins need it). */
   concealed: boolean;
+  /** Nothing called openly - a concealed kong keeps a hand closed (JP's リーチ). Default: `concealed`. */
+  closed?: boolean;
 }
 
 export interface StyleRulesSheetProps<R> {

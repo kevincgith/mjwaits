@@ -102,6 +102,7 @@ export const EventSchema = tagged({
       seat,
       streak: int(0, 10_000),
       resetRound: bool,
+      newMatch: optional(bool),
       round: optional(object({ wind: int(-100, 100), hand: int(-100, 100) }, strip)),
       batch,
     },

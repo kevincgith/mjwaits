@@ -34,7 +34,7 @@ import {
   withoutTable,
   withTable,
 } from "./lib/onlineTable";
-import type { ScoreGame } from "@mjwaits/shared/engine/ledger";
+import { matchStandings, replay, type ScoreGame } from "@mjwaits/shared/engine/ledger";
 import { TableVoice, type VoiceView } from "./lib/tableVoice";
 import { playLoud } from "./lib/sound";
 import { loadObserve, observedView, saveObserve, type Observe } from "./lib/observer";
@@ -947,6 +947,8 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
+          {/* (Not in 日麻: a pass is final there.) */}
+          {feats.secondChance !== false && (
           <Setting label="再諗過 Second chance" note={s.secondChance === false ? "off" : "passed a win or a pung, then saw who's taking the tile: 5 seconds to change your mind"}>
             {[true, false].map((on) => (
               <Seg key={String(on)} on={(s.secondChance !== false) === on} disabled={!me.host} onClick={() => setup({ secondChance: on })}>
@@ -954,6 +956,7 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
+          )}
           {feats.riichi && !feats.riichiRules && (
           <>
           <Setting label="Peeking (after declaring 叮)" note={s.peeking === false ? "off" : "after 叮, drag along a rack to look at that player's tiles - they're told"}>
@@ -972,7 +975,8 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
               </Seg>
             ))}
           </Setting>
-          {/* The rules hardly anyone changes, out of the way. */}
+          {/* The rules hardly anyone changes, out of the way (none in 日麻). */}
+          {moreRows && (
           <details className="ot-more">
             <summary>More · {moreRows}</summary>
           {feats.multiWin === undefined && (
@@ -1018,6 +1022,7 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
           </>
           )}
           </details>
+          )}
         </section>
 
         <div className="ot-start">
@@ -1092,7 +1097,23 @@ function Ended({
   host: boolean;
   onRematch: () => void;
 }) {
-  const order = [0, 1, 2, 3].sort((a, b) => table.totals[b] - table.totals[a]);
+  // A match style (JP): the match's standings - its points, place and final
+  // score (ウマ / オカ, ties to the seat nearer the first dealer) - not the
+  // table's totals, which run on across matches.
+  // (Ended just after a match finished and the next was dealt: that finished
+  // match, not the new one with nothing played.)
+  const standings = useMemo(() => {
+    if (!scores) return null;
+    const st = replay(scores);
+    if (st.matchHands === 0 && st.lastMatch) return matchStandings({ ...st, totals: st.lastMatch, matchBase: undefined, pot: 0 });
+    return matchStandings(st);
+  }, [scores]);
+  const order = standings ? standings.map((st) => st.seat) : [0, 1, 2, 3].sort((a, b) => table.totals[b] - table.totals[a]);
+  const scoreOf = (seat: number) => {
+    const st = standings?.find((x) => x.seat === seat);
+    return st ? `${st.points} · ${signed(st.score)}` : signed(table.totals[seat]);
+  };
+  const toneOf = (seat: number) => tone(standings?.find((x) => x.seat === seat)?.score ?? table.totals[seat]);
   const [open, setOpen] = useState(false);
   return (
     <div className="ot-page ot-ended">
@@ -1114,7 +1135,7 @@ function Ended({
             <li key={seat} className={`is-${rank}`} style={{ animationDelay: `${0.1 + rank * 0.08}s` }}>
               <span className="ot-place">{PLACINGS[rank]}</span>
               <span className="ot-final-name">{table.seats[seat]?.name ?? "?"}</span>
-              <span className={`ot-final-score${tone(table.totals[seat])}`}>{signed(table.totals[seat])}</span>
+              <span className={`ot-final-score${toneOf(seat)}`}>{scoreOf(seat)}</span>
             </li>
           ))}
         </ol>

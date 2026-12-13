@@ -30,6 +30,8 @@ export interface StyleScoreLine {
   count: number;
   /** What it adds, in the style's unit; "limit" when it makes the hand a limit hand. */
   value: number | "limit";
+  /** A limit line's own worth, where several stack (JP: 13 a yakuman, 26 a double). Default: the hand's total. */
+  limitValue?: number;
 }
 
 /** A scored hand, in whatever unit the style counts in (台, 番, 翻…). */
@@ -47,6 +49,8 @@ export interface StyleScore {
   note?: string;
   /** Read as a self-draw (JP: a ツモ is scored, and paid, apart from a ロン). */
   selfDraw?: boolean;
+  /** Scored at the dealer's seat (JP: 東 - paid 1.5x). */
+  dealer?: boolean;
   lines: StyleScoreLine[];
   /** 符 (JP): what the hand's sets and wait are worth beside its 飜. */
   fu?: number;
@@ -193,6 +197,12 @@ export interface PlayFeatures {
    * any call back is legal (包 or not).
    */
   callBack?: "barred" | "unless-bao" | "free";
+  /** 嗌錯 - a call taken back (and its penalty): false where the style has none (JP). Default on. */
+  takeBack?: boolean;
+  /** 再諗過 - a second chance on a call let go by: false where the style has none (JP: a pass is final, a passed ロン フリテン). Default on. */
+  secondChance?: boolean;
+  /** Whether a concealed kong is shown to the table (JP: declared face up). Default: hidden till the hand ends. */
+  concealedKongShown?: boolean;
   /**
    * How the style's game is played, for the bots: factors on every bot's
    * own caution (danger avoided when throwing) and foldAt (how ready the

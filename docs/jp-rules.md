@@ -32,7 +32,7 @@ Each rule below is marked:
 | Win shape | ≠ | 4 melds + 1 pair, 七対子 (7 different pairs) or 国士無双 |
 | Dead wall (王牌) | JP | 14 tiles: the dora indicators (表 5, 裏 5) and the 4 kong replacements (嶺上牌). A kong's replacement comes from it, and the live wall gives its last tile to keep it at 14 - so each kong ends the hand one draw sooner |
 | Dora | JP | one indicator turned at the deal; the next tile in order is dora (9→1, 北→東, 白→發→中→白). Each kong turns another (カンドラ): a concealed kong at once, an open or added kong after its discard - or before the next kong's replacement draw, whichever comes first (Tenhou: 打牌または続く嶺上の直前). 裏ドラ under each turned indicator, shown to a winner in リーチ only. Dora add 飜 but never make a hand a win |
-| Calls | = | チー from the left only; ポン / 明槓 / 暗槓 / 加槓 from anyone. Up to 4 kongs a hand (no fifth, with 四開槓 on or off) |
+| Calls | = | チー from the left only; ポン / 明槓 / 暗槓 / 加槓 from anyone. Up to 4 kongs a hand (no fifth, with 四開槓 on or off). Passing a call bars no later call (unlike HKTW's 跟張 bar): a tile let go, or one just thrown, may be called the next time it comes. No 嗌錯 - a call made stands, and no 再諗過 (a second chance after seeing another's call): a pass is final, a passed ロン is フリテン. A 暗槓 is declared face up - the table sees which four tiles it is |
 | Claim priority | = | ロン > ポン/カン > チー |
 | Two wins off one discard | opt | **ダブロン** (both win, both paid); 三家和 (three) is an abortive draw. Off: 頭ハネ, the first in turn order |
 | 搶槓 | JP | an added kong, by any winning hand; never a concealed kong, 国士無双 included (Tenhou: 他家が暗槓した牌では国士無双はあがれない; Mahjong Soul allows it) |
@@ -208,10 +208,25 @@ table bonus), so saved games and the protocol are unchanged.
   indicators, riichi sticks, 本場 and points. Protocol bump (9).
 - Ledger: Play's JP record (戰況) - wins with their points, 流局 with who was tenpai, riichi
   sticks through the pot, 本場. A JP game keyed in by hand: the win sheet takes 飜 and a 符 pick
-  (its points from both; the sticks go to the first winner), the bonus sheet has 立直 (the stick
+  (its points from both; at a ダブロン the 本場 and sticks go to the first winner in turn order
+  after the discarder, whichever was tapped first; a hand recorded from Scoring keeps its 符,
+  limit hands included), the bonus sheet has 立直 (the stick
   onto the table), and 流局 asks who was ready (or 途中流局, called off). Each seat's card shows its
   points (25000 plus its net) and its place with the ウマ / オカ score were the game to end now
   (the sticks on the table to the top); the status shows 本場 and 供託 in place of 東 / 圈.
+  Play's and online records start each new match's points over (the dealer event's
+  `newMatch`), and the online 終局 page ranks a JP table by the match's standings.
+- Several yakuman in one hand: each line shows its own 13 飜, the hand named 雙倍役滿 /
+  三倍役滿 ... (Scoring tab and Play's result card alike).
+- 包 on the result card: a ロン by the 包 seat itself reads that it pays it all; a ダブロン's
+  second winner's 包 gets its own line.
+- Waits tab: a JP hand is 14 tiles at most (typed, scanned or from a link); discard advice
+  counts 七對子 / 國士 draws; Breakdown reads 七對子 / 國士無雙; no joker key (HKTW's).
+- Lobby: no 再諗過 row and no empty "More" section for 日麻.
+- Scoring tab: the chips keep to what a table allows - 立直 and 一發 with a 暗槓 (still
+  closed), no 一發 with 嶺上開花 (the kong ended it), 天和 / 地和 by the seat wind (a win on the
+  deal is 天和 at 東, 地和 elsewhere), 赤ドラ up to the table's red fives; the points line
+  prices the hand at the seat picked (東: the dealer).
 - Scoring tab: JP chips (立直, 雙立直, 一發, 自摸, 嶺上開花, 搶槓, 海底撈月 / 河底撈魚, 天和,
   地和; 寶牌, 裏寶牌, 赤五 counters), the result in 飜 / 符, its limit (滿貫 ...), and what it
   pays as the hand was won (Ron, or Tsumo when 自摸 is on).
@@ -280,3 +295,9 @@ ran the open-source Python `mahjong` library's own test cases through the app's 
   sooner and 4th never folds and plays for value made no difference in about 1,200 games per
   seed (average place +0.01 for Veteran, -0.04 for Speedster: noise), so it isn't in. The
   arena now reports games, average place and average final score for JP (`--session 200`).
+- **Reading open and closed hands, measured:** the arena's readiness calibration
+  (`--calibrate`, fixed to count JP's 13-tile hands) shows the bots' threat curve, fitted on
+  HKTW, is off for JP: a closed hand that hasn't declared リーチ is seldom ready (~10% at
+  most - a ready closed hand mostly declares) and called hands less often than assumed
+  (two calls at 7-9 discards: 29%, not 45%). A JP-fitted curve helped Veteran and hurt Iron
+  Wall on both seeds tried (about 1,200 games each), so the bots keep the old curve for now.

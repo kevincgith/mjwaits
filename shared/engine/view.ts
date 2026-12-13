@@ -52,7 +52,7 @@ export interface ScoreView {
 }
 export type ResultView = Omit<HandResult, "score" | "styleScore" | "alsoWon"> & {
   score: ScoreView | null;
-  alsoWon?: { winner: number; score: ScoreView | null; scoreError: string | null; bao?: number }[];
+  alsoWon?: { winner: number; score: ScoreView | null; scoreError: string | null; bao?: number; baoRule?: string }[];
 };
 
 // A score a style's engine made (HK…): its lines by their Chinese names; a
@@ -60,7 +60,7 @@ export type ResultView = Omit<HandResult, "score" | "styleScore" | "alsoWon"> & 
 export function styleScoreView(score: StyleScore): ScoreView {
   return {
     total: score.total,
-    patterns: score.lines.map((l) => ({ id: l.id, name: l.count > 1 ? `${l.zh} ×${l.count}` : l.zh, tai: l.value === "limit" ? score.total : l.value })),
+    patterns: score.lines.map((l) => ({ id: l.id, name: l.count > 1 ? `${l.zh} ×${l.count}` : l.zh, tai: l.value === "limit" ? (l.limitValue ?? score.total) : l.value })),
     ...(score.limit ? { limit: true as const } : {}),
     ...(score.fu !== undefined ? { fu: score.fu } : {}),
     ...(score.points !== undefined ? { points: score.points } : {}),
@@ -178,12 +178,14 @@ const copyTiles = (tiles: Tile[]) => tiles.map((t) => ({ suit: t.suit, rank: t.r
 // `peek`: the seat you're looking at, and who's looking at you.
 export function viewFor(s: GameState, you: number, shown: (seat: number) => boolean = () => true, seeAll = false, peek?: { at: number | null; by: number[] }): TableView {
   const over = s.phase.kind === "over";
+  // (JP declares a 暗槓 face up: nothing to hide.)
+  const kongShown = !!playFeatures(s).concealedKongShown;
   const players: SeatView[] = s.players.map((p, seat) => {
     const open = seeAll || seat === you || (over && shown(seat));
     return {
       hand: open ? copyTiles(p.hand) : null,
       handCount: p.hand.length,
-      melds: p.melds.map((m): MeldView => (m.kind === "kong" && m.concealed && !open ? { kind: "kong", concealed: true, hidden: true, from: null } : { ...m, tiles: copyTiles(m.tiles) })),
+      melds: p.melds.map((m): MeldView => (m.kind === "kong" && m.concealed && !open && !kongShown ? { kind: "kong", concealed: true, hidden: true, from: null } : { ...m, tiles: copyTiles(m.tiles) })),
       flowers: p.flowers.map((f) => ({ ...f })),
       discards: copyTiles(p.discards),
       // A passed-up win says the hand was ready: only to whoever sees the hand.
@@ -234,7 +236,7 @@ export function viewFor(s: GameState, you: number, shown: (seat: number) => bool
       result: {
         ...structuredClone(rest),
         score: winScoreView({ score, styleScore }),
-        ...(alsoWon ? { alsoWon: alsoWon.map((w) => ({ winner: w.winner, score: winScoreView(w), scoreError: w.scoreError, ...(w.bao !== undefined ? { bao: w.bao } : {}) })) } : {}),
+        ...(alsoWon ? { alsoWon: alsoWon.map((w) => ({ winner: w.winner, score: winScoreView(w), scoreError: w.scoreError, ...(w.bao !== undefined ? { bao: w.bao, ...(w.baoRule ? { baoRule: w.baoRule } : {}) } : {}) })) } : {}),
       },
     };
   }
