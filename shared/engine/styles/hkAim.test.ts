@@ -25,6 +25,14 @@ describe("HK bots' plan for 起糊 (hkAimShanten)", () => {
     expect(aim("123m456t78b5b13z", { least: 0 })).toBe(standardShanten(parseHand("123m456t78b5b13z"), 4));
   });
 
+  it("counts no 門前清 where the table doesn't (flowers in play, the default)", () => {
+    // 中 pung + 無花 is 2番 here: short of 3番起糊, so not on a plan at the plain shape.
+    const hand = "777z123m456t78b5b";
+    const plain = standardShanten(parseHand(hand), 4);
+    const at = hkAimShanten({ tiles: parseHand(hand), melds: [], bonus: [], seatWind: 2, roundWind: 1, unseen: () => 2 }, 3, DEFAULT_HK_RULES);
+    expect(at).toBeGreaterThan(plain);
+  });
+
   it("counts a value pair as a pung to make (one more tile), and only while one's left", () => {
     // 門前清 + 無花 + the 中 pair to pung.
     const hand = "77z123m456t78b5b9m";

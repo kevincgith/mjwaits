@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { seededRng } from "./bots";
 import { RIVALS } from "./lines/rivals";
-import { callLines, forUnit, forkDice, isComeback, lineId, LineCounter, MYSTERY_SPEECH, named, pickSituation, situations, SPEECH, spokenText, talkDice, type CallKind, type Outcome } from "./speech";
+import { callLines, forRiichiWord, forUnit, MATCH_TALK_MARGIN, forkDice, isComeback, lineId, LineCounter, MYSTERY_SPEECH, named, pickSituation, situations, SPEECH, spokenText, talkDice, type CallKind, type Outcome } from "./speech";
 
 describe("call bubbles", () => {
   const all = [...Object.values(SPEECH), MYSTERY_SPEECH];
@@ -76,6 +76,9 @@ describe("what a bot talks about", () => {
     expect(situations(base)).toEqual([]);
     expect(situations({ ...base, totals: [-5, 20, 0, -15] })).toContain("ahead");
     expect(situations({ ...base, totals: [10, -20, 5, 5] })).toContain("behind");
+    // A match style's points: 1000 ahead is nothing to remark on; a 滿貫's worth is.
+    expect(situations({ ...base, totals: [-1000, 1000, 0, 0], margin: MATCH_TALK_MARGIN })).not.toContain("ahead");
+    expect(situations({ ...base, totals: [-9000, 9000, 0, 0], margin: MATCH_TALK_MARGIN })).toContain("ahead");
     expect(situations({ ...base, history: ["win", "none", "win"] })).toContain("hot");
     expect(situations({ ...base, history: ["none", "none", "dealIn", "none", "none"] })).toContain("cold");
     expect(situations({ ...base, history: ["win", "dealIn", "dealIn"] })).toContain("cold");
@@ -166,5 +169,16 @@ describe("lines that name the unit", () => {
     expect(forUnit(["番子攻擊！", "我一定會追番！", "剩番幾隻，快啲摸！", "幾番？"], "點")).toEqual(["番子攻擊！", "我一定會追番！", "剩番幾隻，快啲摸！"]);
     // (Never an empty pool.)
     expect(forUnit(["十番!"], "點")).toEqual(["十番!"]);
+  });
+});
+
+describe("bot talk at a 立直 table", () => {
+  it("leaves out every line that says 叮 - at JP every bot's riichi lines, nothing said if none are left", () => {
+    for (const speech of Object.values(SPEECH)) {
+      expect(forRiichiWord(speech.riichi, "立直").some((l) => l.includes("叮"))).toBe(false);
+      expect(forRiichiWord(speech.riichi, "叮")).toEqual(speech.riichi);
+      // (HK: no riichi at all.)
+      expect(forRiichiWord(speech.dealInTaunt ?? [], "").some((l) => l.includes("叮"))).toBe(false);
+    }
   });
 });

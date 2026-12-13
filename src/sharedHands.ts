@@ -4,6 +4,7 @@
 // defaults, so a plain hand's link stays short.
 
 import { parseHand, type Tile } from "@mjwaits/shared/engine/mahjong";
+import { DEFAULT_STYLE, STYLES, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 import { parseScoringHand, type BonusTile, type GameContext } from "@mjwaits/shared/engine/scoring";
 import { TEST_HAND_BASE_CONTEXT } from "./lib/testHandContext";
 
@@ -168,10 +169,21 @@ export interface RecentCalcHand {
   hand: string;
   summary: string;
   at: number;
+  /** The style it was read in (absent: HKTW, as before styles). */
+  style?: MjStyle;
 }
 
-export function calcShareUrl(hand: string): string {
-  return `${window.location.origin}${import.meta.env.BASE_URL}?${new URLSearchParams({ calc: hand })}`;
+// (A style past HKTW goes in the link too: its own hands - JP's 七對子 - read differently.)
+export function calcShareUrl(hand: string, style?: MjStyle): string {
+  return `${window.location.origin}${import.meta.env.BASE_URL}?${new URLSearchParams({ calc: hand, ...(style && style !== DEFAULT_STYLE ? { style } : {}) })}`;
+}
+
+/** The style a Calculator share link was read in (no style in it: HKTW), or null (not one). */
+export function readCalcStyle(search: string): MjStyle | null {
+  const q = new URLSearchParams(search);
+  if (!q.get("calc")) return null;
+  const style = q.get("style");
+  return style && (STYLES as readonly string[]).includes(style) ? (style as MjStyle) : DEFAULT_STYLE;
 }
 
 /** The Calculator hand in a share link's query, or null. */

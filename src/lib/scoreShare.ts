@@ -3,7 +3,7 @@
 // and the settle-up. There's no server - it's the scores as they were when
 // shared, and a newer link replaces it.
 
-import { replay, settle, type ScoreGame, type ScoreStore } from "@mjwaits/shared/engine/ledger";
+import { matchSettleScores, replay, settle, type ScoreGame, type ScoreStore } from "@mjwaits/shared/engine/ledger";
 import { checkGame } from "@mjwaits/shared/protocol/game";
 import { array, bool, int, num, object, optional, record, str, type Schema } from "@mjwaits/shared/protocol/schema";
 
@@ -29,6 +29,8 @@ export interface ScoreSnapshot {
   players: SnapshotPlayer[]; // the table, in seat order
   pays: [string, string, number][]; // [from, to, amount], fewest transfers
   ended: boolean;
+  // A match style's game (JP): `t` and the payments are final scores, uma / oka in.
+  scored?: boolean;
   // v2 - the whole game, so the shared page can show the Stats views too, and
   // each player's colour.
   game?: ScoreGame;
@@ -37,6 +39,8 @@ export interface ScoreSnapshot {
 
 export function snapshotOf(store: ScoreStore, game: ScoreGame, now = Date.now()): ScoreSnapshot {
   const state = replay(game);
+  // (JP: as 結帳 settles it - each match's final scores.)
+  const scores = matchSettleScores(state);
   const tally = (player: string) => {
     const won = state.hands.filter((h) => h.winners.some((w) => w.player === player));
     return {
@@ -58,9 +62,10 @@ export function snapshotOf(store: ScoreStore, game: ScoreGame, now = Date.now())
     east: state.east,
     circle: state.circle,
     dealer: state.seats[state.dealer],
-    players: names.map((n) => ({ n, t: state.totals[n] ?? 0, c: colour(n), ...tally(n) })),
-    pays: settle(state.totals, 1).map((p) => [p.from, p.to, p.amount]),
+    players: names.map((n) => ({ n, t: (scores ?? state.totals)[n] ?? 0, c: colour(n), ...tally(n) })),
+    pays: settle(scores ?? state.totals, 1).map((p) => [p.from, p.to, p.amount]),
     ended: game.endedAt !== undefined,
+    ...(scores ? { scored: true } : {}),
   };
 }
 
@@ -107,6 +112,7 @@ const SnapshotSchema = object(
     players: array(object({ n: text, t: total, c: colour, w: count, s: count, d: count }, strip), 0, 32),
     pays: array(Pay, 0, 32),
     ended: bool,
+    scored: optional(bool),
     colors: optional(record(text, colour, 64)),
   },
   strip

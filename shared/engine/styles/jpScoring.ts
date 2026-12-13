@@ -301,8 +301,10 @@ function addYaku(t: Tally, id: JpYakuId, han: number) {
 }
 
 // What the situation adds whatever the shape (riichi, 一発, ツモ, the
-// last tile, kongs). `closed`: nothing called.
-function situationYaku(t: Tally, ctx: JpContext, closed: boolean) {
+// last tile, kongs). `closed`: nothing called. `hasKong`: 嶺上開花 needs a kong
+// (Scoring's chips can be set on any hand).
+function situationYaku(t: Tally, given: JpContext, closed: boolean, hasKong: boolean) {
+  const ctx = hasKong || !given.kongDraw ? given : { ...given, kongDraw: false };
   if (closed && ctx.riichi !== "none") {
     addYaku(t, ctx.riichi === "double" ? "double-riichi" : "riichi", ctx.riichi === "double" ? 2 : 1);
     // (A kong - its 嶺上 draw - ends 一発, one's own concealed kong too.)
@@ -317,13 +319,14 @@ function situationYaku(t: Tally, ctx: JpContext, closed: boolean) {
 }
 
 // Yakuman by the hand's tiles alone, and 天和 / 地和.
-function tileYakuman(t: Tally, all: Tile[], ctx: JpContext, closed: boolean) {
+function tileYakuman(t: Tally, all: Tile[], ctx: JpContext, closed: boolean, hasKong = false) {
   if (all.every(isHonor)) t.yakuman.set("tsuuiisou", 1);
   if (all.every(isTerminal)) t.yakuman.set("chinroutou", 1);
   if (all.every(isGreen)) t.yakuman.set("ryuuiisou", 1);
   // A win on the deal / the first draw: 天和 for the dealer (seat 東), 地和
-  // for anyone else - whichever was keyed, the seat decides.
-  if (closed && ctx.heavenly !== "none" && ctx.selfDraw) t.yakuman.set(ctx.seatWind === 1 ? "tenhou" : "chiihou", 1);
+  // for anyone else - whichever was keyed, the seat decides. (A kong first: its draw is a
+  // 嶺上 tile, not the deal's - no 天和 / 地和.)
+  if (closed && !hasKong && ctx.heavenly !== "none" && ctx.selfDraw) t.yakuman.set(ctx.seatWind === 1 ? "tenhou" : "chiihou", 1);
 }
 
 // 役 by the hand's tiles alone (the flush family, 断么九, 混老頭).
@@ -388,7 +391,7 @@ function meldReading(pair: Tile[], declared: ResolvedMeld[], concealed: Resolved
   const concealedSets = sets.filter(isConcealedSet).length;
 
   // ---- Yakuman.
-  tileYakuman(t, all, ctx, closed);
+  tileYakuman(t, all, ctx, closed, kongs > 0);
   const dragonSets = sets.filter((m) => isDragon(m.tiles[0])).length;
   const windSets = sets.filter((m) => isWind(m.tiles[0])).length;
   if (dragonSets === 3) t.yakuman.set("daisangen", 1);
@@ -403,7 +406,7 @@ function meldReading(pair: Tile[], declared: ResolvedMeld[], concealed: Resolved
   if (t.yakuman.size) return t;
 
   // ---- 役.
-  situationYaku(t, ctx, closed);
+  situationYaku(t, ctx, closed, kongs > 0);
   tileYaku(t, all, closed, rules);
   const yaku = (id: JpYakuId) => {
     const y = JP_YAKU_BY_ID.get(id)!;
@@ -550,7 +553,7 @@ export function scoreJpHand(parsed: ParsedScoringHand, ctx: JpContext = DEFAULT_
     tileYakuman(t, all, ctx, true);
     if (!t.yakuman.size) {
       addYaku(t, "chiitoitsu", 2);
-      situationYaku(t, ctx, true);
+      situationYaku(t, ctx, true, false);
       tileYaku(t, all, true, rules);
     }
     candidates.push(settle(t, ctx, all, true, rules, { shape: "chiitoitsu", tiles: free }));

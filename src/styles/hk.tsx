@@ -26,7 +26,10 @@ function situationLabels(s: HkSituation): string[] {
  * The HK situation chips. They keep each other consistent: 槓上開花 and
  * 天糊 are self-draws, 搶槓 and 地糊 are wins off another player's tile.
  */
-function HkSituationChips({ value, onChange, concealed }: StyleSituationProps<HkSituation>) {
+function HkSituationChips({ value, onChange, concealed, kongs }: StyleSituationProps<HkSituation>) {
+  // (槓上開花 needs a kong declared; 槓上槓, two. Unknown - no count passed - left open.)
+  const noKong = kongs !== undefined && kongs < 1;
+  const oneKong = kongs !== undefined && kongs < 2;
   const set = (patch: Partial<HkSituation>) => onChange({ ...value, ...patch });
   const chip = (on: boolean, label: string, title: string, onClick: () => void, disabled = false) => (
     <button type="button" className={on ? "toggle-on" : undefined} aria-pressed={on} disabled={disabled} onClick={onClick} title={title}>
@@ -42,11 +45,13 @@ function HkSituationChips({ value, onChange, concealed }: StyleSituationProps<Hk
             : { selfDraw: true, robKong: false, heavenly: value.heavenly === "earth" ? "none" : value.heavenly },
         ),
       )}
-      {chip(value.kongDraw, "槓上開花", "槓上開花 - won on a kong's replacement draw (a self-draw)", () =>
+      {chip(value.kongDraw, "槓上開花", noKong ? "槓上開花 - needs a kong - declare one first" : "槓上開花 - won on a kong's replacement draw (a self-draw)", () =>
         set(value.kongDraw ? { kongDraw: false, kongOnKong: false } : { kongDraw: true, selfDraw: true, robKong: false }),
+        noKong && !value.kongDraw,
       )}
-      {chip(value.kongOnKong, "槓上槓", "槓上槓自摸 - two kongs in a row, then won on the second's replacement draw", () =>
+      {chip(value.kongOnKong, "槓上槓", oneKong ? "槓上槓 - needs two kongs - declare them first" : "槓上槓自摸 - two kongs in a row, then won on the second's replacement draw", () =>
         set(value.kongOnKong ? { kongOnKong: false } : { kongOnKong: true, kongDraw: true, selfDraw: true, robKong: false }),
+        oneKong && !value.kongOnKong,
       )}
       {chip(value.lastTile, "海底撈月", "海底撈月 - won on the wall's last tile (a self-draw)", () =>
         set(value.lastTile ? { lastTile: false } : { lastTile: true, selfDraw: true, robKong: false, heavenly: value.heavenly === "earth" ? "none" : value.heavenly }),
@@ -207,6 +212,10 @@ export const HK_UI: StyleUi<HkRules, HkSituation> = {
   situationLabels,
   RulesSheet: HkRulesSheet,
   rulesSummary: (r: HkRules) =>
-    [`${r.minFan}番起糊`, `${r.limitFan}番爆棚`, r.payScale === "half" ? "半辣" : "全辣", r.discardPays === "half" ? "半銃" : "全銃", r.multiWin === "first" ? "截糊" : "一炮多響", ...(r.dealerStays ? [] : ["不設連莊"]), ...(r.flowers ? [] : ["無花牌"])].join(" · "),
+    [`${r.minFan}番起糊`, `${r.limitFan}番爆棚`, r.payScale === "half" ? "半辣" : "全辣", r.discardPays === "half" ? "半銃" : "全銃", r.multiWin === "first" ? "截糊" : "一炮多響", ...(r.dealerStays ? [] : ["不設連莊"]), ...(r.flowers ? [] : ["無花牌"]),
+      // (What else the host set - a guest sees only this line: 七對子, 門前清 with flowers, each 番 changed.)
+      ...(r.sevenPairs ? ["七對子"] : []), ...(r.flowers && r.concealedWithFlowers ? ["有花門前清"] : []),
+      // (Not a pattern the table doesn't play: 七對子 off, or no flowers - as the sheet hides them.)
+      ...Object.entries(r.fan).filter(([id]) => (id !== "seven-pairs" || r.sevenPairs) && (r.flowers || !FLOWER_PATTERNS.has(id))).map(([id, v]) => `${HK_PATTERNS.find((p) => p.id === id)?.zh ?? id}${v === "limit" ? "爆棚" : `${v}番`}`)].join(" · "),
   pointsNote: (score: StyleScore, rules: HkRules) => (score.isWin ? `${hkPoints(score.total, rules.payScale)} points (${rules.payScale === "half" ? "半辣" : "全辣"})` : null),
 };

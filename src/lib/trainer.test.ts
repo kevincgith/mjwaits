@@ -302,3 +302,15 @@ describe("dealEndlessHand / drawFromWall", () => {
     }
   });
 });
+
+describe("Discards drill with JP's hands", () => {
+  it("grades with the style's shape at every level - a 七對子 discard counts", async () => {
+    const { JP_ENGINE } = await import("@mjwaits/shared/engine/styles/jp");
+    const { DEFAULT_JP_RULES } = await import("@mjwaits/shared/engine/styles/jpRules");
+    const { analyzeDiscardChoices, parseHand } = await import("@mjwaits/shared/engine/mahjong");
+    const shape = { id: "jp", isComplete: (t: never, m: number) => JP_ENGINE.isComplete(t, m, DEFAULT_JP_RULES), shanten: (t: never, m: number) => JP_ENGINE.shanten(t, m, DEFAULT_JP_RULES), waits: (t: never, m: number) => JP_ENGINE.waits(t, m, DEFAULT_JP_RULES) };
+    for (const level of [1, 2, 3, 4]) expect(generateDiscardQuestion(level, false, shape).tiles.length).toBe(level * 3 + 2);
+    const out = analyzeDiscardChoices(parseHand("11m22m3m55m6m77m88m99m"), 4, [], undefined, shape);
+    expect(out.choices.find((c) => c.discard.rank === 3)?.resultingShanten).toBe(0);
+  });
+});

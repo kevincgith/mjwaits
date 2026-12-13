@@ -352,6 +352,20 @@ describe("HK at Play's table", () => {
       expect(won.phase.result.styleScore?.lines.map((l) => l.id)).toEqual(expect.arrayContaining(["small-flower-win", "kong-draw"]));
     });
 
+    it("the 7th as a kong's replacement is offered where only its 槓上 makes 起糊", () => {
+      // 4番起糊: 小花糊 3 alone is short, with 槓上開花 it's 4.
+      const s = hk({ ...COUNTS_CONCEALED, minFan: 4 });
+      const seat = (s.dealer + 1) % 4;
+      s.players = s.players.map((p) => ({ ...p, melds: [], flowers: [] }));
+      s.players[seat] = { ...s.players[seat], hand: parseHand("1111m23456m789t2b"), flowers: SIX.map((f) => ({ ...f })), played: true };
+      s.wall = [...s.wall.filter((w) => "tile" in w), { bonus: F("season", 3) }];
+      s.phase = { kind: "turn", seat, drawn: null, replacement: null };
+      s.firstGoAround = false;
+      s.discardsMade = 8;
+      const konged = applyTurnMove(s, { kind: "concealedKong", tile: { suit: "m", rank: 1 } });
+      expect(turnOf(konged)).toMatchObject({ owed: "back", flowerWin: true });
+    });
+
     it("not open on a draw that brings no flower, nor without flowers in play", () => {
       const noFlowers = drawingFlower(SIX, F("season", 3), { ...DEFAULT_HK_RULES, flowers: false });
       expect(canFlowerWin(noFlowers.s, noFlowers.seat)).toBe(false);
@@ -377,6 +391,10 @@ describe("HK at Play's table", () => {
     // The other wait still wins.
     const other: GameState = { ...again, phase: { kind: "claims", from: 0, tile: { suit: "b", rank: 5 } } };
     expect(claimOptions(other, 1).map((c) => c.kind)).toContain("win");
+    // Another win passed before the next draw: both tiles stay barred, not only the last.
+    const both = resolveClaims(other, [null, null, null, null]);
+    const first: GameState = { ...both, players: both.players.map((p) => ({ ...p })), phase: { kind: "claims", from: 2, tile: { suit: "b", rank: 8 } } };
+    expect(claimOptions(first, 1).map((c) => c.kind)).not.toContain("win");
     // Passing up a 自摸 (throwing instead) bars nothing: HKTW's 過水 isn't HK's.
     const turn: GameState = { ...passed, players: passed.players.map((p) => ({ ...p, passedWin: undefined })), phase: { kind: "turn", seat: 1, drawn: { suit: "b", rank: 8 }, replacement: null } };
     turn.players[1].hand = parseHand("123456m789t55b678b");

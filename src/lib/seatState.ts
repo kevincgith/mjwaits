@@ -44,6 +44,7 @@ export function seatState(view: TableView): SeatState {
     ...(p.riichi ? { riichi: { ...p.riichi, ...(p.riichi.ponds ? { ponds: turn(p.riichi.ponds) } : {}), ...(p.riichi.melds ? { melds: turn(p.riichi.melds) } : {}) } } : {}),
     ...(p.overWater ? { overWater: true } : {}),
     ...(p.passedWin ? { passedWin: p.passedWin } : {}),
+    ...(p.passedWins ? { passedWins: p.passedWins } : {}),
     ...(p.passedPung ? { passedPung: p.passedPung } : {}),
     ...(p.passedPungs ? { passedPungs: p.passedPungs } : {}),
     ...(p.threw ? { threw: p.threw } : {}),

@@ -2,7 +2,7 @@
 // per-player stats (the 統計 card), the running-totals series (走勢), career
 // stats across games, head-to-head and pattern counts.
 
-import { CHIP_POT, replayCached, stepAt, type HandResult, type PatternNote, type ReplayState, type ScoreGame } from "@mjwaits/shared/engine/ledger";
+import { CHIP_POT, matchSettleScores, replayCached, stepAt, type HandResult, type PatternNote, type ReplayState, type ScoreGame } from "@mjwaits/shared/engine/ledger";
 
 export interface AtHand {
   value: number;
@@ -38,6 +38,7 @@ export interface PlayerStats {
   selfDrawLoss: number; // 總自摸失分 - paying on others' 自摸
   discardGain: number; // 總出銃得分 - winning off a discard
   discardLoss: number; // 總出銃失分 - dealing in
+  sideLoss: number; // 陪銃 - paying on someone else's deal-in (HK 半銃: the other two pay too)
   winStreak: number; // 連勝
   assists: number; // 助攻 - paying on someone else's 自摸
   assistRate: number | null; // 助攻率
@@ -167,6 +168,7 @@ export const STAT_DIRECTION: Partial<Record<keyof PlayerStats, "high" | "low">> 
   selfDrawLoss: "high", // losses are negative: closer to 0 is better
   discardGain: "high",
   discardLoss: "high",
+  sideLoss: "high",
   winStreak: "high",
   assists: "low",
   assistRate: "low",
@@ -269,6 +271,8 @@ export function playerStats(state: ReplayState, game: ScoreGame): PlayerStats[] 
     // The 自摸 this player paid on - not every seat does: on a 包自摸 the 包
     // seat alone pays.
     const paidSelfDraw = hands.filter((h) => h.selfDraw && h.pairs.some((p) => p.payer === player));
+    // A discard this player didn't throw but paid on all the same (HK 半銃).
+    const paidOthersDiscard = hands.filter((h) => h.kind === "win" && !h.selfDraw && h.from !== player && h.pairs.some((p) => p.payer === player));
     const pairsAsWinner = hands.flatMap((h) => h.pairs.filter((p) => p.winner === player));
     const pairsAsPayer = hands.flatMap((h) => h.pairs.filter((p) => p.payer === player));
     const kicksPerHand = hands.map((h) => h.pairs.filter((p) => p.winner === player && p.lahKind === "踢").length).filter((n) => n > 0);
@@ -284,10 +288,12 @@ export function playerStats(state: ReplayState, game: ScoreGame): PlayerStats[] 
       streak = h.winners.some((w) => w.player === player) ? streak + 1 : 0;
       winStreak = Math.max(winStreak, streak);
     }
-    const positive = seated.filter((h) => (h.totalsAfter[player] ?? 0) > 0).length;
+    // (A match style - JP - by each match's own points, not the run on from the last.)
+    const after = (h: HandResult) => h.matchAfter ?? h.totalsAfter;
+    const positive = seated.filter((h) => (after(h)[player] ?? 0) > 0).length;
     const first = seated.filter((h) => {
-      const mine = h.totalsAfter[player] ?? 0;
-      return h.seatsAfter.every((p) => (h.totalsAfter[p] ?? 0) <= mine);
+      const mine = after(h)[player] ?? 0;
+      return h.seatsAfter.every((p) => (after(h)[p] ?? 0) <= mine);
     }).length;
 
     return {
@@ -320,6 +326,7 @@ export function playerStats(state: ReplayState, game: ScoreGame): PlayerStats[] 
       selfDrawLoss: sum(paidSelfDraw),
       discardGain: sum(won.filter((h) => !h.selfDraw)),
       discardLoss: sum(dealtIn),
+      sideLoss: sum(paidOthersDiscard),
       winStreak,
       assists: paidSelfDraw.length,
       assistRate: rate(paidSelfDraw.length, seated.length),
@@ -586,7 +593,10 @@ export function careerStats(games: ScoreGame[]): CareerStats[] {
     const state = replayCached(g);
     if (state.hands.length === 0) continue;
     const stats = playerStats(state, g);
-    const top = Math.max(...state.players.map((p) => state.totals[p] ?? 0));
+    // First: the most at the end - JP by its final scores, as 結帳 settles.
+    const scores = matchSettleScores(state);
+    const endOf = (p: string) => (scores ? (scores[p] ?? 0) : (state.totals[p] ?? 0));
+    const top = Math.max(...state.players.map(endOf));
     for (const s of stats) {
       if (s.hands === 0) continue;
       const c = by.get(s.player) ?? {
@@ -606,7 +616,7 @@ export function careerStats(games: ScoreGame[]): CareerStats[] {
       c.games++;
       c.hands += s.hands;
       c.net += s.net;
-      c.firsts += s.net === top ? 1 : 0;
+      c.firsts += endOf(s.player) === top ? 1 : 0;
       c.wins += s.wins;
       c.selfDraws += s.selfDraws;
       c.dealIns += s.dealIns;
@@ -711,6 +721,7 @@ export function careerPlayerStats(games: ScoreGame[], dayOf: (at: number) => str
       selfDrawLoss: sum((s) => s.selfDrawLoss),
       discardGain: sum((s) => s.discardGain),
       discardLoss: sum((s) => s.discardLoss),
+      sideLoss: sum((s) => s.sideLoss ?? 0),
       winStreak: Math.max(...list.map((x) => x.s.winStreak)),
       assists: sum((s) => s.assists),
       assistRate: rate(sum((s) => s.assists), hands),
@@ -763,7 +774,8 @@ export function patternCounts(state: ReplayState): { name: string; count: number
   for (const h of state.hands) {
     for (const w of h.winners) {
       for (const p of w.patterns ?? []) {
-        const e = by.get(p.id) ?? { name: p.name, count: 0, byPlayer: {} };
+        // (A counted line - JP's 寶牌 ×3 - is named without one hand's count.)
+        const e = by.get(p.id) ?? { name: p.name.replace(/ ×\d+$/, ""), count: 0, byPlayer: {} };
         e.count++;
         e.byPlayer[w.player] = (e.byPlayer[w.player] ?? 0) + 1;
         by.set(p.id, e);

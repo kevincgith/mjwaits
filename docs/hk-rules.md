@@ -164,6 +164,31 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
 - Scoring tab in 番, with waits and discard suggestions (waits under 起糊 struck through). ✓
 - Waits tab at 13 / 14 tiles (十三么 included); Drills to 13 tiles; Endless 13 + 1 with its own
   stats, counting a 十三么 (or 七對子, if played) as a win. ✓ Scan reads rows at the style's size (not yet tried on a real HK photo).
+- Review fixes (2026-12-13):
+  - Scoring tab: 槓上開花 needs a kong declared, 槓上槓 two (the chips grey out, and clear
+    when the kongs go); 天糊 / 地糊 clear when a meld is declared. Recent hands and ?h= share
+    links are HKTW's: Recent isn't shown in HK and a ?h= link opens in HKTW.
+  - Ledger: no HKTW 預設獎罰 picks but 嗌錯, no 拉踢 tool, Stats without 彩池 / 拉踢; 包 on a
+    keyed 自摸 (十二章 / 大三元); 截糊 keys one winner off a discard; the 詐糊 sheet keeps HK's set
+    amount (no Scan / Score tiles).
+  - Play: 蘇州過後 bars every tile passed before the next draw, not only the last; 花糊 on a
+    kong's replacement is judged with its 槓上 (offered where that makes 起糊); a wait under 起糊
+    shows its 番 marked 未夠 (not JP's 無役); no 叮 marks row; Record my play is HKTW-only.
+  - Bots: the 起糊 planner counts 門前清 only where the table does (default: not with flowers).
+    Measured one bot at a time (seeds 41/42, 600 walls): each bot +0.4 to +3.3 per hand, win
+    rate up - kept.
+  - Online: the rules line a guest sees adds 七對子, 有花門前清 and each 番 the host changed
+    (not the 番 of a pattern the table doesn't play: 七對子 off, or no flowers).
+  - Round 2: a 包 picked on the 食胡 sheet survives Score tiles / Scan and Cancel; a 自摸
+    sheet sent to Scoring and cancelled keeps 自摸; 設定's 詐糊 is just on / off (the
+    style sets the amount); Dice shows 17 stacks a side when played without flowers, and
+    no 換牌 Swap; an online seat out of time with nothing drawn throws Play's suggestion
+    (Veteran's pick), as offline.
+  - Round 3: a flower pattern set to 0番 gives way to the smaller one (一台花 off: the set's
+    正花 counts; 大花糊 off: 小花糊); Stats show 半銃's other two payers as 陪銃輸 (and in the
+    points bar), not as nothing; bots at an HK table never say a 叮 line; the Waits tab's
+    shanten note names 十三么 (and 七對子 if played); a 17-stack wall's break on 17 / 18 is
+    drawn where the count really ends; a 詐糊 left at HK's amount is priced on replay.
 - Hidden behind `?styles=hk` until Kevin has tapped it through.
 
 ### Architecture (how a style plugs in - for JP and later)

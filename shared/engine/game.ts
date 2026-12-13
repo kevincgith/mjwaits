@@ -115,6 +115,8 @@ export interface Player {
   // 蘇州過後無艇搭 (a style whose 過水 is "same-tile", HK): passed up a win
   // off this tile - no win on it again till this player's next draw.
   passedWin?: Tile;
+  // Earlier wins passed up before the same draw (passedWin is the latest): each tile barred too.
+  passedWins?: Tile[];
   // Passed up a pung (or kong) of this tile: no calling it again till the
   // next draw or call - the same tile thrown by someone else meanwhile is barred.
   passedPung?: Tile;
@@ -479,6 +481,7 @@ function cloneState(s: GameState): GameState {
       ...(p.riichi ? { riichi: { ...p.riichi } } : {}),
       ...(p.overWater ? { overWater: true } : {}),
       ...(p.passedWin ? { passedWin: { ...p.passedWin } } : {}),
+      ...(p.passedWins ? { passedWins: p.passedWins.map((t) => ({ ...t })) } : {}),
       // (The bars on a claim back and a passed pung, kept - dropped here,
       // they were gone a step after they were set.)
       ...(p.passedPung ? { passedPung: { ...p.passedPung } } : {}),
@@ -510,8 +513,10 @@ interface Drawn {
 }
 
 // `pause`: a draw in play (not the deal) - it stops on a bonus tile that
-// opens 花糊 (see flowerWinOpens).
-function drawInto(s: GameState, seat: number, fromBack: boolean, pause = false): Drawn {
+// opens 花糊 (see flowerWinOpens), judged with the turn's chain as afterDraw
+// would put it on the pause (`turn`: chain, kongs, carried - as afterDraw's).
+type TurnChain = { chain: Chain | undefined; kongs: number; carried: number };
+function drawInto(s: GameState, seat: number, fromBack: boolean, pause: false | TurnChain = false): Drawn {
   let back = fromBack;
   let flowers = 0;
   // 神之手: the lucky seat's own draw (not a tile of the deal) may be one
@@ -524,6 +529,7 @@ function drawInto(s: GameState, seat: number, fromBack: boolean, pause = false):
   while (s.wall.length > dead) {
     delete s.players[seat].passedPung; // a draw lifts a passed pung
     delete s.players[seat].passedWin; // and a passed win's tile (蘇州過後無艇搭)
+    delete s.players[seat].passedWins;
     delete s.players[seat].passedPungs;
     delete s.players[seat].threw; // and the bar on a claim back
     const w = back ? s.wall.pop()! : s.wall.shift()!;
@@ -537,7 +543,7 @@ function drawInto(s: GameState, seat: number, fromBack: boolean, pause = false):
       if (rob) (s.tableBonuses ??= []).push({ seat: rob.seat, name: rob.name, deltas: collectFromOne(rob.seat, rob.from, FLOWER_ROBBERY), paid: false });
       flowers++;
       back = true;
-      if (pause && flowerWinOpens(s, seat)) return { tile: null, flowered: true, flowers, paused: true };
+      if (pause && flowerWinOpens(s, seat, extendChain(pause.chain, pause.kongs, pause.carried + flowers - 1).chain ?? null)) return { tile: null, flowered: true, flowers, paused: true };
       continue;
     }
     s.players[seat].hand.push(w.tile);
@@ -808,14 +814,15 @@ const hasPlayed = (p: Player) => !!p.played || p.discards.length > 0;
 // up. A hand dealt seven declares at its first draw instead of drawing -
 // nothing called first; the dealer, whose deal is its draw, at its first
 // turn. Only where 花糊 is worth a win at this table.
-const bonusWinWorth = (s: GameState, seat: number) => {
+// (`chain`: the turn's kongs so far - a kong's replacement that makes 7 adds its 槓上.)
+const bonusWinWorth = (s: GameState, seat: number, chain: Chain | null = null) => {
   const p = s.players[seat];
-  return playFeatures(s).bonusWin && winWorthIt(s, seat, null, p.hand[p.hand.length - 1], null, false, true);
+  return playFeatures(s).bonusWin && winWorthIt(s, seat, null, p.hand[p.hand.length - 1], chain, false, true);
 };
 // The bonus tile just drawn makes 7 or 8.
-function flowerWinOpens(s: GameState, seat: number): boolean {
+function flowerWinOpens(s: GameState, seat: number, chain: Chain | null): boolean {
   const n = s.players[seat].flowers.length;
-  return (n === 7 || n === 8) && bonusWinWorth(s, seat);
+  return (n === 7 || n === 8) && bonusWinWorth(s, seat, chain);
 }
 // Dealt seven or more, at the first turn, nothing called.
 function dealtFlowerWin(s: GameState, seat: number): boolean {
@@ -838,10 +845,14 @@ function afterDraw(s: GameState, seat: number, d: Drawn, chain: Chain | undefine
   return s;
 }
 
+// A draw in play and the turn after it (afterDraw's arguments).
+const drawThen = (s: GameState, seat: number, fromBack: boolean, chain: Chain | undefined, kongs: number, replacement: "kong" | null, carried = 0) =>
+  afterDraw(s, seat, drawInto(s, seat, fromBack, { chain, kongs, carried }), chain, kongs, replacement, carried);
+
 // The dealer's first draw, ending the deal.
 function dealerFirstDraw(s: GameState): GameState {
   const seat = s.dealer;
-  afterDraw(s, seat, drawInto(s, seat, false, true), undefined, 0, null);
+  drawThen(s, seat, false, undefined, 0, null);
   if (s.phase.kind === "turn" && !s.phase.owed && dealtFlowerWin(s, seat)) s.phase.flowerWin = true;
   return s;
 }
@@ -876,7 +887,9 @@ export function isWinningHand(p: Player, extra?: Tile, t?: TableStyle): boolean 
 export const canWin = (p: Player, extra?: Tile, t?: TableStyle) =>
   playFeatures(t).passedWinBar === "furiten"
     ? !(extra && furiten(p, t)) && isWinningHand(p, extra, t)
-    : !p.riichi?.passed && !p.overWater && !(extra && p.passedWin && sameTile(extra, p.passedWin)) && isWinningHand(p, extra, t);
+    : !p.riichi?.passed && !p.overWater && !(extra && passedWinOn(p, extra)) && isWinningHand(p, extra, t);
+// 蘇州過後無艇搭: a win passed up on this tile since the last draw (any of them).
+const passedWinOn = (p: Player, tile: Tile) => (!!p.passedWin && sameTile(tile, p.passedWin)) || !!p.passedWins?.some((w) => sameTile(tile, w));
 
 /**
  * フリテン (PlayFeatures.passedWinBar "furiten"): no win off a discard - a
@@ -930,7 +943,11 @@ function passUp(p: Player, t?: TableStyle, tile?: Tile) {
   }
   if (p.riichi) p.riichi.passed = true;
   else if (bar === "until-discard") p.overWater = true;
-  else if (bar === "same-tile" && tile) p.passedWin = { ...tile };
+  else if (bar === "same-tile" && tile) {
+    // (Every tile passed before the next draw stays barred, not only the last.)
+    if (p.passedWin && !sameTile(p.passedWin, tile) && !p.passedWins?.some((w) => sameTile(w, tile))) (p.passedWins ??= []).push(p.passedWin);
+    p.passedWin = { ...tile };
+  }
 }
 
 export type TurnMove =
@@ -1170,7 +1187,7 @@ function nextTurn(s: GameState, seat: number): GameState {
     s.phase = { kind: "turn", seat, drawn: null, replacement: null, flowerWin: true, owed: "front" };
     return s;
   }
-  return afterDraw(s, seat, drawInto(s, seat, false, true), undefined, 0, null);
+  return drawThen(s, seat, false, undefined, 0, null);
 }
 
 function endInDraw(s: GameState): GameState {
@@ -1232,6 +1249,15 @@ function abortiveAfterDiscard(s: GameState): HandResult["abortive"] | null {
   const kongs = ps.map((p) => p.melds.filter((m) => m.kind === "kong").length);
   if (kongs.reduce((a, b) => a + b, 0) >= 4 && !kongs.includes(4)) return "四開槓";
   return null;
+}
+
+// At a table that hides losing hands, the ones shown anyway at a match style's
+// hand end: a tenpai seat at a 流局 (paid for its hand; its ponds prove a 流し滿貫)
+// and the seat that called 九種九牌 (its hand is the proof - the one holding a draw).
+export function handShownAnyway(g: GameState, seat: number): boolean {
+  if (g.phase.kind !== "over" || !playFeatures(g).match) return false;
+  const r = g.phase.result;
+  return !!r.tenpai?.[seat] || (r.abortive === "九種九牌" && g.players[seat].hand.length % 3 === 2);
 }
 
 // A hand called off: no one pays, the dealer stays, the sticks stay up.
@@ -1319,8 +1345,8 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
       const { chain } = phase;
       // (A bonus tile the pause stopped on joins the chain now: see afterDraw.)
       return phase.owed === "back"
-        ? afterDraw(s, seat, drawInto(s, seat, true, true), chain, 0, null, 1)
-        : afterDraw(s, seat, drawInto(s, seat, false, true), chain, 0, null);
+        ? drawThen(s, seat, true, chain, 0, null, 1)
+        : drawThen(s, seat, false, chain, 0, null);
     }
     case "discard": {
       if (forbiddenDiscards(state).some((t) => sameTile(t, move.tile))) throw new Error("食替: can't discard that now");
@@ -1499,7 +1525,7 @@ function callMade(s: GameState) {
 function kongReplacement(s: GameState, seat: number): GameState {
   // The turn's chain so far (an added kong passes it through 搶槓's claims).
   const before = s.phase.kind === "turn" || s.phase.kind === "claims" ? s.phase.chain : undefined;
-  return afterDraw(s, seat, drawInto(s, seat, true, true), before, 1, "kong");
+  return drawThen(s, seat, true, before, 1, "kong");
 }
 
 // Resolves a discard: `decisions[seat]` is that seat's claim, or null to pass
@@ -1777,7 +1803,7 @@ export function resolveClaims(state: GameState, decisions: (Claim | null)[]): Ga
   turnPendingDora(s);
   if (s.dora) s.dora.pending = (s.dora.pending ?? 0) + 1;
   // (包自摸: the chain remembers whose discard it began with.)
-  return afterDraw(s, best, drawInto(s, best, true, true), kongBaoOn(s) ? { kongs: 0, flowers: 0, bao: from } : undefined, 1, "kong");
+  return drawThen(s, best, true, kongBaoOn(s) ? { kongs: 0, flowers: 0, bao: from } : undefined, 1, "kong");
 }
 
 export function scoreWin(
@@ -2186,6 +2212,8 @@ export function unseenCounts(s: GameState, seat: number): Map<string, number> {
     p.discards.forEach(see);
     for (const m of p.melds) if (!m.concealed || i === seat || kongShown) m.tiles.forEach(see);
   }
+  // The dora indicators face up (JP) are tiles out of play too.
+  if (s.dora) s.dora.indicators.slice(0, s.dora.shown).forEach(see);
   return counts;
 }
 
@@ -2199,6 +2227,8 @@ export interface WaitValue {
   // without what depends on how and when the win comes (see waitValues).
   // null: couldn't be scored.
   fan: number | null;
+  // Not a win off a discard at this table (JP: no 役 - dora alone count for nothing).
+  noWin?: true;
 }
 
 // `seat`'s waits while it holds a ready hand, worked out from what it can
@@ -2207,11 +2237,17 @@ export function waitValues(s: GameState, seat: number): WaitValue[] {
   const p = s.players[seat];
   if (p.hand.length !== meldsNeeded(p, s) * 3 + 1) return [];
   const unseen = unseenCounts(s, seat);
+  const noWin = new Set<string>();
   const worth = (tile: Tile) => {
-    const won = { ...s, players: s.players.map((pl, i) => (i === seat ? { ...pl, hand: [...pl.hand, tile] } : pl)) };
+    // (The 裏ドラ stay face down: a wait's worth never counts them.)
+    const won = { ...s, players: s.players.map((pl, i) => (i === seat ? { ...pl, hand: [...pl.hand, tile] } : pl)), ...(s.dora ? { dora: { ...s.dora, ura: [] } } : {}) };
     try {
       // A style's engine: off the next seat's discard, as it stands now.
-      if (scoredByStyle(s)) return styleScoreWin(won, seat, (seat + 1) % SEATS, tile, null)?.total ?? null;
+      if (scoredByStyle(s)) {
+        const r = styleScoreWin(won, seat, (seat + 1) % SEATS, tile, null);
+        if (r && !r.isWin) noWin.add(tileKey(tile));
+        return r?.total ?? null;
+      }
       // Off the next seat's discard - and without 莊, 四子內 and the like,
       // 天/地/人胡, 海底/河底, 一發, 食叮, 明絕/絕絕: what they'd add
       // depends on who throws it, and when.
@@ -2231,7 +2267,10 @@ export function waitValues(s: GameState, seat: number): WaitValue[] {
       return null;
     }
   };
-  return handWaits(s, p.hand, meldsNeeded(p, s)).map((tile) => ({ tile, left: Math.max(0, unseen.get(tileKey(tile)) ?? 0), fan: worth(tile) }));
+  return handWaits(s, p.hand, meldsNeeded(p, s)).map((tile) => {
+    const fan = worth(tile);
+    return { tile, left: Math.max(0, unseen.get(tileKey(tile)) ?? 0), fan, ...(noWin.has(tileKey(tile)) ? { noWin: true as const } : {}) };
+  });
 }
 
 // The same, were `seat` to throw `tile` on its turn now (declaring 叮 with

@@ -554,3 +554,20 @@ describe("JP bots: ready with no 役 but リーチ", () => {
     expect(thrown).toBeGreaterThan(30);
   });
 });
+
+describe("JP waits as the bar shows them", () => {
+  it("never count the face-down 裏ドラ, flag a wait with no 役, and count face-up indicators as seen", async () => {
+    const { waitValues } = await import("./game");
+    const s = table({ 0: "123567m234t5588b" });
+    s.dora = { indicators: [t("8b"), t("9m")], ura: [t("4b"), t("9m")], shown: 1 };
+    const riichi: GameState = { ...s, players: s.players.map((p, i) => (i === 0 ? { ...p, riichi: { state: "riichi", discard: 0, ippatsu: false } } : p)) };
+    const missUra: GameState = { ...riichi, dora: { ...riichi.dora!, ura: [t("9m"), t("9m")] } };
+    const fan = (g: GameState) => waitValues(g, 0).map((w) => `${w.tile.rank}${w.tile.suit}:${w.fan}`);
+    expect(fan(riichi)).toEqual(fan(missUra));
+    // (8b: two in hand, one the indicator - one left.)
+    expect(waitValues(riichi, 0).find((w) => w.tile.rank === 8)?.left).toBe(1);
+    // Undeclared and no 役 (a 么九 run, a シャンポン wait): a dama wait that can't ロン.
+    expect(waitValues(s, 0).every((w) => w.noWin)).toBe(true);
+    expect(waitValues(riichi, 0).some((w) => w.noWin)).toBe(false);
+  });
+});

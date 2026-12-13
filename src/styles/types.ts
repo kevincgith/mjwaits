@@ -12,6 +12,10 @@ export interface StyleSituationProps<S> {
   concealed: boolean;
   /** Nothing called openly - a concealed kong keeps a hand closed (JP's リーチ). Default: `concealed`. */
   closed?: boolean;
+  /** The kongs declared (JP's 嶺上開花 needs one). Unset: not known. */
+  kongs?: number;
+  /** The style's table rules (JP: how many red fives there are). */
+  rules?: unknown;
 }
 
 export interface StyleRulesSheetProps<R> {

@@ -186,7 +186,7 @@ export function tileBlocks(pieces: Piece[]): Block[] {
 
 // ---- 擲骰 Dice: the wall ---------------------------------------------------
 
-// Four walls of 18 stacks, each two tiles high, face down, in a pinwheel -
+// Four walls of 18 stacks (JP: 17), each two tiles high, face down, in a pinwheel -
 // each wall running three stacks past the end of the next, like a spinning
 // wheel's arms (as the old diagram) - set at a slight angle on the table, as
 // a real one sits, and as big as fits inside a 16px felt border. The dice
@@ -198,7 +198,8 @@ export interface WallBreakAt {
   side: WallSide;
   gapAfter: number;
 }
-const WALL_STACKS = 18;
+// 18 a side (a wall with bonus tiles: 144); JP's 136 tiles, 17.
+export const WALL_STACKS = 18;
 const WALL_BORDER = 16;
 // How far each wall runs past the next one's end, in stacks.
 const WALL_JUT = 3;
@@ -211,44 +212,58 @@ export const WALL_SKEW = -15;
 // clockwise: top left to right, right top to bottom, bottom right to left,
 // left bottom to top; its turn, and which way is out.
 const DEPTH = TILE_H / TILE_W;
-const SPAN = WALL_STACKS + DEPTH + WALL_JUT;
-const WALL_SIDES: { side: WallSide; first: [number, number]; dir: [number, number]; rot: number; out: [number, number] }[] = [
-  { side: "top", first: [DEPTH + WALL_JUT + 0.5, WALL_JUT + DEPTH / 2], dir: [1, 0], rot: 0, out: [0, -1] },
-  { side: "right", first: [WALL_STACKS + DEPTH / 2, DEPTH + WALL_JUT + 0.5], dir: [0, 1], rot: 90, out: [1, 0] },
-  { side: "bottom", first: [WALL_STACKS - 0.5, WALL_STACKS + DEPTH / 2], dir: [-1, 0], rot: 0, out: [0, 1] },
-  { side: "left", first: [WALL_JUT + DEPTH / 2, WALL_STACKS - 0.5], dir: [0, -1], rot: 90, out: [-1, 0] },
-];
 const TILT = (WALL_SKEW * Math.PI) / 180;
-// Turned about the square's middle (in stacks, from it).
-const turned = (x: number, y: number): [number, number] => {
-  const dx = x - SPAN / 2;
-  const dy = y - SPAN / 2;
-  return [dx * Math.cos(TILT) - dy * Math.sin(TILT), dx * Math.sin(TILT) + dy * Math.cos(TILT)];
+type WallGeom = {
+  stacks: number;
+  sides: { side: WallSide; first: [number, number]; dir: [number, number]; rot: number; out: [number, number] }[];
+  turned: (x: number, y: number) => [number, number];
+  reach: number;
 };
+const geoms = new Map<number, WallGeom>();
+function wallGeom(stacks: number): WallGeom {
+  const known = geoms.get(stacks);
+  if (known) return known;
+  const span = stacks + DEPTH + WALL_JUT;
+  const sides: WallGeom["sides"] = [
+    { side: "top", first: [DEPTH + WALL_JUT + 0.5, WALL_JUT + DEPTH / 2], dir: [1, 0], rot: 0, out: [0, -1] },
+    { side: "right", first: [stacks + DEPTH / 2, DEPTH + WALL_JUT + 0.5], dir: [0, 1], rot: 90, out: [1, 0] },
+    { side: "bottom", first: [stacks - 0.5, stacks + DEPTH / 2], dir: [-1, 0], rot: 0, out: [0, 1] },
+    { side: "left", first: [WALL_JUT + DEPTH / 2, stacks - 0.5], dir: [0, -1], rot: 90, out: [-1, 0] },
+  ];
+  // Turned about the square's middle (in stacks, from it).
+  const turned = (x: number, y: number): [number, number] => {
+    const dx = x - span / 2;
+    const dy = y - span / 2;
+    return [dx * Math.cos(TILT) - dy * Math.sin(TILT), dx * Math.sin(TILT) + dy * Math.cos(TILT)];
+  };
+  // How far the turned wall reaches from the middle, either way (in stacks):
+  // every stack's corners.
+  const reach = Math.max(
+    ...sides.flatMap(({ first, dir, rot }) =>
+      Array.from({ length: stacks }, (_, i) => {
+        const [hw, hh] = rot ? [DEPTH / 2, 0.5] : [0.5, DEPTH / 2];
+        const x = first[0] + dir[0] * i;
+        const y = first[1] + dir[1] * i;
+        return [-1, 1].flatMap((sx) => [-1, 1].map((sy) => Math.max(...turned(x + sx * hw, y + sy * hh).map(Math.abs))));
+      }).flat()
+    )
+  );
+  const g = { stacks, sides, turned, reach };
+  geoms.set(stacks, g);
+  return g;
+}
 // The wall's inner face, all round (the dice bounce off it): its corners,
 // in the felt's px.
-export function wallFence(feltW: number): [number, number][] {
-  const w = (feltW / 2 - WALL_BORDER) / REACH;
+export function wallFence(feltW: number, stacks = WALL_STACKS): [number, number][] {
+  const { turned, reach } = wallGeom(stacks);
+  const w = (feltW / 2 - WALL_BORDER) / reach;
   const lo = WALL_JUT + DEPTH;
-  const hi = WALL_STACKS;
+  const hi = stacks;
   return ([[lo, lo], [hi, lo], [hi, hi], [lo, hi]] as const).map(([x, y]) => {
     const [tx, ty] = turned(x, y);
     return [feltW / 2 + tx * w, feltW / 2 + ty * w];
   });
 }
-
-// How far the turned wall reaches from the middle, either way (in stacks):
-// every stack's corners.
-const REACH = Math.max(
-  ...WALL_SIDES.flatMap(({ first, dir, rot }) =>
-    Array.from({ length: WALL_STACKS }, (_, i) => {
-      const [hw, hh] = rot ? [DEPTH / 2, 0.5] : [0.5, DEPTH / 2];
-      const x = first[0] + dir[0] * i;
-      const y = first[1] + dir[1] * i;
-      return [-1, 1].flatMap((sx) => [-1, 1].map((sy) => Math.max(...turned(x + sx * hw, y + sy * hh).map(Math.abs))));
-    }).flat()
-  )
-);
 
 // A mark of the break (the tiles picked out, the pin), shown once the wall's
 // tiles have moved to open it - popping up where it goes, not before them.
@@ -262,9 +277,10 @@ const popIn = (key: string, m: Mat): Anim => ({
   },
 });
 
-export function wallScene(feltW: number, brk: WallBreakAt | null): FeltScene {
+export function wallScene(feltW: number, brk: WallBreakAt | null, stacks = WALL_STACKS): FeltScene {
+  const { sides: WALL_SIDES, turned, reach } = wallGeom(stacks);
   // A stack's width, in px.
-  const w = (feltW / 2 - WALL_BORDER) / REACH;
+  const w = (feltW / 2 - WALL_BORDER) / reach;
   const em = w / TILE_W;
   const gap = 0.7;
   const at = (x: number, y: number): [number, number] => {
@@ -276,7 +292,7 @@ export function wallScene(feltW: number, brk: WallBreakAt | null): FeltScene {
   for (const { side, first, dir, rot: square, out } of WALL_SIDES) {
     const rot = square + WALL_SKEW;
     const broken = brk?.side === side ? brk.gapAfter : null;
-    for (let i = 0; i < WALL_STACKS; i++) {
+    for (let i = 0; i < stacks; i++) {
       const along = i + (broken !== null && i >= broken ? gap : 0);
       const [x, y] = at(first[0] + dir[0] * along, first[1] + dir[1] * along);
       for (const layer of [0, 1]) {

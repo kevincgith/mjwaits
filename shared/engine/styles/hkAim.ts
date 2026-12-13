@@ -62,7 +62,9 @@ export function hkAimShanten(view: AimView, least: number, rules: HkRules): numb
   const plain = standardShanten(view.tiles, meldsLeft);
   if (least <= 0) return plain;
 
-  const base = hkBonusFan(view.bonus, view.seatWind, rules) + (open ? 0 : fan("concealed"));
+  // (門前清 only where the scorer counts it: with flowers in play, only if the table says so.)
+  const concealedFan = open || (rules.flowers && !rules.concealedWithFlowers) ? 0 : fan("concealed");
+  const base = hkBonusFan(view.bonus, view.seatWind, rules) + concealedFan;
   const honourWorth = (rank: number) => (rank >= 5 ? fan("dragon") : 0) + (rank === view.seatWind ? fan("seat-wind") : 0) + (rank === view.roundWind ? fan("round-wind") : 0);
   const meldHonours = melds.filter((m) => m.tiles[0].suit === "z" && m.kind !== "run").reduce((a, m) => a + honourWorth(m.tiles[0].rank), 0);
   const hasRun = melds.some((m) => m.kind === "run");
@@ -123,7 +125,7 @@ export function hkAimShanten(view: AimView, least: number, rules: HkRules): numb
     const away = hkSpecialDistances(view.tiles, { sevenPairs: rules.sevenPairs });
     best = Math.min(best, away.orphans);
     floor = Math.min(floor, away.orphans);
-    if (rules.sevenPairs && base - fan("concealed") + fan("seven-pairs") >= least) best = Math.min(best, away.pairs);
+    if (rules.sevenPairs && base - concealedFan + fan("seven-pairs") >= least) best = Math.min(best, away.pairs);
   }
 
   // No plan in reach: well back of the plain shape.

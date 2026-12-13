@@ -93,7 +93,7 @@ export const EventSchema = tagged({
   surrender: object({ t: literal("surrender"), at, holder: name, pulled: name, batch }, strip),
   jackpot: object({ t: literal("jackpot"), at, shares: Shares, batch }, strip),
   jackpotIn: object({ t: literal("jackpotIn"), at, shares: Shares, batch }, strip),
-  zhaHu: object({ t: literal("zhaHu"), at, seat, pays: Shares, batch }, strip),
+  zhaHu: object({ t: literal("zhaHu"), at, seat, pays: Shares, styled: optional(literal(true)), batch }, strip),
   swap: object({ t: literal("swap"), at, seats: array(name, 4, 4), batch }, strip),
   dealer: object(
     {

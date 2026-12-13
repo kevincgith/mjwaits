@@ -24,6 +24,8 @@
 import {
   applyTurnMove,
   botTurnMove,
+  canFlowerWin,
+  handShownAnyway,
   claimMatters,
   SECOND_CHANCE_S,
   TIME_CHIP_FROM_MS,
@@ -60,7 +62,7 @@ import {
   type TurnMove,
 } from "@mjwaits/shared/engine/game";
 import { blindPicks, botGive, botSplit, pileLeft, quickSwap, SWAP_PACE_MS, SWAP_TIMER_S, type SwapRules } from "@mjwaits/shared/engine/swap";
-import { botClaimFor, botSurrenders, botTurnMoveFor, MYSTERY_NAME, profileById, randomStyle } from "@mjwaits/shared/engine/bots";
+import { botClaimFor, botSurrenders, botTurnMoveFor, MYSTERY_NAME, profileById, randomStyle, rateDiscardsFor } from "@mjwaits/shared/engine/bots";
 import type { Tile } from "@mjwaits/shared/engine/mahjong";
 import { mayPeek, viewFor } from "@mjwaits/shared/engine/view";
 import type { ScoreEvent, ScoreGame } from "@mjwaits/shared/engine/ledger";
@@ -1238,6 +1240,9 @@ export class Table extends Hub<TableMessage> {
     if (forced) return { kind: "discard", tile: forced };
     const drawn = g.phase.kind === "turn" ? g.phase.drawn : null;
     if (drawn && !forbiddenDiscards(g).some((t) => sameTile(t, drawn))) return { kind: "discard", tile: drawn };
+    // (Out of time with nothing drawn - the dealer's first turn, or after a 上 / 碰:
+    // a tile goes, as on the Play tab, never a 自摸 or a kong made for you.)
+    if (timedOut) return canFlowerWin(g, seat) ? { kind: "flowerWin" } : { kind: "discard", tile: rateDiscardsFor(g, seat, profileById("veteran"))[0].tile };
     return botTurnMove(g);
   }
 
@@ -1566,7 +1571,7 @@ export class Table extends Hub<TableMessage> {
   private handShown(g: GameState, seat: number): boolean {
     if (this.rt.settings.reveal !== false || g.phase.kind !== "over") return true;
     const r = g.phase.result;
-    return r.winner === seat || !!r.alsoWon?.some((w) => w.winner === seat) || !!this.rt.shown?.includes(seat);
+    return r.winner === seat || !!r.alsoWon?.some((w) => w.winner === seat) || handShownAnyway(g, seat) || !!this.rt.shown?.includes(seat);
   }
 
   protected broadcast(except?: WebSocket) {

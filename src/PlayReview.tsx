@@ -30,7 +30,8 @@ interface Row {
   locked: boolean;
 }
 
-export function ReviewSheet({ decisions, dealtIn, onClose }: { decisions: Decision[]; dealtIn: boolean; onClose: () => void }) {
+// (`riichiWord`: what the table calls a locked hand - 叮, or JP's 立直.)
+export function ReviewSheet({ decisions, dealtIn, onClose, riichiWord = "叮" }: { decisions: Decision[]; dealtIn: boolean; onClose: () => void; riichiWord?: string }) {
   const rows = useMemo<Row[]>(
     () =>
       decisions.map(({ before, tile }) => {
@@ -83,7 +84,7 @@ export function ReviewSheet({ decisions, dealtIn, onClose }: { decisions: Decisi
                     {dealIn ? <b className="play-review-tag is-deal-in">出銃</b> : <b className={`play-review-tag ${risk}`}>{risk === "is-high" ? "risky" : risk === "is-some" ? "some risk" : "safe-ish"}</b>}
                   </span>
                   {r.locked ? (
-                    <span className="play-review-note">叮 - your hand was locked</span>
+                    <span className="play-review-note">{riichiWord} - your hand was locked</span>
                   ) : same ? (
                     <span className="play-review-note is-agree">✓ Grandmaster too</span>
                   ) : (
