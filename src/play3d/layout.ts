@@ -15,7 +15,7 @@ import { sortBonusTiles, type BonusTile } from "@mjwaits/shared/engine/scoring";
 import { bezier, EASE_IN, EASE_OUT, keyframes } from "./anim";
 import { about, apply, chain, identity, rotateX, rotateY, rotateZ, scale, translate, type Mat } from "./mat";
 import { acrossTable } from "./swapOrder";
-import type { GLHandTile, GLPond, GLSide, GLSwapRow, GLTableView, GLWall, PeekSide } from "./types";
+import type { CalledFrom, GLHandTile, GLPond, GLSide, GLSwapRow, GLTableView, GLWall, PeekSide } from "./types";
 
 // The most a side seat's wall grows (its standing tiles fewer as it melds:
 // PlayPanel's sideWallGrow caps at this).
@@ -214,14 +214,49 @@ interface Slot {
   top?: string | null;
   // A concealed kong shown at last (the hand over): its top tile turns over.
   flip?: boolean;
+  // A riichi table's called tile (sidewaysCalls): lying sideways (`turn`), its centre `pos`
+  // pitches from the group's start (the rest after it moved along), and `shift` ems toward its
+  // owner - its long edge on the row's near edge; an added kong's fourth one tile further out.
+  turn?: boolean;
+  pos?: number;
+  shift?: number;
 }
+// A sideways tile's length along the row, in pitches; how far in toward its owner it lies (em).
+const SIDE_ALONG = TILE_H / TILE_W;
+const SIDE_IN = (TILE_H - TILE_W) / 2;
+// Where a slot's centre is, in pitches from its group's start.
+export const slotAt = (s: Slot, k: number) => s.pos ?? (s.col ?? k) + 0.5;
 function runOrder(tiles: Tile[], claimed: Tile): number[] {
   const c = tiles.findIndex((t) => sameTile(t, claimed));
   if (c < 0) return [0, 1, 2];
   const others = [0, 1, 2].filter((j) => j !== c);
   return [others[0], c, others[1]];
 }
-function meldSlots(m: GameMeld, hideConcealed: boolean, inRow: boolean): Slot[] {
+// A riichi table's meld: the called tile sideways - at the left end from the player on the
+// owner's left, second from across, the right end from the right (a chow's always from the
+// left) - an added kong's fourth sideways beside it; a concealed kong in a row, its ends face down.
+function sidewaysSlots(m: GameMeld, hideConcealed: boolean, called: CalledFrom | null): Slot[] {
+  if (m.concealed || called === null) {
+    const hide = (j: number) => hideConcealed || (m.concealed && (j === 0 || j === m.tiles.length - 1));
+    return m.tiles.map((t, j) => ({ face: hide(j) ? null : faceOf(t) }));
+  }
+  const tiles = m.added ? m.tiles.slice(0, 3) : m.tiles;
+  const c = m.claimed ? Math.max(0, tiles.findIndex((t) => sameTile(t, m.claimed!))) : 0;
+  const rest = tiles.filter((_, j) => j !== c);
+  const at = called === "left" ? 0 : called === "right" ? tiles.length - 1 : 1;
+  const order = [...rest.slice(0, at), tiles[c], ...rest.slice(at)];
+  let along = 0;
+  return order.flatMap((t, j) => {
+    const turn = j === at;
+    const w = turn ? SIDE_ALONG : 1;
+    const pos = along + w / 2;
+    along += w;
+    const slot: Slot = turn ? { face: faceOf(t), turn, pos, shift: SIDE_IN } : { face: faceOf(t), pos };
+    return turn && m.added ? [slot, { face: faceOf(m.tiles[3]), turn, pos, shift: SIDE_IN - TILE_W }] : [slot];
+  });
+}
+function meldSlots(m: GameMeld, hideConcealed: boolean, inRow: boolean, called?: CalledFrom | null): Slot[] {
+  if (called !== undefined) return sidewaysSlots(m, hideConcealed, called);
   const stacked = m.kind === "kong" && m.tiles.length === 4 && !inRow;
   // A concealed kong: in a row, its middle two shown; stacked, only its top
   // (the one under it stays face down - covered, it was turned up unseen).
@@ -251,9 +286,15 @@ export interface Group {
 }
 // `safe`: its claimed tile (the middle one - a run's is put there) was
 // thrown since a held plaque's 叮.
-export const meldGroup = (m: GameMeld, hide: boolean, inRow: boolean, em: number, safe = false): Group => {
-  const slots = meldSlots(m, hide, inRow).map((s, j) => (safe && j === 1 && !m.concealed ? { ...s, safe: true } : s));
-  return { slots, em, pad: 0.04 * em, along: slots.length * 0.72 * em + 0.08 * em, across: 1.08 * em };
+// `called` (a riichi table's, sidewaysCalls): where its called tile came from - null for
+// a concealed kong - and it's laid sideways there (sidewaysSlots).
+export const meldGroup = (m: GameMeld, hide: boolean, inRow: boolean, em: number, safe = false, called?: CalledFrom | null): Group => {
+  const raw = meldSlots(m, hide, inRow, called);
+  const claimedAt = raw.some((s) => s.turn) ? raw.findIndex((s) => s.turn) : 1;
+  const slots = raw.map((s, j) => (safe && j === claimedAt && !m.concealed ? { ...s, safe: true } : s));
+  // (Long as its tiles laid end to end: a sideways one longer.)
+  const long = slots.reduce((n, s, j) => (s.pos !== undefined ? Math.max(n, s.pos + (s.turn ? SIDE_ALONG : 1) / 2) : Math.max(n, j + 1)), 0);
+  return { slots, em, pad: 0.04 * em, along: long * 0.72 * em + 0.08 * em, across: 1.08 * em };
 };
 // Bonus tiles four fifths the size, in a group padded as a meld (by the meld's em).
 // More than four: two rows, touching - the seasons and the flowers - a full
@@ -279,13 +320,15 @@ const rowShift = (s: Slot, em: number) => (s.row ?? 0) * 0.5 * TILE_H * em;
 // second row of bonus tiles' full set goes that side.
 export function placeGroup(g: Group, at: (k: number) => [number, number], rot: number, shade: [number, number], pieces: Piece[], quads: Quad[], tableZ = true, owner = 1) {
   g.slots.forEach((s, k) => {
-    const [ax, ay] = at(s.col ?? k);
-    const dy = owner * rowShift(s, g.em);
+    const [ax, ay] = at(slotAt(s, k) - 0.5);
+    const dy = owner * (rowShift(s, g.em) + (s.shift ?? 0) * g.em);
     const r = (rot * Math.PI) / 180;
     const [x, y] = [ax - Math.sin(r) * dy, ay + Math.cos(r) * dy];
     const id = g.id && `${g.id}:${k}`;
-    pieces.push({ face: s.face ?? BACK, m: s.face ? lying(x, y, g.em, rot) : lyingDown(x, y, g.em, rot), shade, tint: 1, seen: `seen:${Math.round(x)}:${Math.round(y)}`, ...(s.safe ? { safe: true } : {}), ...(id ? { id } : {}) });
-    if (tableZ) quads.push(shadowAt(x, y, g.em, rot));
+    // (A riichi table's called tile lies sideways.)
+    const turn = s.turn ? rot + 90 : rot;
+    pieces.push({ face: s.face ?? BACK, m: s.face ? lying(x, y, g.em, turn) : lyingDown(x, y, g.em, turn), shade, tint: 1, seen: `seen:${Math.round(x)}:${Math.round(y)}`, ...(s.safe ? { safe: true } : {}), ...(id ? { id } : {}) });
+    if (tableZ) quads.push(shadowAt(x, y, g.em, turn));
     // A kong's fourth, on the middle one (a hair above its face).
     if (s.top !== undefined) {
       const z = THICK * g.em + 1;
@@ -561,7 +604,7 @@ export function layoutTable(view: GLTableView, d: Dims): Layout {
     // that would wrap a meld that fits without them: then they're a column
     // of their own, toward the middle (flowersOwn).
     const room = cy1 - band[1];
-    const melds = seeThrough(which, w, w.melds.map((m, i) => ({ ...unflipped(meldGroup(m, w.hideConcealed, false, T, i >= (view.safeSince?.[which]?.meld ?? Infinity)), w), flipAt: w.topple.at, id: `meld:${which}:${i}` })));
+    const melds = seeThrough(which, w, w.melds.map((m, i) => ({ ...unflipped(meldGroup(m, w.hideConcealed, false, T, i >= (view.safeSince?.[which]?.meld ?? Infinity), w.calledFrom?.[i]), w), flipAt: w.topple.at, id: `meld:${which}:${i}` })));
     const columns = (colMax: number) => {
       const cs: Group[][] = [];
       let len = 0;
@@ -620,7 +663,7 @@ export function layoutTable(view: GLTableView, d: Dims): Layout {
   const tEdgeH = 0.55 * Wt;
   const tFlowersRaw = flowerGroup(top.flowers, T);
   const tFlowers = tFlowersRaw && { ...tFlowersRaw, id: "flower:top" };
-  const tMelds = seeThrough("top", top, top.melds.map((m, i) => ({ ...unflipped(meldGroup(m, top.hideConcealed, false, T, i >= (view.safeSince?.top?.meld ?? Infinity)), top), flipAt: top.topple.at, id: `meld:top:${i}` })));
+  const tMelds = seeThrough("top", top, top.melds.map((m, i) => ({ ...unflipped(meldGroup(m, top.hideConcealed, false, T, i >= (view.safeSince?.top?.meld ?? Infinity), top.calledFrom?.[i]), top), flipAt: top.topple.at, id: `meld:top:${i}` })));
   const tGap = 0.15 * T;
   const meldsLong = sum(tMelds.map((g) => g.along + tGap));
   const laid = meldsLong + (tFlowers ? tFlowers.along + tGap : 0);
@@ -1429,7 +1472,7 @@ function layoutHand(view: GLTableView, d: Dims, spots: Partial<Record<GLSide, Sp
   // Melds and flowers, a size down, flowers first; each lying at 32deg.
   const M = 0.74 * H;
   const flowers = flowerGroup(mine.flowers, M);
-  const melds = mine.melds.map((m, i) => ({ ...meldGroup(m, mine.hideConcealed, true, M, i >= (view.safeSince?.bottom?.meld ?? Infinity)), id: `meld:bottom:${i}` }));
+  const melds = mine.melds.map((m, i) => ({ ...meldGroup(m, mine.hideConcealed, true, M, i >= (view.safeSince?.bottom?.meld ?? Infinity), mine.calledFrom?.[i]), id: `meld:bottom:${i}` }));
   // Your row running past the screen's edges (judged with the bonus tiles
   // in it, and a tile drawn): the bonus tiles move out a row, onto the
   // table just above it, from its left (bonusOut).
@@ -1452,11 +1495,14 @@ function layoutHand(view: GLTableView, d: Dims, spots: Partial<Record<GLSide, Sp
       const pitch = 0.72 * g.em;
       const ty = foot - g.pad - 0.5 * g.em;
       g.slots.forEach((s, k) => {
-        const cx = x + g.pad + pitch * ((s.col ?? k) + 0.5);
+        const cx = x + g.pad + pitch * slotAt(s, k);
+        // (A riichi table's called tile: sideways, its long edge on the row's foot - an added
+        // kong's fourth beyond it - turned about that same foot.)
+        const sy = ty + (s.shift ?? 0) * g.em;
         // (Turned about the foot of its face, as your standing tiles are.)
         // Laid down from standing as it's declared (0.5s).
         const pose = (a: number) => {
-          const flat = chain(translate(cx, ty, 0), about(0, 0.5 * g.em, THICK * g.em, rotateX(a)));
+          const flat = chain(translate(cx, sy, 0), about(0, 0.5 * g.em - (s.shift ?? 0) * g.em, THICK * g.em, rotateX(a)), ...(s.turn ? [rotateZ(90)] : []));
           // (Two rows of bonus tiles: the far one on the near one's top edge, in its plane.)
           const far = translate(0, (s.row ?? 0) < 0 ? -TILE_H : 0, 0);
           return s.face ? chain(flat, scale(g.em), far) : chain(flat, translate(0, 0, THICK * g.em), rotateY(180), scale(g.em));

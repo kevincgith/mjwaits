@@ -352,3 +352,10 @@ amount is the style's chombo payment).
 Review round 10 (2026-12-13): a keyed 流局 can be fixed from 最近 (who was tenpai, 流局滿貫,
 abortive) and later hands follow; a chombo left at the style's amounts is marked `styled` and
 priced on replay by who deals then, so fixing an earlier hand reprices it (typed amounts stay).
+
+Melds as at a riichi table (2026-12-13, `PlayFeatures.sidewaysCalls`): on the 3D table and the
+result card the called tile lies sideways where its giver sits - the left end from the player on
+the left (a chow's always), second from across, the right end from the right; a 加槓's fourth
+lies sideways beside the called one (toward the middle of the table: `GameMeld.added` marks it);
+a 暗槓 is four in a row, its ends face down. HKTW and HK keep the called tile in the middle and
+a kong's fourth on top.

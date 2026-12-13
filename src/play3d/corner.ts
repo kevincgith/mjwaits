@@ -84,7 +84,7 @@ export function layoutCorner(view: GLTableView, d: Dims, camera: CornerCamera): 
 
     // In front of it: the bonus tiles, then the melds, centred.
     const flowers = flowerGroup(w.flowers, T);
-    const groups: Group[] = [...(flowers ? [flowers] : []), ...w.melds.map((m) => meldGroup(m, w.hideConcealed, false, T))];
+    const groups: Group[] = [...(flowers ? [flowers] : []), ...w.melds.map((m, i) => meldGroup(m, w.hideConcealed, false, T, false, w.calledFrom?.[i]))];
     const gap = 0.15 * T;
     let x = -(sum(groups.map((g) => g.along)) + gap * Math.max(0, groups.length - 1)) / 2;
     for (const g of groups) {
