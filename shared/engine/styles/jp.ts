@@ -121,6 +121,7 @@ export const JP_ENGINE: StyleEngine<JpRules, JpSituationExtra> = {
     secondChance: false,
     // (A 暗槓 is declared with its tiles shown - which four are gone is no secret.)
     concealedKongShown: true,
+    sidewaysCalls: true,
     kongBao: false,
     bonusWin: false,
     dora: 5,

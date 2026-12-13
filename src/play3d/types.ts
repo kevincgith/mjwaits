@@ -39,6 +39,8 @@ export interface GLWall {
   // more than one winner): this seat's is a ghost of it, see-through.
   winGhost?: boolean;
   melds: GameMeld[];
+  // Melds laid as at a riichi table (JP): where each meld's called tile came from, as seen by its owner.
+  calledFrom?: (CalledFrom | null)[];
   hideConcealed: boolean;
   // Concealed kongs shown face up all hand (JP): none turns over at the end.
   kongsShown?: boolean;
@@ -82,9 +84,13 @@ export interface GLHandTile {
   enabled: boolean;
 }
 
+// A called tile's giver, from the meld's owner: the player on their left, across, or on their right.
+export type CalledFrom = "left" | "across" | "right";
+
 export interface GLMine {
   tiles: GLHandTile[];
   melds: GameMeld[];
+  calledFrom?: (CalledFrom | null)[];
   hideConcealed: boolean;
   flowers: BonusTile[];
   toppled: boolean;

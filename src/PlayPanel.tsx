@@ -153,7 +153,7 @@ import { ReviewSheet, type Decision } from "./PlayReview";
 import { RecordSheet } from "./PlayRecord";
 import { isMuted, play as playSound, resumeAudio, setMuted, wakeAudio, type Sound } from "./lib/sound";
 import { addHand, loadRecord, saveRecord, type Opponent } from "./lib/playRecord";
-import type { GLFlight, GLMine, GLPile, GLSwapRow, GLTableView, GLWall, PeekSide } from "./play3d/types";
+import type { CalledFrom, GLFlight, GLMine, GLPile, GLSwapRow, GLTableView, GLWall, PeekSide } from "./play3d/types";
 import { SeeAllAsk, SeeAllRequests, SeeAllShown } from "./SeeAll";
 import { cornerDragged, hasPeeked, noteCornerDragged, notePeeked, wallCounts, type Observe, type ObserveMode } from "./lib/observer";
 import { mayPeek, peekView, type PeekView } from "@mjwaits/shared/engine/view";
@@ -225,6 +225,8 @@ const newMystery = () => MYSTERY_PREFIX + randomStyle();
 const ADVISOR = profileById("veteran");
 // Where each seat sits on screen, by seat index.
 const SIDES = ["bottom", "right", "top", "left"] as const;
+// A called tile's giver, by how many seats on from its taker (turn order: the next seat is on their right).
+const CALLED_FROM = [null, "right", "across", "left"] as const;
 // A peek let go: how long its tiles take to settle back into the rack.
 const PEEK_CLOSE_MS = 200;
 // A peek let go: the table's turn back (TableGL's lean, out - across's
@@ -484,7 +486,35 @@ function runOrder(tiles: Tile[], claimed: Tile): number[] {
 // tiles lie on the table. `inRow`: its four tiles side by side instead - in
 // your melds (they stand, and nothing rests on a standing tile) and on the
 // result card (a flat picture, where a stack just overlaps).
-function MeldsView({ melds, hideConcealed, inRow }: { melds: GameMeld[]; hideConcealed?: boolean; inRow?: boolean }) {
+// A riichi table's meld (JP, `called`): the called tile sideways on its giver's side, an
+// added kong's fourth sideways on it, a concealed kong in a row with its ends face down.
+function SidewaysMeld({ m, called, hideConcealed }: { m: GameMeld; called: CalledFrom | null; hideConcealed?: boolean }) {
+  const back = (j: number) => <span key={j} className="play-back" />;
+  if (m.concealed || called === null)
+    return <span className="play-meld">{m.tiles.map((t, j) => (hideConcealed || (m.concealed && (j === 0 || j === m.tiles.length - 1)) ? back(j) : <TileGlyphSpan key={j} tile={t} />))}</span>;
+  const tiles = m.added ? m.tiles.slice(0, 3) : m.tiles;
+  const c = m.claimed ? Math.max(0, tiles.findIndex((t) => sameTile(t, m.claimed!))) : 0;
+  const rest = tiles.filter((_, j) => j !== c);
+  const at = called === "left" ? 0 : called === "right" ? tiles.length - 1 : 1;
+  const order = [...rest.slice(0, at), tiles[c], ...rest.slice(at)];
+  return (
+    <span className="play-meld">
+      {order.map((t, j) =>
+        j === at ? (
+          <span key={j} className={`play-sideways${m.added ? " is-added" : ""}`}>
+            {m.added && <TileGlyphSpan tile={m.tiles[3]} />}
+            <TileGlyphSpan tile={t} />
+          </span>
+        ) : (
+          <TileGlyphSpan key={j} tile={t} />
+        ),
+      )}
+    </span>
+  );
+}
+
+function MeldsView({ melds, hideConcealed, inRow, calledFrom }: { melds: GameMeld[]; hideConcealed?: boolean; inRow?: boolean; calledFrom?: (CalledFrom | null)[] }) {
+  if (calledFrom) return <>{melds.map((m, i) => <SidewaysMeld key={i} m={m} called={calledFrom[i] ?? null} hideConcealed={hideConcealed} />)}</>;
   return (
     <>
       {melds.map((m, i) => {
@@ -773,7 +803,7 @@ function SoundRow() {
 const tilesKey = (ts: Tile[]) => ts.map(tileKey).join();
 const meldsKey = (ms: GameMeld[]) =>
   ms.map((m) => `${m.kind}${m.concealed ? "c" : ""}${tilesKey(m.tiles)}${m.claimed ? tileKey(m.claimed) : ""}`).join("|");
-const Melds = memo(MeldsView, (a, b) => a.hideConcealed === b.hideConcealed && a.inRow === b.inRow && meldsKey(a.melds) === meldsKey(b.melds));
+const Melds = memo(MeldsView, (a, b) => a.hideConcealed === b.hideConcealed && a.inRow === b.inRow && meldsKey(a.melds) === meldsKey(b.melds) && String(a.calledFrom) === String(b.calledFrom));
 const Flowers = memo(FlowersView, (a, b) => a.flowers.map((f) => f.kind + f.rank).join() === b.flowers.map((f) => f.kind + f.rank).join());
 const RevealedHand = memo(
   RevealedHandView,
@@ -4231,6 +4261,10 @@ export function PlayPanel({
 
   // The WebGL table: what's on the table, for its WebGL tiles - each seat's
   // standing hand, melds and bonus tiles, the ponds, the spotlight and your row.
+  // A riichi table's melds (JP): where each one's called tile came from, as its owner sees it
+  // (the next seat on, their right) - laid sideways there.
+  const calledFrom = (seat: number, melds: GameMeld[]) =>
+    playFeatures(game).sidewaysCalls ? { calledFrom: melds.map((m) => (m.from === null || m.concealed ? null : CALLED_FROM[(m.from - seat + 4) % 4] ?? null)) } : {};
   const glWall = (seat: number): GLWall => {
     const p = game.players[seat];
     const hidden = p.hand.some((t) => t === BLANK);
@@ -4249,6 +4283,7 @@ export function PlayPanel({
       winningTile: wonWith(seat),
       ...(wonFrom !== null && wonWith(seat) && seat !== wonHolder ? { winGhost: true } : {}),
       melds: p.melds,
+      ...calledFrom(seat, p.melds),
       // (JP declares a 暗槓 face up - its middle two shown, as at any riichi table.)
       // (Online too: the server sends a JP 暗槓's tiles though the hand comes blank.)
       hideConcealed: playFeatures(game).concealedKongShown ? false : hidden || (!over && !watch),
@@ -4352,6 +4387,7 @@ export function PlayPanel({
         enabled: (myTurn || swapGiving) && !isForbidden(t) && !autoplay,
       })),
       melds: me.melds,
+      ...calledFrom(HUMAN, me.melds),
       hideConcealed: !handSeen,
       flowers: settled?.flowers[HUMAN] ?? me.flowers,
       toppled: iWon,
@@ -5229,7 +5265,7 @@ export function PlayPanel({
                     {result.alsoWon?.length ? <h3 className="play-result-who">{labelOf(w.winner)}</h3> : null}
                     <div className="play-result-hand">
                       <Flowers flowers={game.players[w.winner].flowers} />
-                      <Melds melds={game.players[w.winner].melds} inRow />
+                      <Melds melds={game.players[w.winner].melds} inRow {...calledFrom(w.winner, game.players[w.winner].melds)} />
                       <RevealedHand tiles={game.players[w.winner].hand} winningTile={result.tile} order={sortOrder} />
                     </div>
                     {w.score && <ResultPatterns score={w.score} unit={unit} />}

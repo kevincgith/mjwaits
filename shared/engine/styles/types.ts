@@ -203,6 +203,8 @@ export interface PlayFeatures {
   secondChance?: boolean;
   /** Whether a concealed kong is shown to the table (JP: declared face up). Default: hidden till the hand ends. */
   concealedKongShown?: boolean;
+  /** Melds laid as at a riichi table (JP): the called tile sideways on the side it came from, an added kong's fourth sideways beside it, a concealed kong its ends face down. Default: the called tile in the middle, a kong's fourth on top. */
+  sidewaysCalls?: boolean;
   /**
    * How the style's game is played, for the bots: factors on every bot's
    * own caution (danger avoided when throwing) and foldAt (how ready the

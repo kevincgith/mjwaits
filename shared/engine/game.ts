@@ -70,6 +70,8 @@ export interface GameMeld {
   from: number | null;
   // A called run: the tile taken from the discard (shown in the middle).
   claimed?: Tile;
+  // A kong made by adding the fourth to a called pung (加槓): its last tile the added one.
+  added?: true;
 }
 
 // 叮: declared with a discard that leaves the hand ready. From then on the
@@ -1510,6 +1512,7 @@ function completeAddedKong(s: GameState, seat: number, tile: Tile): GameState {
   const m = s.players[seat].melds.find((m) => m.kind === "triplet" && sameTile(m.tiles[0], tile))!;
   m.kind = "kong";
   m.tiles.push(tile);
+  m.added = true;
   turnPendingDora(s);
   if (s.dora) s.dora.pending = (s.dora.pending ?? 0) + 1;
   callMade(s);
