@@ -917,8 +917,9 @@ export function botTurnFor(s: GameState, own: BotProfile, rng: Rng = Math.random
   const turn = botTurnChosen(s, own, rng);
   // 赤ドラ: a bot throws a plain 5 where it holds a red one too (the table
   // takes the hand's own copy - a plain one asked for, while there is one).
+  // (Not a locked リーチ hand's: it throws the very tile it drew.)
   const m = turn.move;
-  return m.kind === "discard" && m.tile.red ? { ...turn, move: { ...m, tile: { suit: m.tile.suit, rank: m.tile.rank } } } : turn;
+  return m.kind === "discard" && m.tile.red && !s.players[s.phase.kind === "turn" ? s.phase.seat : 0].riichi ? { ...turn, move: { ...m, tile: { suit: m.tile.suit, rank: m.tile.rank } } } : turn;
 }
 
 function botTurnChosen(s: GameState, own: BotProfile, rng: Rng): { move: TurnMove; difficulty: number } {

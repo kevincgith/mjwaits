@@ -128,7 +128,9 @@ if (isMainThread) {
           for (let o = 0; o < SEATS; o++) {
             if (o === s.phase.seat) continue;
             const p = s.players[o];
-            const ready = shanten(p.hand, meldsNeeded(p)) <= 0;
+            // (A declared 叮 / リーチ is ready by definition: threat() needs no read of it.)
+            if (p.riichi) continue;
+            const ready = shanten(p.hand, meldsNeeded(p, s)) <= 0;
             add(`${p.melds.length}|${bucket(p.discards.length)}`, ready);
             add(flushSuit(s, o) ? "flush" : "noflush", ready);
             if (!ready) continue;
@@ -142,7 +144,7 @@ if (isMainThread) {
               const key = t.suit + t.rank;
               if (seen.has(key)) continue;
               seen.add(key);
-              const wins = isWinningHand(p, t);
+              const wins = isWinningHand(p, t, s);
               const none = { suji: false, kabe: false, scarce: false, flush: false };
               const variants = {
                 naive: tileRisk(s, me, o, t, 0, unseen),

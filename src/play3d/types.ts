@@ -40,6 +40,8 @@ export interface GLWall {
   winGhost?: boolean;
   melds: GameMeld[];
   hideConcealed: boolean;
+  // Concealed kongs shown face up all hand (JP): none turns over at the end.
+  kongsShown?: boolean;
   flowers: BonusTile[];
   // The side walls' size, grown into the room their melds leave (sideWallGrow).
   wallGrow: number;

@@ -46,18 +46,20 @@ export const JP_ENGINE: StyleEngine<JpRules, JpSituationExtra> = {
     return {
       total: r.yakuman ? 13 * r.yakuman : r.han,
       limit: r.limit !== null,
-      ...(r.limit ? { limitName: JP_LIMIT_NAME[r.limit].zh } : {}),
+      // (Several yakuman: 雙倍役滿, 三倍役滿...)
+      ...(r.limit ? { limitName: r.yakuman >= 2 ? `${["", "", "雙", "三", "四", "五", "六"][Math.min(r.yakuman, 6)]}倍役滿` : JP_LIMIT_NAME[r.limit].zh } : {}),
       isWin: r.isWin,
       ...(r.isWin ? {} : { notWinReason: "No yaku - a win needs at least 1 han" }),
       ...(r.bestWait ? { note: "Read on its best wait - long-press the winning tile to score the wait it really had" } : {}),
       lines: r.lines.map((l) => {
         const y = JP_YAKU_BY_ID.get(l.id as never);
         const name = y ?? JP_EXTRA[l.id as keyof typeof JP_EXTRA];
-        return { id: l.id, zh: name.zh, en: name.en, count: l.count ?? 1, value: y?.yakuman ? ("limit" as const) : l.han };
+        return { id: l.id, zh: name.zh, en: name.en, count: l.count ?? 1, ...(y?.yakuman ? { value: "limit" as const, limitValue: l.han } : { value: l.han }) };
       }),
       fu: r.fu,
       points: r.basic,
       selfDraw: situation.selfDraw,
+      dealer: situation.seatWind === 1,
     };
   },
 
@@ -113,6 +115,12 @@ export const JP_ENGINE: StyleEngine<JpRules, JpSituationExtra> = {
     // No kong in the turn a 吃 / 碰 began.
     kongAfterClaim: false,
     callBack: "free",
+    // (No 嗌錯: a call made stands.)
+    takeBack: false,
+    // (No 再諗過: a pass is final - a passed ロン is フリテン.)
+    secondChance: false,
+    // (A 暗槓 is declared with its tiles shown - which four are gone is no secret.)
+    concealedKongShown: true,
     kongBao: false,
     bonusWin: false,
     dora: 5,

@@ -1088,3 +1088,14 @@ describe("sortTilesBy", () => {
     expect(order("mm")).toBe("1m 9m 2t 8t 3b 7b 1z 5z");
   });
 });
+
+describe("analyzeDiscardEfficiency with a style's shape", () => {
+  it("counts a 七対子 wait JP plays (HKTW's own waits have none at 13 tiles)", async () => {
+    const { JP_ENGINE } = await import("./styles/jp");
+    const { DEFAULT_JP_RULES } = await import("./styles/jpRules");
+    const shape = { id: "jp", isComplete: (t: Tile[], m: number) => JP_ENGINE.isComplete(t, m, DEFAULT_JP_RULES), shanten: (t: Tile[], m: number) => JP_ENGINE.shanten(t, m, DEFAULT_JP_RULES), waits: (t: Tile[], m: number) => JP_ENGINE.waits(t, m, DEFAULT_JP_RULES) };
+    const hand = parseHand("11m22m55t77t99b13z6b");
+    expect(analyzeDiscardEfficiency(hand, 4, shape).some((o) => o.acceptance > 0)).toBe(true);
+    expect(analyzeDiscardEfficiency(hand, 4).every((o) => o.acceptance === 0)).toBe(true);
+  });
+});

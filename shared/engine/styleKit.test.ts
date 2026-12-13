@@ -151,7 +151,9 @@ describe.each(STYLES)("style %s", (style) => {
     for (const seed of [1, 2, 3, 4]) {
       const run = playTable({ style, hands: 10, seed: 5000 + seed, appetite: seed / 5 });
       expect(run.hands).toHaveLength(10);
-      expect(run.totals.reduce((a, b) => a + b, 0)).toBe(0);
+      // (A match's リーチ sticks still on the table are out of everyone's totals.)
+      const sticks = (run.final.match?.sticks ?? 0) * (playFeatures(run.final).riichiRules?.stick ?? 0);
+      expect(run.totals.reduce((a, b) => a + b, 0) + sticks).toBe(0);
     }
   }, 120_000);
 

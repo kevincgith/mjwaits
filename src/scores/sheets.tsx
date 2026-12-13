@@ -4,7 +4,7 @@
 
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DEFAULT_STYLE, STYLE_LABEL, engineFor, styleOf, type MjStyle } from "@mjwaits/shared/engine/styles/index";
-import { ENGINE_PAYS_UNUSED, enginePays, matchDrawPayments, matchOf } from "@mjwaits/shared/engine/ledger";
+import { ENGINE_PAYS_UNUSED, enginePays, firstWinner, matchDrawPayments, matchOf } from "@mjwaits/shared/engine/ledger";
 import { jpBasicPoints } from "@mjwaits/shared/engine/styles/jpScoring";
 import type { JpRules } from "@mjwaits/shared/engine/styles/jpRules";
 import { DEFAULT_SETTINGS, SEATS, nameProblem, previewFanXue, previewWin, multiWinTai, half, roundLabel, settle, type PatternNote, type ReplayState, type ScoreEvent, type ScoreGame, type ScoreSettings, type ScoreStore, type WinnerEntry, bonusPresets, type BonusPreset, evenShares, zhaHuDefaults, zhaHuKicks } from "@mjwaits/shared/engine/ledger";
@@ -478,7 +478,7 @@ export function WinSheet({
       from,
       source: winners.some((w) => w.patterns?.length) ? "scoring" : "quick",
       ...(multiTai ? { multiTai } : {}),
-      ...((jackpot || match) && state.pot > 0 ? { jackpotTo: seats[match ? entries[0].seat : winnerSeat] } : {}),
+      ...((jackpot || match) && state.pot > 0 ? { jackpotTo: seats[match ? firstWinner(entries, from) : winnerSeat] } : {}),
     });
   };
 
@@ -822,7 +822,7 @@ export function ZhaHuSheet({
         )}
       </div>
       {/* 封頂 holds here as on 食胡. */}
-      <Keypad max={state.settings.scoreCap} value={fresh[focus] ? "" : (amounts[focus] ?? "")} onChange={type} />
+      <Keypad max={matchOf(state) ? null : state.settings.scoreCap} value={fresh[focus] ? "" : (amounts[focus] ?? "")} onChange={type} />
       {/* The 踢 column: the caller's 拉 end here, each pulled player paid its 踢 half. */}
       <PayTable
         cols={[{ key: "to", label: "To", wide: true }, ...(kicks.length > 0 ? [{ key: "zha", label: "詐胡" }, { key: "kick", label: "踢" }] : [])]}
@@ -1029,7 +1029,8 @@ export function BonusSheet({
         </span>
       </div>
       <Keypad
-        max={state.settings.scoreCap}
+        // (封頂 is a farn cap: a match style's amounts are points, thousands.)
+        max={matchOf(state) ? null : state.settings.scoreCap}
         value={amount}
         onChange={(v) => {
           setAmount(v);

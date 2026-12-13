@@ -1668,7 +1668,8 @@ export interface DiscardEfficiency {
 // two-phase tenpai/win probabilities over EFFICIENCY_HORIZON draws (see the
 // "Discard-probability model" comment). Options are sorted by winProbability,
 // most likely to win first.
-export function analyzeDiscardEfficiency(tiles: Tile[], meldsRequired: number = MELDS_REQUIRED): DiscardEfficiency[] {
+// (`shape`: a style's own waits - JP's 七対子 and 国士 - in place of HKTW's.)
+export function analyzeDiscardEfficiency(tiles: Tile[], meldsRequired: number = MELDS_REQUIRED, shape?: HandShape): DiscardEfficiency[] {
   const size = meldsRequired * 3 + 1;
   if (tiles.length !== size) return [];
   const unseen = TOTAL_TILES - size;
@@ -1684,7 +1685,7 @@ export function analyzeDiscardEfficiency(tiles: Tile[], meldsRequired: number = 
       const drawRemaining = remainingCopies(remaining, discard, candidate);
       if (drawRemaining <= 0) continue;
       const redrawn = [...remaining, candidate];
-      const resultingWaits = getWaits(redrawn, meldsRequired).filter((w) => remainingCopies(redrawn, discard, w) > 0);
+      const resultingWaits = (shape ? shape.waits(redrawn, meldsRequired) : getWaits(redrawn, meldsRequired)).filter((w) => remainingCopies(redrawn, discard, w) > 0);
       if (resultingWaits.length === 0) continue;
 
       const resultingWaitsTotal = resultingWaits.reduce((sum, w) => sum + remainingCopies(redrawn, discard, w), 0);

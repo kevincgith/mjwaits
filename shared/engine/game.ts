@@ -203,7 +203,7 @@ export interface HandResult {
   // 一炮多響: the other winners off the same discard, in turn order after
   // `winner`. Their payments are in `deltas` and `pairs` with the first's.
   // (bao: that winner's own 包 seat, where it differs from the first's - JP's ダブロン.)
-  alsoWon?: { winner: number; score: ScoreResult | null; styleScore?: StyleScore | null; scoreError: string | null; bao?: number }[];
+  alsoWon?: { winner: number; score: ScoreResult | null; styleScore?: StyleScore | null; scoreError: string | null; bao?: number; baoRule?: string }[];
   // 反雪 paid on this 自摸: each of the last 雙響 / 三響's winners to the
   // player who dealt into it (see GameState.fanXueDue). In `deltas` too.
   fanXue?: { from: number; to: number; amount: number }[];
@@ -1017,11 +1017,14 @@ export const hasPassedPung = (p: Pick<Player, "passedPung" | "passedPungs">, til
   (!!p.passedPung && sameTile(p.passedPung, tile)) || !!p.passedPungs?.some((t) => sameTile(t, tile));
 
 // A call back (a passed pung, or the tile just thrown - see
-// PlayFeatures.callBack) that stays barred: always (HKTW), or where the call
-// would set up a new 包 against the discarder (HK).
+// PlayFeatures.callBack) that stays barred: always (HKTW), where the call
+// would set up a new 包 against the discarder (HK), or never (JP: passing a
+// call bars nothing - only a passed win does, as フリテン).
 function callBackBarred(s: GameState, seat: number, from: number, kind: "run" | "triplet" | "kong", tiles: Tile[]): boolean {
   const engine = styleEngine(s);
-  if (engine.builtIn || playFeatures(s).callBack !== "unless-bao") return true;
+  const rule = playFeatures(s).callBack;
+  if (!engine.builtIn && rule === "free") return false;
+  if (engine.builtIn || rule !== "unless-bao") return true;
   const melds = s.players[seat].melds;
   const before = engine.bao(melds);
   const after = engine.bao([...melds, { kind, tiles, concealed: false, from }]);
@@ -1325,6 +1328,8 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
         p.riichi.ippatsu = false;
       }
       if (move.riichi && !riichiDiscards(state, seat).some((t) => sameTile(t, move.tile))) throw new Error("叮: that discard doesn't leave the hand ready");
+      // A locked リーチ hand throws the very tile it drew (a red five drawn goes, not a plain one held).
+      const thrown: Tile = p.riichi ? { ...riichiForcedDiscard(state)! } : move.tile;
       if (move.riichi) {
         // 天叮 / 地叮: on your own first discard, with no meld of your own (a
         // concealed kong included). Others' calls before it don't matter -
@@ -1342,29 +1347,29 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
       }
       // Throwing when it could have won on its own draw is passing up that win.
       if (canWin(p, undefined, s)) passUp(p, s);
-      p.hand = removeTiles(p.hand, [move.tile]);
-      p.discards.push(move.tile);
+      p.hand = removeTiles(p.hand, [thrown]);
+      p.discards.push(thrown);
       p.played = true;
-      p.threw = { ...move.tile };
+      p.threw = { ...thrown };
       // 過水 lifts with a throw that wouldn't have completed the hand (a
       // passed win's フリテン, with any throw).
-      if (p.overWater && (playFeatures(s).passedWinBar === "furiten" || !isWinningHand(p, move.tile, s))) delete p.overWater;
+      if (p.overWater && (playFeatures(s).passedWinBar === "furiten" || !isWinningHand(p, thrown, s))) delete p.overWater;
       // An open kong's new dora indicator turns with its maker's discard.
       if (s.dora?.pending) {
         turnPendingDora(s);
       }
       // 追: the same tile thrown by four players in a row - the first of them
       // (the one after this seat) pays the rest.
-      const run = s.chase && sameTile(s.chase.tile, move.tile) && (s.chase.seat + 1) % SEATS === seat ? s.chase.run + 1 : 1;
+      const run = s.chase && sameTile(s.chase.tile, thrown) && (s.chase.seat + 1) % SEATS === seat ? s.chase.run + 1 : 1;
       if (run === SEATS) {
         const first = (seat + 1) % SEATS;
-        const penalty = move.tile.suit === "z" ? CHASE_PENALTY.honour : CHASE_PENALTY.suited;
+        const penalty = thrown.suit === "z" ? CHASE_PENALTY.honour : CHASE_PENALTY.suited;
         if (playFeatures(s).tableBonuses) (s.tableBonuses ??= []).push({ seat: first, name: "追", deltas: collectFromEach(first, -penalty), paid: false });
         s.chase = undefined;
-      } else s.chase = { seat, tile: move.tile, run };
+      } else s.chase = { seat, tile: thrown, run };
       s.discardsMade++;
       if (s.discardsMade >= SEATS) s.firstGoAround = false;
-      s.phase = { kind: "claims", from: seat, tile: move.tile };
+      s.phase = { kind: "claims", from: seat, tile: thrown };
       return s;
     }
     case "selfDraw": {
@@ -1637,7 +1642,7 @@ export const chanceAllows = (call: Claim["kind"], c: Claim) => c.kind === "win" 
 // under 截胡 it would take the tile from the one who called it. null: nobody
 // to ask.
 export function secondChance(state: GameState, decisions: (Claim | null)[]): SecondChance | null {
-  if (state.phase.kind !== "claims" || state.noSecondChance) return null;
+  if (state.phase.kind !== "claims" || state.noSecondChance || playFeatures(state).secondChance === false) return null;
   const { from } = state.phase;
   const best = winningClaimSeat(state, decisions);
   const call = best === null ? null : decisions[best]!.kind;
@@ -2029,7 +2034,7 @@ function finishStyleWins(s: GameState, seats: number[], from: number | null, til
       deltas,
       pairs: [],
       // Each later winner with a 包 of its own carries it (the first's is `bao`).
-      ...(rest.length ? { alsoWon: rest.map((w) => { const b = baoOf(w.winner); return b ? { ...w, bao: b.seat } : w; }) } : {}),
+      ...(rest.length ? { alsoWon: rest.map((w) => { const b = baoOf(w.winner); return b ? { ...w, bao: b.seat, baoRule: b.rule } : w; }) } : {}),
       ...(robKong ? { robKong: true as const } : {}),
       ...(bao !== null && found ? { bao, baoRule: found.rule } : {}),
       ...(bonusWin ? { bonusWin: true as const } : {}),
@@ -2171,10 +2176,12 @@ export function unseenCounts(s: GameState, seat: number): Map<string, number> {
   for (const k of allTileKinds()) counts.set(tileKey(k), 4);
   const see = (t: Tile) => counts.set(tileKey(t), (counts.get(tileKey(t)) ?? 0) - 1);
   s.players[seat].hand.forEach(see);
+  // (A concealed kong is known where it's declared face up - JP.)
+  const kongShown = !!playFeatures(s).concealedKongShown;
   for (let i = 0; i < SEATS; i++) {
     const p = s.players[i];
     p.discards.forEach(see);
-    for (const m of p.melds) if (!m.concealed || i === seat) m.tiles.forEach(see);
+    for (const m of p.melds) if (!m.concealed || i === seat || kongShown) m.tiles.forEach(see);
   }
   return counts;
 }

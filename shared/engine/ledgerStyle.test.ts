@@ -153,10 +153,41 @@ describe("ledger - JP games keyed in", () => {
     expect(matchStandings(replay(newGame(seats, 0, DEFAULT_SETTINGS)))).toBeNull();
   });
 
+  it("a ダブロン: the 本場 to the first winner in turn order after the discarder, whoever was tapped first", () => {
+    let g = withEvent(jp(), { t: "draw", at: 1, tenpai: [0, 1, 2, 3] });
+    // B deals in to D and C, D keyed first: C, right after B, takes the 300.
+    g = withEvent(g, { t: "win", at: 2, winners: [{ seat: 3, tai: 3, points: 960 }, { seat: 2, tai: 3, points: 960 }], from: 1, source: "quick" });
+    const r = replay(g);
+    expect(r.totals).toEqual({ A: 0, B: -8100, C: 4200, D: 3900 });
+  });
+
+  it("a new match (Play's newMatch) starts the standings over from 25000", () => {
+    let g = withEvent(jp(), { t: "draw", at: 1, tenpai: [0] });
+    g = withEvent(g, { t: "dealer", at: 2, seat: 0, streak: 0, resetRound: true, newMatch: true });
+    const st = matchStandings(replay(g))!;
+    expect(st.map((x) => x.points)).toEqual([25000, 25000, 25000, 25000]);
+    // Then the new match's own hands count.
+    g = withEvent(g, { t: "draw", at: 3, tenpai: [1] });
+    expect(matchStandings(replay(g))!.find((x) => x.seat === 1)!.points).toBe(28000);
+    expect(checkGame(g).ok).toBe(true);
+  });
+
   it("a keyed JP game passes the protocol's check, 流局 and all", () => {
     let g = withEvent(jp(), { t: "draw", at: 1, tenpai: [1, 2] });
     g = withEvent(g, { t: "draw", at: 2, abortive: "途中流局" });
     g = withEvent(g, { t: "win", at: 3, winners: [{ seat: 2, tai: 3, points: 960 }], from: 1, source: "quick" });
     expect(checkGame(g).ok).toBe(true);
+  });
+});
+
+describe("ledger - a JP match finished and the next dealt", () => {
+  it("keeps the finished match's nets, and counts the new one's hands", () => {
+    let g = newGame(seats, 0, DEFAULT_SETTINGS, "jp");
+    g = withEvent(g, { t: "draw", at: 1, tenpai: [2] });
+    g = withEvent(g, { t: "dealer", at: 2, seat: 0, streak: 0, resetRound: true, newMatch: true });
+    const r = replay(g);
+    expect(r.matchHands).toBe(0);
+    expect(r.lastMatch).toEqual({ A: -1000, B: -1000, C: 3000, D: -1000 });
+    expect(replay(withEvent(g, { t: "draw", at: 3, tenpai: [] })).matchHands).toBe(1);
   });
 });

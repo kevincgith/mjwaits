@@ -795,3 +795,16 @@ describe("a tile won off a discard", () => {
     }
   });
 });
+
+describe("red fives on the table", () => {
+  it("a won-on red five is the one set aside as the winning tile", async () => {
+    const { wallFaces } = await import("./layout");
+    const red: Tile = { suit: "m", rank: 5, red: true };
+    const plain: Tile = { suit: "m", rank: 5 };
+    const w = (tiles: Tile[], win: Tile) => ({ ...wall(tiles.length), down: true, tiles, winningTile: win });
+    const a = wallFaces(w([red, plain, { suit: "m", rank: 6 }], plain));
+    expect(a.faces[a.win]).toBe("m5");
+    const b = wallFaces(w([plain, red, { suit: "m", rank: 6 }], red));
+    expect(b.faces[b.win]).toBe("m5r");
+  });
+});

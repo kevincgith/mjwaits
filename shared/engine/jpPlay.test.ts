@@ -354,6 +354,7 @@ describe("JP at Play's table", () => {
     if (won.phase.kind !== "over") throw new Error("not over");
     expect(won.phase.result.bao).toBeUndefined();
     expect(won.phase.result.alsoWon?.[0].bao).toBe(3);
+    expect(won.phase.result.alsoWon?.[0].baoRule).toBeTruthy();
     const seats = ["A", "B", "C", "D"];
     const game = { ...newPlayLedger(seats, s.firstDealer ?? 0, 0, "t", { style: "jp" }), events: playEvents(s, won, seats, 1) };
     const totals = replay(game).totals;
@@ -475,5 +476,45 @@ describe("JP as Tenhou plays it (checked against its rules page)", () => {
     const s = onTurn(table({ 1: "1111m234567m55b" }, { styleRules: { abortiveDraws: false } }), 1, "7z");
     s.players[0].melds = ["2z", "3z", "4z", "5z"].map((k) => ({ kind: "kong" as const, tiles: parseHand(k + k + k + k), concealed: true, from: null }));
     expect(kongOptions(s.players[1], s.phase, s)).toEqual([]);
+  });
+});
+
+describe("JP calls: nothing barred by a call passed or a tile just thrown", () => {
+  const junk = "1357m1357t1357b7z";
+  it("碰 the tile you threw yourself, and one you let go by", async () => {
+    const { playFeatures } = await import("./game");
+    const s = onDiscard(table({ 0: junk, 1: junk, 2: "55m123456t789b1z", 3: junk }), 1, "5m");
+    s.players[2].threw = t("5m");
+    expect(claimOptions(s, 2)).toContainEqual({ kind: "pung" });
+    const passed = onDiscard(table({ 0: junk, 1: junk, 2: "55m123456t789b1z", 3: junk }), 1, "5m");
+    passed.players[2].passedPung = t("5m");
+    expect(claimOptions(passed, 2)).toContainEqual({ kind: "pung" });
+    // And no 嗌錯 at a JP table.
+    expect(playFeatures(s).takeBack).toBe(false);
+  });
+});
+
+describe("JP table manners", () => {
+  const junk = "1357m1357t1357b7z";
+  it("no 再諗過: a pass is final", async () => {
+    const { secondChance } = await import("./game");
+    const s = onDiscard(table({ 0: junk, 1: "123m456m789m11z55z", 2: "55z1357m1357t135b", 3: junk }), 0, "5z");
+    expect(claimOptions(s, 1).map((c) => c.kind)).toContain("win");
+    expect(secondChance(s, [null, null, { kind: "pung" }, null])).toBeNull();
+  });
+  it("a concealed kong is shown to the others (declared face up)", async () => {
+    const { viewFor } = await import("./view");
+    const s = table({ 0: junk, 1: junk, 2: "234t567b88b5z", 3: junk });
+    s.players[2].melds = [{ kind: "kong", tiles: parseHand("9999m"), concealed: true, from: null }];
+    const seen = viewFor(s, 0).players[2].melds[0];
+    expect("hidden" in seen && seen.hidden).toBeFalsy();
+  });
+  it("a locked リーチ hand throws the red five it drew, not a plain one held", () => {
+    const red: Tile = { ...t("5b"), red: true as const };
+    const s = table({ 1: "234567m234t5b88b1z" });
+    const turn: GameState = { ...s, players: s.players.map((p, i) => (i === 1 ? { ...p, hand: [...p.hand, red], riichi: { state: "riichi", discard: 0, ippatsu: false } } : p)), phase: { kind: "turn", seat: 1, drawn: red, replacement: null } };
+    const after = applyTurnMove(turn, { kind: "discard", tile: t("5b") });
+    expect(after.players[1].discards.at(-1)?.red).toBe(true);
+    expect(after.players[1].hand.some((x) => x.red)).toBe(false);
   });
 });
