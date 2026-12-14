@@ -451,12 +451,15 @@ How a lesson runs (`src/learn/`):
 Lessons now:
 1 牌與和牌 tiles and the goal (ends in a 門前清自摸 win);
 2 一巡 a turn (draw, discard, the pond, 摸切);
-3 碰 上 槓 calls (pung, chow off the left only, 過, a closed kong and its new dora);
-4 役 (a closed hand with no 役 can't take a discard - the 胡 shown greyed,
+3 碰 上 槓 calls (pung, chow off the left only, 食替, 過, a closed kong - still
+  closed, unlike a 槓 off a discard - and its new dora indicator in the bar);
+4 役 (closed-only 役, those that survive a call, 七對子 and 國士無雙; a
+  closed hand with no 役 can't take a discard - the 胡 shown greyed,
   無役 - then wins by 門前清自摸);
 5 立直 (declared on the second turn - the first would be 雙立直 - then a
   胡 off a discard with 一發);
-6 振聽 (a wait in your own pond greys the 胡; 自摸 still wins; a quiz on
+6 振聽 (a 斷么九 hand, so only 振聽 stops it: a wait in your own pond
+  greys the 胡; 自摸 still wins; passing a win - unlike 過水 or 蘇州過後無艇搭; a quiz on
   the result card);
 7 寶牌 (indicator order, quizzes, dora aren't 役, then 立直 + 自摸 adding
   up 立直, 一發, 門前清自摸, 寶牌 2, 裏寶牌 1, red 1).
@@ -466,7 +469,12 @@ Lessons now:
   tile or one passed after it; a quiz on 筋);
 10 一場 the match (25000 points, 東風戰 and 半莊; a 碰 of 中 for 役牌
   and a win; 連莊, 本場, 流局 and noten payments, sticks);
-11 實戰 a hand of your own (free: a random deal against Play's bots).
+11 實戰 a hand of your own (free: a random deal against Play's bots; a step
+  first reads the hint's marks and the waits card).
+
+"both" words fall back to hk; hk words that say 港式 lacks something 港台
+has (立直 vs 叮, 振聽 vs 過水) carry their own `both`. The test caps a step's
+words at 330 characters - what the coach panel holds on a phone.
 
 Step moments (coach.ts `At`): now, myTurn, myWin (a 自摸 there), myClaim,
 myRon, missedWin (a discard completes the hand but it can't be taken -

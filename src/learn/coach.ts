@@ -10,7 +10,10 @@ import { tiles, type Rig } from "./rig";
 /** What the learner already plays: lessons skip what carries over and say how 日麻 differs. */
 export type Background = "new" | "hk" | "hktw" | "both";
 
-/** Words for every background, or one per background (a missing one falls back: both → hk → all). */
+/**
+ * Words for every background, or one per background (a missing one falls back: both → hk → all).
+ * hk words saying 港式 lacks something 港台 has (叮, 過水) need their own `both`.
+ */
 export type Words = string | { all: string; new?: string; hk?: string; hktw?: string; both?: string };
 
 export function say(w: Words, bg: Background): string {
@@ -110,7 +113,11 @@ const NOT_NOW = "Not yet - read the note above, then tap Next.";
 /** A turn move: null if it's the one the step wants, else why not. */
 export function gateTurn(step: Step | undefined, g: GameState, move: TurnMove, bg: Background): string | null {
   if (!step) return null;
-  if (!stepReady(step, g)) return "Wait for your turn.";
+  if (!stepReady(step, g)) {
+    // (Your own turn, but your 立直 throws the draw by itself.)
+    if (g.phase.kind === "turn" && g.phase.seat === HUMAN && g.players[HUMAN].riichi) return "Your hand's locked by 立直 - each draw goes out by itself.";
+    return "Wait for your turn.";
+  }
   const a = step.act;
   if (a.kind === "play") return null;
   if (holdsTable(step)) return a.kind === "quiz" ? "Answer the question first." : NOT_NOW;

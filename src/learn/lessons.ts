@@ -20,7 +20,7 @@ const tilesAndGoal: Lesson = {
       title: "牌 The tiles",
       text: {
         all: "日麻 plays with 136 tiles: three suits numbered 1 to 9 - 萬 characters, 筒 dots and 索 bamboo - and the 字牌 honours: the winds 東南西北 and the dragons 中發白. Four of each.",
-        hk: "The same 136 tiles as 港式 - the three suits and the honours - but no flowers at all.",
+        hk: "The same suits and honours as 港式 - 136 tiles - but no flowers or seasons at all.",
         hktw: "No flowers, and a hand is 13 tiles, not 16. The set is 136 tiles: the suits 萬筒索 and the honours 東南西北中發白.",
       },
       act: { kind: "next" },
@@ -33,7 +33,7 @@ const tilesAndGoal: Lesson = {
       title: "赤寶牌 Red fives",
       light: "0b",
       text: {
-        all: "A red 5 plays as an ordinary 5, but each one in a winning hand adds 1 han: it's a 寶牌, a bonus tile. There are three - one each in 萬, 筒 and 索.",
+        all: "A red 5 plays as an ordinary 5, but each one in a winning hand adds 1 han - a step up in what the win scores (lesson 8). It's a 寶牌, a bonus tile. There are three - one each in 萬, 筒 and 索.",
         hk: "New for 港式 players: a red 5 plays as an ordinary 5, but each one in a winning hand adds 1 han (a 寶牌, bonus tile). One each in 萬, 筒 and 索.",
         hktw: "New for 港台 players: a red 5 plays as an ordinary 5, but each one in a winning hand adds 1 han (a 寶牌, bonus tile). One each in 萬, 筒 and 索.",
       },
@@ -44,7 +44,7 @@ const tilesAndGoal: Lesson = {
       light: "234m678t",
       text: {
         all: "To win you need 14 tiles: four sets and a pair. A set is three in a row in one suit (順子, a run), or three the same (刻子, a triplet).",
-        hk: "The goal is as in 港式: four sets and a pair, 14 tiles with the one you draw.",
+        hk: "The goal is as in 港式: four sets and a pair, 14 tiles with the one you draw (plus 七對子, in lesson 4).",
         hktw: "港台 wants five sets and a pair; 日麻 wants four sets and a pair - 14 tiles with the one you draw.",
       },
       act: { kind: "next" },
@@ -82,7 +82,7 @@ const tilesAndGoal: Lesson = {
       at: "over",
       text: {
         all: "That's a win. The card shows what it scored: 門前清自摸 (a self-draw with no calls) and your red 5. Every 日麻 win needs at least one 役 like that - lesson 4. Next: a turn, step by step.",
-        hk: "That's a win. It scored 門前清自摸 (closed self-draw) and the red 5. In 日麻 every win needs at least one 役 - the big difference from 港式, in lesson 4.",
+        hk: "That's a win. It scored 門前清自摸 (closed self-draw) and the red 5. Instead of 港式's 起糊 番, every 日麻 win needs at least one 役 - and bonus tiles don't count toward it. Lesson 4.",
         hktw: "That's a win. It scored 門前清自摸 (closed self-draw) and the red 5. In 日麻 every win needs at least one 役 - unlike 港台, where any complete hand wins. Lesson 4.",
       },
       act: { kind: "finish" },
@@ -105,7 +105,7 @@ const aTurn: Lesson = {
       title: "一巡 A turn",
       text: {
         all: "Each turn you draw one tile and throw one. Play goes round to your right: 東 → 南 → 西 → 北.",
-        hk: "Turns go as in 港式: draw one, throw one, round to your right.",
+        hk: "Turns go as in 港式: draw one, throw one, round to your right - but with no flowers there's no 補花.",
         hktw: "Draw one, throw one, round to your right - as in 港台, but with no flowers there's no 補花.",
       },
       act: { kind: "next" },
@@ -119,7 +119,7 @@ const aTurn: Lesson = {
       title: "河 Your pond",
       text: {
         all: "Your tile went to your pond (河) in front of you, in rows of six. Everyone sees what everyone throws.",
-        hk: "Your tile went to your pond (河), in rows of six - kept in order, which matters in 日麻 (more in lesson 6).",
+        hk: "Your tile went to your pond (河), in rows of six - kept in order, which matters in 日麻 (more in lesson 9).",
       },
       act: { kind: "next" },
     },
@@ -204,10 +204,15 @@ const calls: Lesson = {
     },
     { at: "myTurn", text: "Throw your last lone honour.", act: { kind: "discard", tiles: "4z7z", why: "Throw the lone honour." } },
     {
+      title: "食替 No swap",
+      text: "One limit after a call: you can't throw the tile you just took - nor, after 上 at one end of a run, the tile at the other end (take 5萬 with 34萬, and 2萬 is barred too). That's 食替: those tiles dim till your next turn.",
+      act: { kind: "next" },
+    },
+    {
       title: "副露 An open hand",
       text: {
-        all: "Once you call, your hand is open. An open hand can still win, but it can't 立直 and it loses some 役 - so in 日麻 a call has a price. More in lesson 4.",
-        hk: "Once you call, your hand is open. In 港式 that can cost a 番 or two at most; in 日麻 it can cost the win itself - an open hand can't 立直, and left with no 役 it can't win (lesson 4).",
+        all: "Once you call, your hand is open. It can still win - but some scoring patterns (役, lesson 4) and declaring ready (立直, lesson 5) need a closed hand. So in 日麻 a call has a price.",
+        hk: "Once you call, your hand is open. In 港式 that costs little - 門前清's 番 at most, and with flowers in play not even that. In 日麻 it can cost the win itself - an open hand can't 立直, and left with no 役 it can't win (lesson 4).",
         hktw: "Once you call, your hand is open. In 港台 that costs the 門前清 台; in 日麻 it can cost the win itself - an open hand can't 立直, and left with no 役 it can't win (lesson 4).",
       },
       act: { kind: "next" },
@@ -224,14 +229,14 @@ const calls: Lesson = {
       title: "暗槓 A closed kong",
       light: "1z",
       text: {
-        all: "You drew the fourth 東. Four the same in your own hand: tap 槓 for a closed kong (暗槓). It counts as a set, and you draw a replacement from the back of the wall.",
+        all: "You drew the fourth 東. Four the same in your own hand: tap 槓 for a closed kong (暗槓). It counts as a set, you draw a replacement from the back of the wall, and your hand stays closed - a 槓 off someone's discard opens it, like 碰.",
         hktw: "You drew the fourth 東: tap 槓 for a closed kong (暗槓), as in 港台. It's laid face up here, two tiles turned down.",
       },
       act: { kind: "concealedKong", why: "Make the kong - tap 槓." },
     },
     {
       title: "寶牌 New dora",
-      text: "After a kong, another 寶牌 indicator turns over (by the wall) - more bonus tiles for everyone. Your replacement tile is at the right end.",
+      text: "After a kong, one more 寶牌 indicator turns up in the bar at the bottom - it marks more bonus tiles for everyone (lesson 7). Your replacement tile is at the right end.",
       act: { kind: "next" },
     },
     { at: "myTurn", light: "6b9b", text: "Throw the 6索 or a 9索 - either way you're one tile from winning.", act: { kind: "discard", tiles: "6b9b", why: "Throw the 6索 or a 9索." } },
@@ -266,16 +271,33 @@ const yaku: Lesson = {
       title: "役 Yaku",
       text: {
         all: "日麻's big rule: a win needs at least one 役 - a scoring pattern. Four sets and a pair with no 役 is not a win.",
-        hk: "港式 wants its 起糊 番; 日麻 wants at least one 役 - a scoring pattern. Bonus tiles (寶牌, like your red fives) never count toward it.",
+        hk: "港式 wants its 起糊 番; 日麻 wants at least one 役 - a scoring pattern. Bonus tiles (寶牌, like the red fives) never count toward it.",
         hktw: "港台 pays any complete hand. 日麻 doesn't: a win needs at least one 役 - a scoring pattern. Bonus tiles (寶牌) don't count toward it.",
       },
       act: { kind: "next" },
     },
     {
-      title: "常見役 Common 役",
+      title: "常見役 Closed hands",
       text: {
-        all: "The ones you'll make most: 立直 (declare ready, closed hand - next lesson), 門前清自摸 (win on your own draw, no calls), 斷么九 (only 2 to 8: no 1, 9 or honour), 役牌 (three of a dragon, or of your seat's or the round's wind) and 平和 (all runs, a two-sided wait, no calls, a pair that isn't 役牌).",
-        hk: "Some match 港式 番: 役牌 (dragon, seat or round wind triplets), 門前清自摸. New ones you'll make most: 立直 (next lesson), 斷么九 (only 2 to 8: no 1, 9 or honour) and 平和 (like 平糊, all runs - but also a two-sided wait, no calls, and a pair that isn't 役牌).",
+        all: "The 役 you'll make most. Closed hands only (no calls): 立直 (declare ready - next lesson), 門前清自摸 (win on your own draw) and 平和 (all runs, waiting two-sided - like 45 waiting on 3 or 6 - with a pair that isn't 役牌).",
+        hk: "港式's 自摸 scores open or closed; 日麻's 門前清自摸 counts only with no calls - an open hand's 自摸 is no 役. Also closed only: 立直 (next lesson) and 平和 (like 平糊, all runs - but also a two-sided wait, like 45 on 3 or 6, and a pair that isn't 役牌).",
+      },
+      act: { kind: "next" },
+    },
+    {
+      title: "副露 Open hands too",
+      text: {
+        all: "These still count after a call: 斷么九 (only 2 to 8 - no 1, 9 or honour) and 役牌 (three of a dragon, or of a scoring wind: your seat's or the round's - both 東 for you here).",
+        hk: "These still count after a call: 役牌, as in 港式 (a dragon, or your seat's or the round's wind - both 東 for you here), and 斷么九 (only 2 to 8 - no 1, 9 or honour), new to you.",
+      },
+      act: { kind: "next" },
+    },
+    {
+      title: "七對子 Seven pairs",
+      text: {
+        all: "One hand breaks the four-sets rule: 七對子, seven different pairs. It's a 役 (2 han), closed only. The rarest, 國士無雙, is one of every 1, 9 and honour plus a pair.",
+        hk: "港式 here counts 七對子 only if the table turns it on; 日麻 always does: seven different pairs, a 2-han 役, closed only. 國士無雙 (十三么) wins too.",
+        hktw: "港台's pairs hand is 嚦咕嚦咕; 日麻's is 七對子: seven different pairs, a 2-han 役, closed only. 國士無雙 (十三么) wins too.",
       },
       act: { kind: "next" },
     },
@@ -319,7 +341,7 @@ const riichi: Lesson = {
   id: "riichi",
   zh: "立直",
   en: "Riichi",
-  blurb: { all: "Declare ready: a 1000 stick, a locked hand, and a 役", hk: "日麻's best-known 役 - nothing like it in 港式", hktw: "Like 叮, but closed hands only, and it costs a stick" },
+  blurb: { all: "Declare ready: a 1000 stick, a locked hand, and a 役", hk: "日麻's best-known 役 - nothing like it in 港式", hktw: "Like 叮, but closed hands only, and it costs a stick", both: "Like 港台's 叮 - but closed only, a stick, and a 役" },
   rig: {
     hands: { 0: "123m567m345t77b68b" },
     // You throw the 南 (立直 on your very first throw would be 雙立直); 南 東, 西 9筒, 北 西;
@@ -332,9 +354,10 @@ const riichi: Lesson = {
     {
       title: "立直 Riichi",
       text: {
-        all: "When your closed hand is one tile from winning (聽牌, ready), you can declare 立直: put up a 1000-point stick and lock your hand. You throw every tile you draw unless it wins - but 立直 is a 役, so any closed hand can win with it.",
+        all: "When your closed hand is one tile from winning (聽牌, ready), you can declare 立直: put up a 1000-point stick and lock your hand (you need 1000 points, and at least 4 tiles left in the wall). You throw every tile you draw unless it wins - but 立直 is a 役, so any closed hand can win with it.",
         hk: "港式 has nothing like it. When your closed hand is one tile from winning (聽牌), declare 立直: put up a 1000-point stick and lock your hand - from then on you throw every draw unless it wins. In return 立直 is a 役.",
-        hktw: "You know 叮 from 港台: 立直 is much the same - declare a ready hand and it's locked. The differences: 立直 needs a closed hand (no calls at all), it costs a 1000-point stick, and it scores 1 han - and it's a 役, so it makes a closed hand a win.",
+        hktw: "You know 叮 from 港台: 立直 is much the same - declare a ready hand and it's locked. The differences: it needs a closed hand (no 碰, 上 or open 槓 - a closed kong is fine), it costs a 1000 stick, and it's a 役, so a closed hand can win off a discard. Pass up a win after it and only wins off discards are lost - 自摸 still wins (lesson 6).",
+        both: "港式 has nothing like it, but you know 叮 from 港台: 立直 is much the same - declare a ready hand and it's locked. The differences: it needs a closed hand (a closed kong is fine), it costs a 1000-point stick, and it's a 役, so a closed hand can win off a discard.",
       },
       act: { kind: "next" },
     },
@@ -346,12 +369,12 @@ const riichi: Lesson = {
     {
       at: "myTurn",
       title: "宣言 Declare",
-      text: "You drew 發 - throw it and you still wait on 7索. But there's no 役 for a win off a discard. Make one: tap 立直, then the 發.",
+      text: "You drew 發 - throw it and you still wait on 7索. But no 役 for a win off a discard: 123萬 has a 1 (no 斷么九), and 68索 waits on one tile, not two (no 平和). Make one: tap 立直, then the 發.",
       act: { kind: "riichi", tiles: "6z", why: "Declare with the 發 - tap 立直, then the 發." },
     },
     {
       title: "鎖 Locked",
-      text: "Your stick is out and your hand is locked. You can't change it now: every tile you draw goes out by itself, unless it wins.",
+      text: "Your stick is out and your hand is locked. Every tile you draw goes out by itself unless it wins - or makes a closed kong that keeps your wait, which is yours to choose.",
       act: { kind: "next" },
     },
     {
@@ -375,9 +398,10 @@ const furitenLesson: Lesson = {
   id: "furiten",
   zh: "振聽",
   en: "Furiten",
-  blurb: { all: "Why your own discards can stop a win", hk: "A rule 港式 doesn't have: your discards matter", hktw: "Like 過水, but your discards count too" },
+  blurb: { all: "Why your own discards can stop a win", hk: "A rule 港式 doesn't have: your discards matter", hktw: "Like 過水, but your discards count too", both: "Like 過水, but your discards count too" },
   rig: {
-    hands: { 0: "345m678t234b789b5z" },
+    hands: { 0: "345m678t234b567b5z" },
+    // 斷么九 once the 中 goes, so only 振聽 stops a win off a discard.
     // You draw 6萬 (throw it); 南 東, 西 9筒, 北 南; you draw 6萬 (throw the 中); 南 白, 西 3萬 (振聽), 北 北; you draw 3萬.
     stream: ["6m", "1z", "9t", "2z", "6m", "7z", "3m", "4z", "3m"],
     dora: ["9b"],
@@ -389,6 +413,7 @@ const furitenLesson: Lesson = {
         all: "One more rule before you're ready to play: what you've thrown can stop you winning off someone else's discard. Watch.",
         hk: "港式 has no rule like this one: in 日麻, what you've thrown can stop you winning off someone else's discard. Watch.",
         hktw: "港台's 過水 is the nearest thing - but in 日麻 what you've already thrown can stop you winning off a discard too. Watch.",
+        both: "港台's 過水 is the nearest thing (港式 has none) - but in 日麻 what you've already thrown can stop you winning off a discard too. Watch.",
       },
       act: { kind: "next" },
     },
@@ -405,12 +430,12 @@ const furitenLesson: Lesson = {
     },
     {
       at: "missedWin",
-      text: "西 threw 3萬 - your wait. But you're 振聽, so 胡 is greyed out and it passes.",
+      text: "西 threw 3萬 - your wait, and 斷么九 (all 2 to 8) is a 役. But you're 振聽, so 胡 is greyed out and it passes.",
       act: { kind: "next" },
     },
     {
       at: "myWin",
-      text: "You drew 3萬 yourself: 自摸 is fine in 振聽 (and 門前清自摸 is your 役). Tap 自摸.",
+      text: "You drew 3萬 yourself: 自摸 is fine in 振聽 (門前清自摸 and 斷么九 are your 役). Tap 自摸.",
       act: { kind: "selfDraw", why: "Tap 自摸 - it wins even in 振聽." },
     },
     {
@@ -427,7 +452,11 @@ const furitenLesson: Lesson = {
     },
     {
       at: "over",
-      text: "Also 振聽: passing up a win off a discard - till your next throw, or after 立直 for the rest of the hand. So before 立直, check your discards. Next: 寶牌.",
+      text: {
+        all: "One more kind: let a winning discard pass and you're 振聽 too - till your own next throw, or after 立直 for the rest of the hand. So before 立直, check your discards. Next: 寶牌.",
+        hk: "One more kind: let a winning discard pass and, unlike 蘇州過後無艇搭, every wait is barred, not just that tile - till your own next throw, or after 立直 for the rest of the hand. A 自摸 still wins. Next: 寶牌.",
+        hktw: "One more kind: let a winning discard pass and you can't win off a discard till your own next throw - after 立直, for the rest of the hand. Unlike 過水 or a 叮's passed win, a 自摸 still wins. Next: 寶牌.",
+      },
       act: { kind: "finish" },
     },
   ],
@@ -648,9 +677,9 @@ const match: Lesson = {
     {
       title: "一場 A match",
       text: {
-        all: "Everyone starts with 25000 points. The dealer (親) moves round the table: 東風戰 is one round - each player deals once - and 半莊 two, 東 then 南. Highest score at the end wins.",
-        hk: "Like 港式, a game of rounds and dealers - but kept in points: everyone starts at 25000, and the highest at the end wins. 東風戰 is one round (each player deals once), 半莊 two.",
-        hktw: "Like 港台, a game of rounds and dealers - but kept in points: everyone starts at 25000, and the highest at the end wins. 東風戰 is one round (each player deals once), 半莊 two.",
+        all: "Everyone starts with 25000 points. The dealer (親) moves round the table: 東風戰 is one round - each player deals once - and 半莊 two, 東 then 南. Highest score at the end wins - and if anyone drops below 0 (飛), the game ends there.",
+        hk: "Like 港式, a game of rounds and dealers - but kept in points: everyone starts at 25000, and the highest at the end wins - anyone below 0 (飛) ends it early. 東風戰 is one round (each player deals once), 半莊 two.",
+        hktw: "Like 港台, a game of rounds and dealers - but kept in points: everyone starts at 25000, and the highest at the end wins - anyone below 0 (飛) ends it early. 東風戰 is one round (each player deals once), 半莊 two.",
       },
       act: { kind: "next" },
     },
@@ -672,7 +701,7 @@ const match: Lesson = {
     {
       at: "over",
       title: "Quick check",
-      text: "The wall runs out and nobody wins - 流局. You're dealer and one tile from winning (聽牌). What happens?",
+      text: "The wall runs out and nobody wins - 流局. You're dealer and one tile from winning (聽牌); the others aren't. What happens?",
       act: {
         kind: "quiz",
         options: [
@@ -709,7 +738,12 @@ const freeHand: Lesson = {
   steps: [
     {
       title: "實戰 Your hand",
-      text: "A whole hand against Play's own bots - they call, 立直 and win. The hint marks a good throw, and your waits show when you're ready. Play it your way.",
+      text: "A whole hand against Play's own bots - they call, 立直 and win. Play it your way; the table helps.",
+      act: { kind: "next" },
+    },
+    {
+      title: "聽 Reading the help",
+      text: "A yellow bar under a tile: a good throw. A red bar: a risky one. A small triangle: throwing it leaves you ready (聽牌). Lift it and a card shows what you'd wait on, how many are left, and the win's 飜 - 無役 means no 役 yet: 立直 or 自摸 to win.",
       act: { kind: "next" },
     },
     {
