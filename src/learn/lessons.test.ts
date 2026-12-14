@@ -165,7 +165,13 @@ describe("入門 lessons", () => {
         for (const s of steps) {
           for (const w of [s.text, s.title, s.more, "why" in s.act ? s.act.why : undefined, s.act.kind === "pick" ? s.act.right : undefined, s.act.kind === "pick" ? s.act.wrong : undefined])
             if (w) expect(say(w, bg)).not.toMatch(KANA);
-          if (s.act.kind === "quiz") for (const o of s.act.options) expect(o.label + say(o.why, bg)).not.toMatch(KANA);
+          if (s.act.kind === "quiz")
+            for (const o of s.act.options) {
+              expect((o.label ?? "") + say(o.why, bg)).not.toMatch(KANA);
+              // (A button shows pictures or words - never nothing; a tile code reads whole.)
+              expect(o.label || o.tiles).toBeTruthy();
+              if (o.tiles) expect(tiles(o.tiles).length).toBeGreaterThan(0);
+            }
         }
         expect(say(lesson.blurb, bg)).not.toMatch(KANA);
       });

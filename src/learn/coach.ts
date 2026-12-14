@@ -22,7 +22,10 @@ export function say(w: Words, bg: Background): string {
 }
 
 export interface QuizOption {
-  label: string;
+  /** Words on the button - or with `tiles`, words after the pictures ("None" when neither). */
+  label?: string;
+  /** Tiles drawn on the button (a code, "345t") - show them, don't name them. */
+  tiles?: string;
   right?: boolean;
   /** Why it's right or wrong - shown once picked. */
   why: Words;

@@ -17414,6 +17414,22 @@ button.sc-stat:active {
   font-weight: 600;
 }
 
+.play-coach-option-tiles {
+  display: inline-flex;
+  gap: 0.1rem;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+/* (Big enough to read the face at a glance - the point of showing, not naming.) */
+.play-coach-option-tiles .tile-glyph {
+  font-size: 1.75rem;
+}
+
+.play-coach-option-tiles:not(:last-child) {
+  margin-right: 0.3em;
+}
+
 .play-coach-option.is-right {
   background: rgba(120, 220, 150, 0.3);
   box-shadow: inset 0 0 0 1px rgba(120, 220, 150, 0.8);
