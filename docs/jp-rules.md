@@ -433,6 +433,15 @@ How a lesson runs (`src/learn/`):
   a quiz answer, a discard (of given tiles), a call or 過, 自摸, a 槓, 立直,
   Play (the hand played out any way; its end brings the next step), Finish.
   A rig can have a bot declare 立直 on a given throw (`riichi`).
+- `patterns/` holds the 役 pattern lessons, one file each with its own test
+  (役牌, 三元, 斷么九, 順子役, 帶么, 刻子役, 一色, 清一色, 七對子, 一發,
+  偶然役, 役滿): each builds its
+  pattern at the table - taps on the hand, the calls or throws that make it -
+  wins, and lights its line on the card, with a quiz in tile pictures on a
+  sibling pattern. The list groups lessons under `part` headings: 基本 The
+  rules, 役 The patterns, 實戰 At the table. A lesson plays with no bust: it's
+  one hand, so a 役滿 off one player shows its card, not match standings.
+  `walk.testkit.ts` is the walker every lesson's test runs (`checkLesson`).
 - `coach.ts` is the gate between the step and Play: a tap the step doesn't
   want is refused with a reason, only the step's call is offered, only its
   buttons show. Reading, a quiz or Finish holds the table.
@@ -494,6 +503,8 @@ and the coach's line stays short.
   Next show. Picks replaced the quizzes that were really "find it on the
   table" (your three 筒, the red 5, who you can 上 off, what rules out
   斷么九, the wait in your pond, your dora).
+- A quiz's options show shuffled (`quizOrder`, seeded by the question, so
+  the same every time; "None" stays last) - the right one isn't always first.
 - Missed twice, shown (`revealFor`, `MISSES_TO_REVEAL`, `countsAsMiss`):
   after two wrong tries at what a step asks - a wrong tap, a refused throw
   or call, a wrong quiz answer; not a tile tapped while a note, quiz or tap

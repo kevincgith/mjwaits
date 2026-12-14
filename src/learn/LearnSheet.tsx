@@ -54,6 +54,7 @@ export function LearnSheet({ onPick, onClose }: { onPick: (id: string, bg: Backg
                 const done = progress.done.includes(l.id);
                 return (
                   <li key={l.id}>
+                    {l.part && <h3 className="learn-part">{l.part}</h3>}
                     <button type="button" className={`learn-lesson${done ? " is-done" : ""}${l.id === nextUp ? " is-next" : ""}`} onClick={() => onPick(l.id, progress.bg!)}>
                       <span className="learn-num">{done ? "✓" : i + 1}</span>
                       <span className="learn-lesson-text">
