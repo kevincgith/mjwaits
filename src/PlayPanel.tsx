@@ -1226,7 +1226,10 @@ const placeLabel = (place: number) => ["1st", "2nd", "3rd", "4th"][place - 1] ??
 // A win's patterns and total. A 嚦咕雙食 hand reads two ways and scores
 // both: each reading its own list with its own subtotal, under an "and",
 // so what's in both (底, 叮, 自摸...) is seen to belong to each reading.
-function ResultPatterns({ score, unit }: { score: ScoreView; unit: string }) {
+// `limit`: the style's ceiling, named on the total when the hand hit it (HK's
+// 爆棚 - its 番 lines can add up past it); JP names its own under the list.
+function ResultPatterns({ score, unit, limit }: { score: ScoreView; unit: string; limit?: string }) {
+  const capped = score.limit && score.fu === undefined && limit ? ` · ${limit}` : "";
   const split = score.second;
   const readings = split ? [score.patterns.slice(0, split), score.patterns.slice(split)] : [score.patterns];
   const sum = (ps: ScoreView["patterns"]) => ps.reduce((n, p) => n + p.tai, 0);
@@ -1250,7 +1253,10 @@ function ResultPatterns({ score, unit }: { score: ScoreView; unit: string }) {
             ) : (
               <li className="play-result-total">
                 <span>Total</span>
-                <span>{score.total} {unit}</span>
+                <span>
+                  {score.total} {unit}
+                  {capped}
+                </span>
               </li>
             )}
           </ul>
@@ -1260,7 +1266,10 @@ function ResultPatterns({ score, unit }: { score: ScoreView; unit: string }) {
         <ul className="play-result-patterns is-total">
           <li className="play-result-total">
             <span>Total (both readings)</span>
-            <span>{score.total} {unit}</span>
+            <span>
+              {score.total} {unit}
+              {capped}
+            </span>
           </li>
         </ul>
       ) : null}
@@ -3750,7 +3759,7 @@ export function PlayPanel({
     <>
               {/* The style - only where more than HKTW is shown, and only for a new game. */}
               {setupOpen && !online && shownStyles.length > 1 && (
-                <div className="play-menu-row">
+                <div className="play-menu-row play-menu-wide">
                   <span>
                     玩法 Style
                     <span className="play-menu-note"> · {`${STYLE_LABEL[playStyle].name}, ${STYLE_SHAPE[playStyle].handSize} tiles, ${STYLE_LABEL[playStyle].unit}`}</span>
@@ -3768,7 +3777,7 @@ export function PlayPanel({
                 </div>
               )}
               {setupOpen && !online && StyleRules && (
-                <button type="button" className="play-menu-link" onClick={() => setStyleRulesOpen(true)}>
+                <button type="button" className="play-menu-link play-menu-wide" onClick={() => setStyleRulesOpen(true)}>
                   <span>設定 {STYLE_LABEL[playStyle].zh} rules</span>
                   <span className="play-menu-value">{styleSummary?.(playStyleRules) ?? ""} ›</span>
                 </button>
@@ -4909,7 +4918,7 @@ export function PlayPanel({
                   {riichiTiles.length === 0 && myTurn && !autoplay && riichiBarred(game, HUMAN) && (
                     <button
                       type="button"
-                      className="play-call is-riichi is-barred"
+                      className={`play-call is-riichi is-barred${riichiWord.length > 1 ? " is-long" : ""}`}
                       disabled
                       title={
                         furitenBar
@@ -4928,7 +4937,7 @@ export function PlayPanel({
                   {riichiTiles.length > 0 && (
                     <button
                       type="button"
-                      className={`play-call is-riichi${riichiArmed ? " is-armed" : ""}`}
+                      className={`play-call is-riichi${riichiWord.length > 1 ? " is-long" : ""}${riichiArmed ? " is-armed" : ""}`}
                       aria-pressed={riichiArmed}
                       aria-label={riichiArmed ? `Cancel ${riichiWord}` : `Declare ${riichiWord} - then choose the tile to throw`}
                       onClick={() => {
@@ -5005,7 +5014,8 @@ export function PlayPanel({
           <span className="play-bar-round">
             {roundLabel(game)}
           </span>
-          {game.match && (
+          {/* (Only once there's something to say: "0本場" took room the 聽 needed.) */}
+          {game.match && (game.match.honba > 0 || game.match.sticks > 0) && (
             <span className="play-bar-left play-bar-match" title={`${game.match.honba} honba (${game.match.honba * 300} more on the next win) · ${game.match.sticks} riichi sticks on the table, to the next winner`}>
               {game.match.honba}本場{game.match.sticks > 0 ? ` · 立直棒${game.match.sticks}` : ""}
             </span>
@@ -5126,6 +5136,7 @@ export function PlayPanel({
               saveStyleRules(playStyle, r);
             }}
             onClose={() => setStyleRulesOpen(false)}
+            inPlay
           />
         )}
         {setupOpen && (
@@ -5211,7 +5222,7 @@ export function PlayPanel({
           <ReviewSheet
             riichiWord={riichiWord}
             decisions={decisions}
-            dealtIn={!!result && result.winner !== null && result.from === HUMAN}
+            dealtIn={!!result && result.winner !== null && result.from === HUMAN && !result.robKong}
             onClose={() => setReviewOpen(false)}
           />
         )}
@@ -5268,7 +5279,7 @@ export function PlayPanel({
                       <Melds melds={game.players[w.winner].melds} inRow {...calledFrom(w.winner, game.players[w.winner].melds)} />
                       <RevealedHand tiles={game.players[w.winner].hand} winningTile={result.tile} order={sortOrder} />
                     </div>
-                    {w.score && <ResultPatterns score={w.score} unit={unit} />}
+                    {w.score && <ResultPatterns score={w.score} unit={unit} limit={STYLE_LABEL[gameStyle(game)].limit} />}
                     {w.score?.fu !== undefined && (
                       <p className="play-result-fu">
                         {w.score.limit ? limitName(w.score.points ?? 8000) : `${w.score.fu} fu ${w.score.total}${unit}${w.score.points && w.score.points >= 2000 ? ` · ${limitName(w.score.points)}` : ""}`}

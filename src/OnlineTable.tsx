@@ -704,7 +704,9 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
   const styleUi = STYLE_UI[style];
   const StyleRules = styleUi.RulesSheet;
   const [styleRulesOpen, setStyleRulesOpen] = useState(false);
-  const pickStyle = (st: MjStyle) => setup(st === DEFAULT_STYLE ? { style: undefined, styleRules: undefined } : { style: st, styleRules: loadStyleRules(st) as TableSettings["styleRules"] });
+  // (The host's to pick, and only a change: a guest's tap on the table's own style
+  // would load their own saved rules into the draft.)
+  const pickStyle = (st: MjStyle) => !me.host || st === style ? undefined : setup(st === DEFAULT_STYLE ? { style: undefined, styleRules: undefined } : { style: st, styleRules: loadStyleRules(st) as TableSettings["styleRules"] });
   const link = tableLink(table.code);
   const [shared, setShared] = useState(false);
   const share = async () => {
@@ -861,6 +863,7 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
                 setup({ styleRules: r as TableSettings["styleRules"] });
               }}
               onClose={() => setStyleRulesOpen(false)}
+              inPlay
             />
           )}
           <Setting

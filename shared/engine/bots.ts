@@ -1133,7 +1133,8 @@ export function botThoughts(s: GameState, seat: number, own: BotProfile | null):
   const profile = own && inMood(own, s, seat);
   const out: Thought[] = [];
   const sh = engineFor(gameStyle(s)).shanten(p.hand, melds, tableRules(s));
-  if (p.overWater || p.riichi?.passed) out.push({ kind: "passed" });
+  // (Under フリテン the 過水 marks are any tile it'd complete - so there, only a win it really turned down.)
+  if (playFeatures(s).passedWinBar === "furiten" ? p.declinedWin : p.overWater || p.riichi?.passed) out.push({ kind: "passed" });
   if (sh <= 0) {
     const unseen = unseenCounts(s, seat);
     const waits = ALL_KINDS.filter((k) => isWinningHand(p, k, s));

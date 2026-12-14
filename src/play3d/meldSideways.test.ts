@@ -78,3 +78,46 @@ describe("a riichi table's melds at every seat", () => {
         expect(rank).toBe(from === "left" ? 0 : from === "across" ? 1 : 2);
       });
 });
+
+describe("a riichi table's melds don't overlap", () => {
+  // A tile's footprint on the felt, from its matrix (scale and turn in it).
+  const corners = (m: ArrayLike<number>): [number, number][] =>
+    [[-TILE_W / 2, -TILE_H / 2], [TILE_W / 2, -TILE_H / 2], [TILE_W / 2, TILE_H / 2], [-TILE_W / 2, TILE_H / 2]].map(([a, b]) => [m[12] + m[0] * a + m[4] * b, m[13] + m[1] * a + m[5] * b]);
+  const overlap = (a: [number, number][], b: [number, number][]) => {
+    for (const poly of [a, b])
+      for (let i = 0; i < 4; i++) {
+        const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % 4];
+        const [nx, ny] = [y2 - y1, x1 - x2];
+        const pa = a.map(([x, y]) => x * nx + y * ny), pb = b.map(([x, y]) => x * nx + y * ny);
+        const tol = 0.5 * Math.hypot(nx, ny);
+        if (Math.max(...pa) <= Math.min(...pb) + tol || Math.max(...pb) <= Math.min(...pa) + tol) return false;
+      }
+    return true;
+  };
+  const kong = (s: string, extra: Partial<GameMeld> = {}): GameMeld => ({ kind: "kong", tiles: t(s), concealed: false, from: 1, ...extra });
+  const pungOf = (s: string): GameMeld => ({ kind: "triplet", tiles: t(s), concealed: false, from: 1 });
+  // A 加槓 and three pungs at every seat - a side seat's melds wrapped into columns on a short felt.
+  const melds = [kong("5555m", { added: true }), pungOf("666t"), pungOf("777b"), pungOf("111z")];
+  const from: ("left" | "across" | "right")[] = ["across", "left", "left", "right"];
+  for (const [feltW, feltH] of [[713, 520], [844, 390], [667, 375]])
+    it(`at ${feltW}x${feltH}, an added kong's fourth stays clear of the next column`, () => {
+      const w: GLWall = { count: 1, tiles: null, drew: false, down: false, winningTile: null, melds, calledFrom: from, hideConcealed: false, flowers: [], wallGrow: 1, topple: { at: 0, step: 0, dur: 0.5 } };
+      const empty = { tiles: [], pinLast: false };
+      const view: GLTableView = {
+        walls: { right: w, top: w, left: w },
+        ponds: { bottom: empty, right: empty, top: empty, left: empty },
+        mine: { tiles: [], melds: [], hideConcealed: false, flowers: [], toppled: false, drawKey: "", winLead: 0, sliding: true, given: null },
+        spotlight: null,
+        piles: null,
+        rows: {},
+        flights: [],
+      };
+      const ps = layoutTable(view, { ...DIMS, feltW, feltH }).felt.pieces.filter((p) => p.id?.startsWith("meld:") && !p.id.endsWith(":top"));
+      const meldOf = (id: string) => id.split(":").slice(0, 3).join(":");
+      const clashes: string[] = [];
+      for (let i = 0; i < ps.length; i++)
+        for (let j = i + 1; j < ps.length; j++)
+          if (meldOf(ps[i].id!) !== meldOf(ps[j].id!) && overlap(corners(ps[i].m), corners(ps[j].m))) clashes.push(`${ps[i].id} x ${ps[j].id}`);
+      expect(clashes).toEqual([]);
+    });
+});

@@ -19,6 +19,13 @@ export interface Decision {
 const COACH = profileById("grandmaster");
 // Risk as the hints mark it (see DANGER_MARK in PlayPanel): a tile at least
 // this dangerous gets the red mark.
+// Where the thrown tile sat in the hand: the same copy (a red five apart from
+// a plain one), else the first of its kind.
+export function thrownAt(hand: Tile[], tile: Tile): number {
+  const at = hand.findIndex((h) => sameTile(h, tile) && !h.red === !tile.red);
+  return at >= 0 ? at : hand.findIndex((h) => sameTile(h, tile));
+}
+
 const RISKY = 0.12;
 const SOME_RISK = 0.05;
 
@@ -75,7 +82,7 @@ export function ReviewSheet({ decisions, dealtIn, onClose, riichiWord = "叮" }:
                 <span className="play-review-n">{i + 1}</span>
                 <span className="play-review-hand" aria-label="Your hand">
                   {r.hand.map((t, j) => (
-                    <TileGlyphSpan key={j} tile={t} highlight={sameTile(t, r.tile) && j === r.hand.findIndex((h) => sameTile(h, r.tile))} />
+                    <TileGlyphSpan key={j} tile={t} highlight={j === thrownAt(r.hand, r.tile)} />
                   ))}
                 </span>
                 <span className="play-review-verdict">

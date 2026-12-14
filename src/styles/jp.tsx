@@ -4,6 +4,7 @@
 // shared/engine/styles/jp.ts.
 
 import { useEffect } from "react";
+import { RulesShell } from "./RulesShell";
 import { DEFAULT_JP_RULES, type JpRules } from "@mjwaits/shared/engine/styles/jpRules";
 import type { JpSituationExtra } from "@mjwaits/shared/engine/styles/jp";
 import type { StyleScore } from "@mjwaits/shared/engine/styles/index";
@@ -56,6 +57,12 @@ function JpSituationChips({ value, onChange, concealed, closed = concealed, kong
     if (value.red > reds) onChange({ ...value, red: reds });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reds, value.red]);
+  // (An open meld declared after 立直 / 一發 / 裏寶牌 were set: they go, rather
+  // than stay pressed on chips that can't be turned off.)
+  useEffect(() => {
+    if (!closed && (value.riichi !== "none" || value.ippatsu || (value.uraCount ?? 0) > 0)) onChange({ ...value, riichi: "none", ippatsu: false, uraCount: 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closed, value.riichi, value.ippatsu, value.uraCount]);
   const chip = (on: boolean, label: string, title: string, onClick: () => void, disabled = false) => (
     <button type="button" className={on ? "toggle-on" : undefined} aria-pressed={on} disabled={disabled} onClick={onClick} title={title}>
       {label}
@@ -109,14 +116,7 @@ const UMA: [string, JpRules["uma"]][] = [
 const onOff = (v: boolean) => (v ? "on" : "off");
 
 /** JP 設定: the match's length and points, ウマ, and the house options. */
-function JpRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<JpRules>) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+function JpRulesSheet({ rules, onChange, onClose, inPlay }: StyleRulesSheetProps<JpRules>) {
   const set = (patch: Partial<JpRules>) => onChange({ ...rules, ...patch });
   const uma = UMA.find(([, u]) => u.join() === rules.uma.join())?.[0] ?? "10-30";
   const row = (label: string, body: React.ReactNode) => (
@@ -128,15 +128,7 @@ function JpRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<JpRules
   const toggle = (label: string, key: keyof JpRules, on = "On", off = "Off") =>
     row(label, <Choice label={label} value={onOff(rules[key] as boolean)} options={[["on", on], ["off", off]]} onChange={(v) => set({ [key]: v === "on" } as Partial<JpRules>)} />);
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet hk-rules-sheet" role="dialog" aria-modal="true" aria-label="日麻 rules" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-header">
-          <span className="sheet-title">日麻 設定 Rules</span>
-          <button type="button" className="sheet-close" onClick={onClose} aria-label="Close">
-            ✕
-          </button>
-        </div>
-        <div className="sheet-list hk-rules-list">
+    <RulesShell title="日麻 設定 Rules" sub={inPlay ? "From the next game dealt" : undefined} inPlay={inPlay} onClose={onClose}>
           {row("Length", <Choice label="Length" value={rules.rounds} options={[["east", "東風 East only"], ["south", "東南 East + South"]]} onChange={(rounds) => set({ rounds })} />)}
           {row(
             "Start / return",
@@ -144,9 +136,9 @@ function JpRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<JpRules
               label="Start and return points"
               value={`${rules.startPoints}/${rules.returnPoints}`}
               options={[
-                ["25000/30000", "25000 / 30000"],
-                ["30000/30000", "30000 / 30000"],
-                ["25000/25000", "25000 / 25000"],
+                ["25000/30000", "25000/30000"],
+                ["30000/30000", "30000/30000"],
+                ["25000/25000", "25000/25000"],
               ]}
               onChange={(v) => {
                 const [startPoints, returnPoints] = v.split("/").map(Number);
@@ -170,16 +162,14 @@ function JpRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<JpRules
           {toggle("Bust ends the game", "bust")}
           {toggle("Dealer in 1st can stop at the end", "agariyame")}
           {toggle(`${rules.rounds === "east" ? "South" : "West"} round if nobody has ${rules.returnPoints}`, "westRound")}
-          <YakuList rules={rules} />
-          <div className="hk-rule-row">
+          <div className="hk-rule-row hk-rule-reset">
             <span />
             <button type="button" className="sheet-switch" onClick={() => onChange(DEFAULT_JP_RULES)} disabled={JSON.stringify(rules) === JSON.stringify(DEFAULT_JP_RULES)}>
               Reset to house rules
             </button>
           </div>
-        </div>
-      </div>
-    </div>
+          <YakuList rules={rules} />
+    </RulesShell>
   );
 }
 
@@ -249,6 +239,16 @@ export function jpPointsNote(score: StyleScore): string | null {
   return score.selfDraw ? `${head} · 自摸 Tsumo: ${up100(b)}/${up100(2 * b)}` : `${head} · 食胡 Ron: ${up100(4 * b)}`;
 }
 
+const JP_SWITCHES: [keyof JpRules, string, string][] = [
+  ["kazoe", "Counted yakuman", "No counted yakuman"],
+  ["multiYakuman", "Yakuman add up", "Yakuman don't add up"],
+  ["doubleYakuman", "Double yakuman", "No double yakuman"],
+  ["abortiveDraws", "Abortive draws", "No abortive draws"],
+  ["nagashi", "Nagashi mangan", "No nagashi mangan"],
+  ["bust", "Bust ends it", "No bust"],
+  ["agariyame", "Dealer may stop", "Dealer plays on"],
+];
+
 export const JP_UI: StyleUi<JpRules, JpSituation> = {
   Situation: JpSituationChips,
   situationLabels,
@@ -263,6 +263,9 @@ export const JP_UI: StyleUi<JpRules, JpSituation> = {
       ...(r.openTanyao ? ["Open tanyao"] : ["Closed tanyao"]),
       ...(r.kiriage ? ["Kiriage"] : []),
       ...(r.westRound ? [r.rounds === "east" ? "South round" : "West round"] : []),
+      // The house switches, only where they differ from the house rules (a
+      // guest online sees this line, not the sheet).
+      ...JP_SWITCHES.filter(([key]) => r[key] !== DEFAULT_JP_RULES[key]).map(([key, on, off]) => (r[key] ? on : off)),
     ].join(" · "),
   pointsNote: (score: StyleScore) => jpPointsNote(score),
 };

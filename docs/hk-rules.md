@@ -257,3 +257,20 @@ Still open:
 How bigger hands replace smaller ones (the scorer's choice, flag if wrong): 清一色 replaces
 混一色; 大/小三元 replace their 三元牌; 大/小四喜 replace 門風 and 圈風; 坎坎糊 replaces 對對糊 and
 門前清; 九子連環 replaces 清一色 and 門前清; 一台花 replaces that set's 正花.
+
+Round 4 (2026-12-14): 陪銃 counts only what a seat paid on another's discard (a double win's
+winners under 半銃 pay each other a share; their own wins aren't a loss). Scoring's 天糊 is the
+dealer's (東) and 地糊 another seat's: the other chip greys, and a seat change clears the wrong one.
+Play's result card names 爆棚 on the total when the 番 lines add up past the limit. The 設定 sheet
+from Play is in Play's look (see the JP note for round 11).
+
+
+### Round 5 (UI pass)
+
+- 番 per pattern: the stepper and 爆棚 stay beside the pattern's name, at the
+  right, at phone width (the name wraps in its own column).
+- Waits: no jokers in an HK hand (see the JP notes for the shared fixes).
+
+### Round 6
+
+- 結帳 at an HK table reads "$ per point (番 → points table)", not farn.

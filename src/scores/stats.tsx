@@ -2,7 +2,7 @@
 // past games and backups.
 
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { enginePays, exportScores, matchOf, mergeScores, parseBackup, patternNoteCount, withoutPatternNotes, replay, replayCached, type HandResult, type ReplayState, type ScoreGame, type ScoreStore, playTimes } from "@mjwaits/shared/engine/ledger";
+import { enginePays, exportScores, matchOf, matchSettleScores, mergeScores, parseBackup, patternNoteCount, withoutPatternNotes, replay, replayCached, type HandResult, type ReplayState, type ScoreGame, type ScoreStore, playTimes } from "@mjwaits/shared/engine/ledger";
 import { sheetCsv, sheetRows, type SheetRow } from "../lib/scoreViews";
 import { careerPlayerStats, careerStats, careerTrend, smoothed, periodKey, periodLabel, periodsOf, type Period, headToHead, marks, patternCounts, handsByPlayer, type WonHand, playerStats, rankedBy, RECENT_HANDS, SEAT_WINDS, POSITIONS, trend, trendSummary, type PlayerStats, type Swing, type SeatLine, type PositionLine } from "../lib/scoreStats";
 import { fmt, signed, pct, tone, colorOf, Icons, SectionHead, Monogram, Sheet, Segmented, Sparkline } from "./shared";
@@ -426,6 +426,7 @@ export function PlayerCard({
   games,
   picture,
   style,
+  rankBy,
 }: {
   store: ScoreStore;
   stats: PlayerStats[];
@@ -437,12 +438,14 @@ export function PlayerCard({
   games?: number;
   // What the Save picture button calls the game and the file; none, no button.
   picture?: { title: string; file: (player: string) => string };
+  // What places them, where not the net (see Leaderboard).
+  rankBy?: Record<string, number> | null;
 }) {
   const s = stats[index];
   const STAT_GROUPS = useMemo(() => statGroups(STYLE_LABEL[style].unit, { match: !!matchOf({ style }), noLah: enginePays(style) }), [style]);
   const markFor = useMemo(() => Object.fromEntries(STAT_GROUPS.flatMap((g) => g.rows).map((r) => [r.key, marks(stats, r.key)])), [STAT_GROUPS, stats]);
   const values = seriesOf(s.player);
-  const rank = stats.slice().sort((a, b) => b.net - a.net).findIndex((x) => x.player === s.player) + 1;
+  const rank = stats.slice().sort((a, b) => (rankBy ? (rankBy[b.player] ?? 0) - (rankBy[a.player] ?? 0) : 0) || b.net - a.net).findIndex((x) => x.player === s.player) + 1;
   const notes = insights(s);
   const oppMax = Math.max(1, ...s.opponents.map((o) => Math.abs(o.net)));
   // A stat tapped: everyone at the table ranked on it.
@@ -842,14 +845,24 @@ export function Leaderboard({
   series,
   compact,
   onPick,
+  points,
+  rankBy,
+  change,
 }: {
   store: ScoreStore;
   stats: PlayerStats[];
   series: { player: string; values: (number | null)[] }[];
   compact?: boolean;
   onPick?: (index: number) => void;
+  /** A match style's points held (JP): shown first, the change since the start under them. */
+  points?: Record<string, number>;
+  /** What places them, where not the net: a JP game's final scores (ウマ / オカ), as 結帳 settles. */
+  rankBy?: Record<string, number> | null;
+  /** With `points`: the change since the match's start, shown under them (else the net). */
+  change?: Record<string, number>;
 }) {
-  const ranked = stats.slice().sort((a, b) => b.net - a.net);
+  const key = points ?? rankBy;
+  const ranked = stats.slice().sort((a, b) => (key ? (key[b.player] ?? 0) - (key[a.player] ?? 0) : 0) || b.net - a.net);
   return (
     <div className={`card sc-board-table${compact ? " is-compact" : ""}`}>
       {ranked.length === 0 && <p className="sc-empty">No hands yet.</p>}
@@ -868,7 +881,14 @@ export function Leaderboard({
             </span>
           </span>
           <Sparkline values={series.find((x) => x.player === s.player)?.values ?? []} className={`sc-c${colorOf(store, s.player)}`} />
-          <span className={`sc-leader-net ${tone(s.net)}`}>{signed(s.net)}</span>
+          {points?.[s.player] !== undefined ? (
+            <span className="sc-leader-held">
+              <span className="sc-leader-points">{points[s.player]}</span>
+              <span className={`sc-leader-net is-small ${tone(change?.[s.player] ?? s.net)}`}>{signed(change?.[s.player] ?? s.net)}</span>
+            </span>
+          ) : (
+            <span className={`sc-leader-net ${tone(s.net)}`}>{signed(s.net)}</span>
+          )}
         </button>
       ))}
     </div>
@@ -897,6 +917,7 @@ export function StatsPanel({ store, setStore, view, setView }: { store: ScoreSto
   const [playerIndex, setPlayerIndex] = useState(0);
   const state = useMemo(() => (game ? replay(game) : null), [game]);
   const stats = useMemo(() => (game && state ? playerStats(state, game).filter((s) => s.hands > 0) : []), [game, state]);
+  const settled = useMemo(() => (state ? matchSettleScores(state) : null), [state]);
   const series = useMemo(() => (state ? trend(state).series : []), [state]);
   const gameH2h = useMemo(() => (game ? headToHead([game]) : {}), [game]);
 
@@ -929,6 +950,7 @@ export function StatsPanel({ store, setStore, view, setView }: { store: ScoreSto
         store={store}
         stats={stats}
         series={series}
+        rankBy={settled}
         compact={view !== "trend"}
         onPick={(i) => {
           setPlayerIndex(i);
@@ -951,9 +973,10 @@ export function StatsPanel({ store, setStore, view, setView }: { store: ScoreSto
                   trendPicture({
                     title: `走勢 · ${gameTitle(game)}`,
                     subtitle: `${state.hands.length}局${isActive ? " · In progress" : ""}${game.location ? ` · ${game.location}` : ""}`,
+                    // (In the leaderboard's order - a JP game's by final score.)
                     standings: stats
                       .slice()
-                      .sort((a, b) => b.net - a.net)
+                      .sort((a, b) => (settled ? (settled[b.player] ?? 0) - (settled[a.player] ?? 0) : 0) || b.net - a.net)
                       .map((x) => ({
                         name: x.player,
                         color: playerColor(colorOf(store, x.player)),
@@ -989,6 +1012,7 @@ export function StatsPanel({ store, setStore, view, setView }: { store: ScoreSto
           seriesOf={(p) => series.find((x) => x.player === p)?.values}
           index={Math.min(playerIndex, stats.length - 1)}
           onIndex={setPlayerIndex}
+          rankBy={settled}
           picture={{ title: gameTitle(game), file: (p) => pictureFile(game, p) }}
         />
       )}
@@ -1093,7 +1117,7 @@ export function HandsTable({ store, game, state }: { store: ScoreStore; game: Sc
           </button>
         </span>
       </div>
-      <div className="sc-sheet-table" role="table" aria-label="Every hand, and what each player won or paid">
+      <div className={`sc-sheet-table${matchOf(state) ? " is-match" : ""}`} role="table" aria-label="Every hand, and what each player won or paid">
         <div className="sc-sheet-row is-head" style={cols} role="row">
           <span>#</span>
           <span>{STYLE_LABEL[state.style].unit}</span>
@@ -1517,7 +1541,10 @@ export function HistoryCard({
       <div className="card sc-list-card">
         {games.map((g) => {
           const st = replayCached(g);
-          const ranked = st.players.filter((p) => st.hands.some((h) => h.seatsAfter.includes(p))).sort((a, b) => (st.totals[b] ?? 0) - (st.totals[a] ?? 0));
+          // (A JP game by its final scores, as 結帳 settles it.)
+          const scores = matchSettleScores(st);
+          const nets = scores ?? st.totals;
+          const ranked = st.players.filter((p) => st.hands.some((h) => h.seatsAfter.includes(p))).sort((a, b) => (nets[b] ?? 0) - (nets[a] ?? 0));
           return (
             <div key={g.id} className={`sc-game${g.id === current ? " is-current" : ""}`}>
               <button type="button" className="sc-game-main" onClick={() => onPick(g.id)}>
@@ -1533,7 +1560,7 @@ export function HistoryCard({
                 <span className="sc-game-totals">
                   {ranked.map((p, i) => (
                     <span key={p} className={i === 0 ? "is-first" : undefined}>
-                      {p} <span className={tone(st.totals[p] ?? 0)}>{signed(st.totals[p] ?? 0)}</span>
+                      {p} <span className={tone(nets[p] ?? 0)}>{scores ? `${(nets[p] ?? 0) > 0 ? "+" : ""}${(nets[p] ?? 0).toFixed(1)}` : signed(nets[p] ?? 0)}</span>
                     </span>
                   ))}
                 </span>

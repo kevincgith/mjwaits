@@ -7339,6 +7339,21 @@ html.playing body {
   flex-wrap: nowrap;
 }
 
+/* (A riichi table's bar has more to say - 本場, the dora: the gaps close up,
+   and a long prompt gives way too, cut short, before anything runs off.
+   Only there: an HKTW bar's prompt still reads in full, the 聽 giving way.) */
+.play-bar:has(> .play-bar-match, > .play-bar-dora) {
+  column-gap: 0.8rem;
+}
+
+.play-bar:has(> .play-bar-waits):has(> .play-bar-match, > .play-bar-dora) > .play-bar-prompt {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .play-bar > .play-bar-waits {
   flex: 0 1 auto;
   min-width: 0;
@@ -9206,6 +9221,13 @@ html.playing body {
   gap: 0.5rem;
 }
 
+/* (A field's name keeps to one line; a long note beside it wraps instead -
+   "流局滿貫" was broken in two by its explanation.) */
+.sc-field-head > .sc-label {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .sc-label {
   color: var(--text-secondary);
   font-size: var(--text-sm);
@@ -10230,6 +10252,27 @@ html.playing body {
   font-weight: 700;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* A match style's row (JP): the points held, the change since the start
+   small under them. */
+.sc-leader-held {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
+}
+
+.sc-leader-points {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-leader-net.is-small {
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .sc-spark {
@@ -12860,6 +12903,18 @@ html.sc-fit-mode .build-version {
   justify-content: flex-end;
   gap: 0.2rem;
   white-space: nowrap;
+}
+
+/* A JP game's five-figure deltas: the 胡/摸/銃 mark over the number, a size
+   down - beside it, a 375-wide phone's column couldn't hold "摸+12000" and it
+   ran into the next player's. */
+.sc-sheet-table.is-match .sc-sheet-cell {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  min-width: 0;
+  font-size: var(--text-xs);
+  line-height: 1.15;
 }
 
 .sc-sheet-cell.is-zero {
@@ -16357,6 +16412,25 @@ button.sc-stat:active {
   flex-shrink: 0;
 }
 
+/* The style and its 設定 row take the whole width, in the two columns of a
+   phone on its side too: the rules' line reads in one, cut short at the end
+   if it must, and "設定 日麻 rules" never breaks. */
+.play-setup-rules .play-menu-wide {
+  grid-column: 1 / -1;
+}
+
+.play-setup-rules .play-menu-link.play-menu-wide > span:first-child {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.play-setup-rules .play-menu-link.play-menu-wide > .play-menu-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ---- Play tab's page -------------------------------------------------------
    What the Play tab shows before the full-screen table (see PlayIntro): a
    felt card in Play's own look - the fanned 發中白, then its ways in, in the
@@ -16930,6 +17004,102 @@ button.sc-stat:active {
   min-height: 2.5rem;
 }
 
+/* (A rule's choices sized to their words - equal shares cut the longer
+   word off, "East + South" past its button - and its label wraps first.) */
+.hk-rule-row {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  row-gap: 0.35rem;
+}
+
+.hk-rule-row > span:first-child {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+/* (Too wide beside its label - three choices on a phone held upright - it
+   takes the next line, still at the right.) */
+.hk-rule-row > .segmented {
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.hk-rule-row > .segmented > button {
+  flex: 0 1 auto;
+}
+
+/* (Whatever control wraps under its label stays at the right.) */
+.hk-rule-row > :last-child:not(:first-child) {
+  margin-left: auto;
+}
+
+/* A 番 per pattern row: the stepper and 爆棚 beside the name, always - the
+   name wraps in its own column instead. */
+.hk-rule-row.hk-fan-row {
+  flex-wrap: nowrap;
+}
+
+.hk-rule-row.hk-fan-row > span:first-child {
+  flex: 1 1 0;
+}
+
+/* Opened from a Play or online table's setup: Play's card, its gold
+   choices, the rows a little closer. */
+/* (Over the whole screen - the lobby's page is a narrow column, positioned,
+   and an absolute backdrop stayed in it.) */
+.play-rules-backdrop {
+  position: fixed;
+  z-index: 50;
+}
+
+.play-rules-sheet {
+  width: min(38rem, 100%);
+  overscroll-behavior: contain;
+}
+
+.play-rules-sheet .hk-rules-list {
+  gap: 0.15rem;
+}
+
+.play-rules-sheet .hk-rule-row {
+  min-height: 2.4rem;
+  padding: 0.1rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.92rem;
+}
+
+.play-rules-sheet .hk-rule-reset {
+  border-bottom: none;
+}
+
+.play-rules-sheet .jp-yaku-row {
+  min-height: 0;
+  border-bottom: none;
+}
+
+.play-rules-sheet .segmented {
+  border-radius: var(--radius-sm);
+}
+
+.play-rules-sheet .segmented > button {
+  min-width: 2.4rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-xs);
+  font-size: 0.85rem;
+}
+
+.play-rules-sheet .segmented > button.toggle-on,
+.play-rules-sheet .sheet-switch.toggle-on {
+  background: rgba(226, 176, 74, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.45);
+  color: var(--play-gold);
+}
+
+.play-rules-sheet .hk-rules-list .sheet-subhead {
+  margin-top: 0.9rem;
+  color: var(--play-gold);
+}
+
 .hk-fan-edit {
   display: flex;
   align-items: center;
@@ -16938,6 +17108,9 @@ button.sc-stat:active {
 }
 
 .hk-stepper .stepper-value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-width: 2rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -17082,23 +17255,34 @@ button.sc-stat:active {
 }
 
 /* Scores, a JP game: the 符 picked for a win, and the リーチ stick. */
+/* (Laid out as the Han row above it: the label at the left, as wide; the
+   符 an even grid beside it - two rows of six and five, not nine and two.) */
 .sc-fu-row {
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
+  align-items: flex-start;
+  gap: 0.4rem 0.5rem;
   margin-bottom: 0.5rem;
 }
-.sc-fu-row .sc-label {
+.sc-fu-row .sc-label-fixed {
+  flex-shrink: 0;
+  width: 3.75rem;
+  padding-top: 0.4rem;
   text-align: left;
 }
 .sc-fu-steps {
-  display: flex;
-  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.25rem;
 }
+.sc-fu-row .sc-help {
+  flex-basis: 100%;
+}
 .sc-fu {
-  min-width: 2rem;
+  min-width: 0;
   padding: 0.3rem 0.2rem;
   font-size: 0.85rem;
   border: 1px solid var(--border, rgba(0, 0, 0, 0.15));
@@ -17117,3 +17301,28 @@ button.sc-stat:active {
   align-items: center;
   gap: 0.6rem;
 }
+
+/* The result card's sideways tile (JP): its edge below it, as on the others -
+   written to the left, which the turn brings round to the bottom. */
+.play-result-hand .play-sideways img.tile-face {
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.28),
+    -0.08em 0 0 var(--play-ivory),
+    -0.13em 0 0 var(--play-back),
+    -0.15em 0 0 var(--play-back-edge),
+    -0.2em 0 0.14em rgba(0, 0, 0, 0.38);
+}
+
+/* The dora a win scored by, and the 裏 turned up: big enough to read. */
+.play-result-dora {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+}
+
+.play-result-dora .tile-glyph {
+  font-size: clamp(18px, calc(5 * var(--vh)), 26px);
+}
+

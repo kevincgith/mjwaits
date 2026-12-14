@@ -20,7 +20,7 @@ const hidden = (m: MeldView): MeldView => ("hidden" in m || !(m.kind === "kong" 
 
 // (`kongsShown`: JP's 暗槓 are declared face up - left as they are.)
 function closed(p: SeatView, kongsShown: boolean): SeatView {
-  const { overWater: _overWater, passedWin: _passedWin, passedWins: _passedWins, passedPung: _passedPung, passedPungs: _passedPungs, threw: _threw, ...rest } = p;
+  const { overWater: _overWater, declinedWin: _declinedWin, passedWin: _passedWin, passedWins: _passedWins, passedPung: _passedPung, passedPungs: _passedPungs, threw: _threw, ...rest } = p;
   return {
     ...rest,
     hand: null,
