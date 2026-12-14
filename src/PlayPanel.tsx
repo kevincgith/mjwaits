@@ -164,7 +164,7 @@ import { seatColours } from "./lib/seatColours";
 import { claimDecisionAction, encodeObservation, legalActions, turnMoveAction } from "./lib/ml/encode";
 import { countRecorded, exportRecorded, finishHand, recordDecision } from "./lib/ml/recorder";
 import { cueFor, gateClaim, gatePick, gateTurn, holdsTable, lessonBotTurn, litKinds, ringIds, type PickTarget, missedWinWhy, offeredClaims, say as coachSay, stepReady, stepsFor, turnButtons, type LessonPlay, type Step } from "./learn/coach";
-import { dealLesson } from "./learn/rig";
+import { dealLesson, tiles as lessonTiles } from "./learn/rig";
 
 const WIND_CHARS = ["", "東", "南", "西", "北"];
 // The table's tiles drawn by WebGL: three.js and all, loaded in its own part.
@@ -1399,7 +1399,14 @@ export function PlayPanel({
           <div className="play-coach-quiz">
             {step.act.options.map((o, i) => (
               <button key={i} type="button" className={`play-coach-option${quizPick === i ? (o.right ? " is-right" : " is-wrong") : ""}`} onClick={() => setQuizPick(i)}>
-                {o.label}
+                {o.tiles && (
+                  <span className="play-coach-option-tiles">
+                    {lessonTiles(o.tiles).map((t, j) => (
+                      <TileGlyphSpan key={j} tile={t} />
+                    ))}
+                  </span>
+                )}
+                {o.label && <span>{o.label}</span>}
               </button>
             ))}
           </div>

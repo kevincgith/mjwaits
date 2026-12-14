@@ -68,9 +68,9 @@ const tilesAndGoal: Lesson = {
       act: {
         kind: "quiz",
         options: [
-          { label: "3 4 5 筒", right: true, why: "Yes - three in a row, one suit: a run (順子)." },
-          { label: "7 9 萬", why: "No - a set is three tiles, in a row or the same." },
-          { label: "東 南 西", why: "No - honours never make runs." },
+          { tiles: "345t", right: true, why: "Yes - three in a row, one suit: a run (順子)." },
+          { tiles: "79m", why: "No - a set is three tiles, in a row or the same." },
+          { tiles: "123z", why: "No - honours never make runs." },
         ],
       },
     },
@@ -115,10 +115,11 @@ const aTurn: Lesson = {
   steps: [
     {
       title: "一巡 A turn",
+      show: { seats: [1] },
       text: {
-        all: "Draw one, throw one. Play goes round to your right.",
-        hk: "Draw one, throw one, round to your right - no flowers, so no 補花.",
-        hktw: "Draw one, throw one, round to your right - no flowers, so no 補花.",
+        all: "Draw one, throw one. Play goes round to your right: 南 (ringed) is next.",
+        hk: "Draw one, throw one, round to your right (南, ringed) - no flowers, so no 補花.",
+        hktw: "Draw one, throw one, round to your right (南, ringed) - no flowers, so no 補花.",
       },
       more: "Round to your right: 東 → 南 → 西 → 北.",
       act: { kind: "next" },
@@ -200,7 +201,7 @@ const calls: Lesson = {
       at: "myClaim",
       title: "碰 Pung",
       light: "55t",
-      show: { seats: [2] },
+      show: { seats: [2], ring: ["pond:2:last"] },
       text: "西 threw 5筒, and you hold two. Tap 碰.",
       act: { kind: "claim", claim: "pung", why: "Take it - tap 碰." },
     },
@@ -214,7 +215,7 @@ const calls: Lesson = {
       at: "myClaim",
       title: "上 Chow",
       light: "34m",
-      show: { seats: [3] },
+      show: { seats: [3], ring: ["pond:3:last"] },
       text: "北 threw 5萬 - with your 34萬, a run. Tap 上.",
       act: { kind: "claim", claim: "chow", why: "Take it - tap 上." },
     },
@@ -243,7 +244,7 @@ const calls: Lesson = {
       at: "myClaim",
       title: "過 Pass",
       light: "6799b",
-      show: { seats: [2] },
+      show: { seats: [2], ring: ["pond:2:last"] },
       text: "Don't 碰 the 9索: 99索 is your pair, and you're one off winning. Tap 過.",
       more: "With 67索 you wait on 5索 or 8索 already.",
       act: { kind: "claim", claim: "pass", why: "Pass this one - tap 過." },
@@ -329,7 +330,7 @@ const yaku: Lesson = {
     {
       at: "missedWin",
       title: "無役 No 役",
-      show: { seats: [2] },
+      show: { seats: [2], ring: ["pond:2:last"] },
       text: { all: "西's 2索 completes you - but 胡 is grey: no 役, no win off a discard.", hktw: "In 港台 you'd win now. Here 胡 is grey: no 役." },
       act: { kind: "next" },
     },
@@ -402,7 +403,7 @@ const riichi: Lesson = {
     {
       at: "myRon",
       title: "胡 Win",
-      show: { seats: [3] },
+      show: { seats: [3], ring: ["pond:3:last"] },
       text: "北 threw 7索 - your tile. Tap 胡: 立直 is your 役.",
       act: { kind: "claim", claim: "win", why: "That's your win - tap 胡." },
     },
@@ -461,7 +462,7 @@ const furitenLesson: Lesson = {
     },
     {
       at: "missedWin",
-      show: { seats: [2] },
+      show: { seats: [2], ring: ["pond:2:last"] },
       text: "西 threw 3萬 - 斷么九 would win, but you're 振聽: 胡 stays grey.",
       act: { kind: "next" },
     },
@@ -521,6 +522,7 @@ const dora: Lesson = {
     },
     {
       title: "下一張 The next tile",
+      show: { dora: true },
       text: "Count on and wrap: 9 → 1, 北 → 東, 中 → 白. Each 槓 adds an indicator.",
       more: "Winds go 東 南 西 北 and back to 東; dragons 白 發 中 and back to 白.",
       act: { kind: "next" },
@@ -531,9 +533,9 @@ const dora: Lesson = {
       act: {
         kind: "quiz",
         options: [
-          { label: "東", right: true, why: "Right - the winds wrap round to 東." },
-          { label: "北", why: "No - it points at the next tile." },
-          { label: "中", why: "No - winds and dragons stay apart." },
+          { tiles: "1z", right: true, why: "Right - the winds wrap round to 東." },
+          { tiles: "4z", why: "No - it points at the next tile." },
+          { tiles: "5z", why: "No - winds and dragons stay apart." },
         ],
       },
     },
@@ -543,8 +545,8 @@ const dora: Lesson = {
       act: {
         kind: "quiz",
         options: [
-          { label: "8萬", why: "No - the tile after, not before." },
-          { label: "1萬", right: true, why: "Right - 9 wraps round to 1." },
+          { tiles: "8m", why: "No - the tile after, not before." },
+          { tiles: "1m", right: true, why: "Right - 9 wraps round to 1." },
           { label: "None", why: "No - the suits wrap: 1萬 is dora." },
         ],
       },
@@ -609,7 +611,7 @@ const scoring: Lesson = {
     },
     { at: "myTurn", show: { waits: true }, text: "One tile off: 5索 or 8索. Throw the 東.", act: { kind: "discard", tiles: "1z", why: "Throw the 東." } },
     { at: "myTurn", text: "Tap 立直, then throw the 9萬.", act: { kind: "riichi", tiles: "9m", why: "Tap 立直, then the 9萬." } },
-    { at: "myRon", show: { seats: [1] }, text: "南 threw 5索 - tap 胡.", act: { kind: "claim", claim: "win", why: "Tap 胡 - it's your win." } },
+    { at: "myRon", show: { seats: [1], ring: ["pond:1:last"] }, text: "南 threw 5索 - tap 胡.", act: { kind: "claim", claim: "win", why: "Tap 胡 - it's your win." } },
     {
       at: "over",
       title: "The card",
@@ -695,8 +697,8 @@ const defence: Lesson = {
       act: {
         kind: "quiz",
         options: [
-          { label: "1萬", right: true, why: "Right - 筋: a 23萬 wait would be 振聽 on 4萬. Safer, not safe." },
-          { label: "2萬", why: "No - 34萬 waiting on 2 or 5 is still possible." },
+          { tiles: "1m", right: true, why: "Right - 筋: a 23萬 wait would be 振聽 on 4萬. Safer, not safe." },
+          { tiles: "2m", why: "No - 34萬 waiting on 2 or 5 is still possible." },
         ],
       },
     },
@@ -735,12 +737,12 @@ const match: Lesson = {
     {
       at: "myClaim",
       light: "55z",
-      show: { seats: [2] },
+      show: { seats: [2], ring: ["pond:2:last"] },
       text: "西 threw 中. Three 中 is 役牌 - a 役 even open. Tap 碰.",
       act: { kind: "claim", claim: "pung", why: "Take it - tap 碰." },
     },
     { at: "myTurn", show: { waits: true }, text: "Throw the 東. You wait on 2索 or 5索.", act: { kind: "discard", tiles: "1z", why: "Throw the 東." } },
-    { at: "myRon", show: { seats: [3] }, text: "北 threw 5索 - tap 胡.", act: { kind: "claim", claim: "win", why: "Tap 胡." } },
+    { at: "myRon", show: { seats: [3], ring: ["pond:3:last"] }, text: "北 threw 5索 - tap 胡.", act: { kind: "claim", claim: "win", why: "Tap 胡." } },
     {
       at: "over",
       title: "連莊",
