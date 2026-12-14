@@ -3,6 +3,7 @@ import { applyTurnMove, claimOptions, HUMAN, riichiForcedDiscard, resolveClaims,
 import { gateClaim, gateTurn, missedWinWhy, holdsTable, intendedClaim, intendedTurn, lessonBotTurn, offeredClaims, say, stepReady, stepsFor, turnButtons, type Background } from "./coach";
 import type { Tile } from "@mjwaits/shared/engine/mahjong";
 import { LESSONS } from "./lessons";
+import { botClaimFor, botTurnFor, profileById, seededRng } from "@mjwaits/shared/engine/bots";
 import { dealLesson, riggedWall, tiles } from "./rig";
 
 const BACKGROUNDS: Background[] = ["new", "hk", "hktw", "both"];
@@ -10,16 +11,41 @@ const BACKGROUNDS: Background[] = ["new", "hk", "hktw", "both"];
 const KANA = /[぀-ヿ]/;
 
 /** Plays a lesson as Play would - the bots throwing what they draw, calls the step doesn't want passed - with the learner doing as asked. */
-function playThrough(lessonId: string, bg: Background) {
+function playThrough(lessonId: string, bg: Background, seed = 1) {
   const lesson = LESSONS.find((l) => l.id === lessonId)!;
   const steps = stepsFor(lesson, bg);
-  let g: GameState = dealLesson(lesson.rig);
+  let g: GameState = dealLesson(lesson.rig, seed);
+  const rng = seededRng(seed);
+  const vet = profileById("veteran");
   let ix = 0;
   const seen: string[] = [];
   const missed: string[] = [];
-  for (let guard = 0; guard < 400; guard++) {
+  for (let guard = 0; guard < 2000; guard++) {
     const step = steps[ix];
     if (!step) throw new Error(`ran out of steps without a Finish`);
+    // A hand played out: everyone (you too) as Play's bots - every move offered to you allowed - till it ends.
+    if (step.act.kind === "play" && stepReady(step, g)) {
+      if (g.phase.kind === "over") {
+        seen.push(say(step.text, bg));
+        ix++;
+        continue;
+      }
+      if (g.phase.kind === "turn") {
+        const { move } = botTurnFor(g, vet, rng);
+        if (g.phase.seat === HUMAN) expect(gateTurn(step, g, move, bg)).toBeNull();
+        g = applyTurnMove(g, move);
+      } else if (g.phase.kind === "claims") {
+        const d = Array.from({ length: SEATS }, (_, seat) => botClaimFor(g, seat, vet, rng));
+        const mine = d[HUMAN];
+        if (mine) {
+          expect(offeredClaims(step, g).claims.some((c) => c.kind === mine.kind)).toBe(true);
+          expect(gateClaim(step, mine, bg)).toBeNull();
+        }
+        g = resolveClaims(g, d);
+      } else throw new Error(`unexpected phase ${g.phase.kind}`);
+      expect(tileCensus(g).off).toEqual([]);
+      continue;
+    }
     if (stepReady(step, g)) {
       seen.push(say(step.text, bg));
       if (step.act.kind === "finish") return { g, seen, steps, missed };
@@ -78,7 +104,7 @@ function playThrough(lessonId: string, bg: Background) {
         const forced = riichiForcedDiscard(g);
         if (!forced) throw new Error(`step ${ix} waits, but it's your turn`);
         g = applyTurnMove(g, { kind: "discard", tile: forced });
-      } else g = applyTurnMove(g, lessonBotTurn(g)!);
+      } else g = applyTurnMove(g, lessonBotTurn(g, lesson.rig)!);
     } else if (g.phase.kind === "claims") {
       // (Play passes for you when the step offers nothing - never a win, though.)
       expect(offeredClaims(step, g).claims).toHaveLength(0);
@@ -164,6 +190,39 @@ describe("入門 lessons", () => {
     const { g } = playThrough("dora", "new");
     expect(winner(g)).toBe(HUMAN);
     expect(lines(g)).toEqual({ riichi: 1, ippatsu: 1, "menzen-tsumo": 1, dora: 2, ura: 1, red: 1 });
+  });
+
+  it("lesson 8: 3 飜 30 符, 5800 from 南 - as the card step says", () => {
+    const { g } = playThrough("scoring", "new");
+    expect(winner(g)).toBe(HUMAN);
+    expect(lines(g)).toEqual({ riichi: 1, pinfu: 1, tanyao: 1 });
+    if (g.phase.kind !== "over") throw new Error("not over");
+    expect(g.phase.result.from).toBe(1);
+    expect(g.phase.result.styleScore?.fu).toBe(30);
+    expect(g.phase.result.deltas[1]).toBe(-5800);
+  });
+
+  it("lesson 9: 南 declares 立直 on his 2nd throw; you throw only 現物 after", () => {
+    const { g } = playThrough("defence", "hktw");
+    expect(g.players[1].riichi).toBeTruthy();
+    expect(g.players[1].discards.map((t) => t.suit + t.rank).slice(0, 2)).toEqual(["m9", "z6"]);
+    const mine = g.players[HUMAN].discards.map((t) => t.suit + t.rank);
+    expect(mine.slice(2).sort()).toEqual(["m9", "t9"]);
+  });
+
+  it("lesson 10: 役牌 中, 1500 from 北", () => {
+    const { g } = playThrough("match", "both");
+    expect(winner(g)).toBe(HUMAN);
+    expect(lines(g)).toEqual({ chun: 1 });
+    if (g.phase.kind !== "over") throw new Error("not over");
+    expect(g.phase.result.deltas[3]).toBe(-1500);
+  });
+
+  it("lesson 11: a free hand plays out to its end, whatever the deal", () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const { g } = playThrough("free", BACKGROUNDS[seed % 4], seed * 7919);
+      expect(g.phase.kind).toBe("over");
+    }
   });
 
   it("a rigged wall is a whole set: 136 tiles, three red fives", () => {

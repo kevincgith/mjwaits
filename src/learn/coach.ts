@@ -36,6 +36,8 @@ export type Act =
   | { kind: "concealedKong"; why?: Words }
   /** Declare 立直 (the button, then one of `tiles`). */
   | { kind: "riichi"; tiles?: string; why?: Words }
+  /** Play the hand out as you like (any move, the hint on); the next step comes with the hand's end. */
+  | { kind: "play" }
   /** The lesson's done: a Finish button. */
   | { kind: "finish" };
 
@@ -65,6 +67,8 @@ export interface Lesson {
   /** One line on the lesson list. */
   blurb: Words;
   rig: Rig;
+  /** A hand dealt at random against Play's own bots (calls, 立直 and all), the hint and waits on - a "play" step's. */
+  free?: boolean;
   steps: Step[];
 }
 
@@ -108,6 +112,7 @@ export function gateTurn(step: Step | undefined, g: GameState, move: TurnMove, b
   if (!step) return null;
   if (!stepReady(step, g)) return "Wait for your turn.";
   const a = step.act;
+  if (a.kind === "play") return null;
   if (holdsTable(step)) return a.kind === "quiz" ? "Answer the question first." : NOT_NOW;
   if (a.kind === "discard") {
     if (move.kind !== "discard") return a.why ? say(a.why, bg) : "Throw a tile this time.";
@@ -128,6 +133,7 @@ export function gateTurn(step: Step | undefined, g: GameState, move: TurnMove, b
 export function gateClaim(step: Step | undefined, claim: Claim | null, bg: Background): string | null {
   if (!step) return null;
   const a = step.act;
+  if (a.kind === "play") return null;
   if (a.kind !== "claim") return holdsTable(step) ? NOT_NOW : "Not now.";
   const want = a.claim === "pass" ? null : a.claim;
   if ((claim?.kind ?? null) === want) return null;
@@ -136,6 +142,7 @@ export function gateClaim(step: Step | undefined, claim: Claim | null, bg: Backg
 
 /** The calls to offer you now: only the step's (the rest are passed for you). */
 export function offeredClaims(step: Step | undefined, g: GameState): { claims: Claim[]; pass: boolean } {
+  if (step?.act.kind === "play") return { claims: claimOptions(g, HUMAN), pass: true };
   if (!step || step.act.kind !== "claim" || !stepReady(step, g)) return { claims: [], pass: false };
   const want = step.act.claim;
   const all = claimOptions(g, HUMAN);
@@ -153,6 +160,8 @@ export function litKinds(step: Step | undefined, g: GameState): Set<string> {
 /** Which turn buttons a step shows (the rest are hidden in a lesson). */
 export function turnButtons(step: Step | undefined, g: GameState): { selfDraw: boolean; kong: boolean; riichi: boolean } {
   const ready = !!step && stepReady(step, g);
+  if (ready && step!.act.kind === "play")
+    return { riichi: riichiDiscards(g, HUMAN).length > 0, selfDraw: canSelfDraw(g, HUMAN), kong: g.phase.kind === "turn" && kongOptions(g.players[HUMAN], g.phase, g).length > 0 };
   return {
     riichi: ready && step!.act.kind === "riichi" && riichiDiscards(g, HUMAN).length > 0,
     selfDraw: ready && step!.act.kind === "selfDraw" && canSelfDraw(g, HUMAN),
@@ -185,10 +194,17 @@ export function intendedClaim(step: Step, g: GameState): Claim | null | undefine
   return claimOptions(g, HUMAN).find((c) => c.kind === want);
 }
 
-/** A lesson bot's turn: it throws what it drew. */
-export function lessonBotTurn(g: GameState): TurnMove | null {
+/** A lesson bot's turn: it throws what it drew - declaring 立直 with it on the throw its rig says. */
+export function lessonBotTurn(g: GameState, rig?: Rig): TurnMove | null {
   if (g.phase.kind !== "turn" || g.phase.seat === HUMAN) return null;
-  const p = g.players[g.phase.seat];
+  const seat = g.phase.seat;
+  const p = g.players[seat];
   const t = g.phase.drawn ?? p.hand[p.hand.length - 1];
-  return t ? { kind: "discard", tile: t } : null;
+  if (!t) return null;
+  const nth = p.discards.length + (p.claimedAway?.length ?? 0) + 1;
+  if (!p.riichi && rig?.riichi?.[seat] === nth) {
+    if (!riichiDiscards(g, seat).some((r) => tileKey(r) === tileKey(t))) throw new Error(`入門: seat ${seat} can't 立直 with ${tileKey(t)}`);
+    return { kind: "discard", tile: t, riichi: true };
+  }
+  return { kind: "discard", tile: t };
 }

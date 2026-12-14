@@ -430,18 +430,23 @@ How a lesson runs (`src/learn/`):
 - `lessons.ts` holds the lessons - a rigged table and steps. A step waits
   for its moment (now, your turn, a call offered to you, the hand's end),
   says something (per background), lights tiles, and wants one thing: Next,
-  a quiz answer, a discard (of given tiles), a call or 過, 自摸, a 槓, Finish.
+  a quiz answer, a discard (of given tiles), a call or 過, 自摸, a 槓, 立直,
+  Play (the hand played out any way; its end brings the next step), Finish.
+  A rig can have a bot declare 立直 on a given throw (`riichi`).
 - `coach.ts` is the gate between the step and Play: a tap the step doesn't
   want is refused with a reason, only the step's call is offered, only its
   buttons show. Reading, a quiz or Finish holds the table.
 - In a lesson PlayPanel deals the rigged wall, never saves (your game stays
   as it was), has no menu, 自動, hints, clock, waits or bot talk, and the
-  bots throw what they draw and never call. JP hands were never in 我的紀錄
+  bots throw what they draw and never call (and the result card skips what
+  each bot was up to). A `free` lesson instead deals at random against
+  Play's own bots - calls, 立直 and all - with the hint and waits on. JP hands were never in 我的紀錄
   or the recorder, so a lesson isn't either. Offline only.
 - `lessons.test.ts` plays each lesson for each background as Play would,
   and checks the gates, the offered calls, that no step passes up a win
   (振聽 - the table would say so), the tile count, no kana, one right
-  answer per quiz.
+  answer per quiz. A free lesson is played by Play's bots from every seat,
+  over a dozen deals, to its end.
 
 Lessons now:
 1 牌與和牌 tiles and the goal (ends in a 門前清自摸 win);
@@ -455,7 +460,13 @@ Lessons now:
   the result card);
 7 寶牌 (indicator order, quizzes, dora aren't 役, then 立直 + 自摸 adding
   up 立直, 一發, 門前清自摸, 寶牌 2, 裏寶牌 1, red 1).
-Still to come: scoring, defence, a full guided hand.
+8 計分 scoring (飜 and 符, the limits, the dealer's half again; 立直 平和
+  斷么九 3 飜 30 符 as dealer - 5800 from the thrower; quizzes on who pays);
+9 防守 defence (南 declares 立直; only 現物 may be thrown - their own
+  tile or one passed after it; a quiz on 筋);
+10 一場 the match (25000 points, 東風戰 and 半莊; a 碰 of 中 for 役牌
+  and a win; 連莊, 本場, 流局 and noten payments, sticks);
+11 實戰 a hand of your own (free: a random deal against Play's bots).
 
 Step moments (coach.ts `At`): now, myTurn, myWin (a 自摸 there), myClaim,
 myRon, missedWin (a discard completes the hand but it can't be taken -

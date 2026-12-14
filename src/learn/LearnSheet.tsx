@@ -15,8 +15,6 @@ const BG_CHOICES: { bg: Background; zh: string; en: string; note: string }[] = [
 
 const BG_NAME: Record<Background, string> = { new: "new players", hk: "港式 players", hktw: "港台 players", both: "港式 and 港台 players" };
 
-// Still to come (the next two parts of 入門).
-const COMING = "scoring · defence · a full game";
 
 export function LearnSheet({ onPick, onClose }: { onPick: (id: string, bg: Background) => void; onClose: () => void }) {
   const [progress, setProgress] = useState(loadLearn);
@@ -69,7 +67,6 @@ export function LearnSheet({ onPick, onClose }: { onPick: (id: string, bg: Backg
                 );
               })}
             </ol>
-            <p className="learn-note">Coming next: {COMING}.</p>
             <button type="button" className="learn-change" onClick={() => setAsking(true)}>
               Change what you play ›
             </button>
