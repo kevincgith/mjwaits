@@ -1354,6 +1354,8 @@ export function PlayPanel({
   const lit = useMemo(() => litKinds(step, game), [step, game]);
   // (A hand played out: its end brings the next step.)
   const playedOut = step?.act.kind === "play" && game.phase.kind === "over";
+  // (A refusal stays only till the table moves.)
+  useEffect(() => setCoachWhy(null), [game]);
   useEffect(() => {
     if (playedOut) nextStep();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3776,7 +3778,8 @@ export function PlayPanel({
   const canFlowerWin = (myTurn || myFlowerPause) && seatCanFlowerWin(game, HUMAN);
   // 九種九牌 (a match's abortive draws, JP): call the hand off on your first draw.
   const canNine = myTurn && !lesson && canAbortNine(game, HUMAN);
-  const selfDrawGrey = myTurn && !autoplay && !lesson && selfDrawBarred(me, game);
+  // (A hand played out in a lesson shows it too, as a missed win off a discard is.)
+  const selfDrawGrey = myTurn && !autoplay && (!lesson || step?.act.kind === "play") && selfDrawBarred(me, game);
   const myKongs = myTurn && liveTilesLeft(game) > 0 && (!lesson || turnButtons(step, game).kong) ? kongOptions(me, game.phase, game) : [];
 
 
@@ -5046,7 +5049,7 @@ export function PlayPanel({
                       {furitenBar ? "Cancel" : "取消"}
                     </button>
                   )}
-                  {riichiTiles.length === 0 && myTurn && !autoplay && !lesson && riichiBarred(game, HUMAN) && (
+                  {riichiTiles.length === 0 && myTurn && !autoplay && (!lesson || step?.act.kind === "play") && riichiBarred(game, HUMAN) && (
                     <button
                       type="button"
                       className={`play-call is-riichi is-barred${riichiWord.length > 1 ? " is-long" : ""}`}

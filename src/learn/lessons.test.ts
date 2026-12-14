@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyTurnMove, claimOptions, HUMAN, riichiForcedDiscard, resolveClaims, SEATS, tileCensus, type GameState } from "@mjwaits/shared/engine/game";
+import { applyTurnMove, canWin, claimOptions, HUMAN, kongOptions, liveTilesLeft, riichiForcedDiscard, resolveClaims, SEATS, tileCensus, type GameState } from "@mjwaits/shared/engine/game";
 import { gateClaim, gateTurn, missedWinWhy, holdsTable, intendedClaim, intendedTurn, lessonBotTurn, offeredClaims, say, stepReady, stepsFor, turnButtons, type Background } from "./coach";
 import type { Tile } from "@mjwaits/shared/engine/mahjong";
 import { LESSONS } from "./lessons";
@@ -103,6 +103,9 @@ function playThrough(lessonId: string, bg: Background, seed = 1) {
         // (A 立直 hand throws its draw by itself - as Play does.)
         const forced = riichiForcedDiscard(g);
         if (!forced) throw new Error(`step ${ix} waits, but it's your turn`);
+        // (Play throws it only with no win or kong to choose - else the table would stall.)
+        if (canWin(g.players[HUMAN], undefined, g) || (liveTilesLeft(g) > 0 && kongOptions(g.players[HUMAN], g.phase, g).length > 0))
+          throw new Error(`step ${ix} waits, but your locked hand has a win or kong to choose - Play would stall`);
         g = applyTurnMove(g, { kind: "discard", tile: forced });
       } else g = applyTurnMove(g, lessonBotTurn(g, lesson.rig)!);
     } else if (g.phase.kind === "claims") {
@@ -183,7 +186,8 @@ describe("入門 lessons", () => {
     expect(missed).toHaveLength(1);
     expect(missed[0]).toMatch(/^振聽/);
     expect(winner(g)).toBe(HUMAN);
-    expect(lines(g)).toEqual({ "menzen-tsumo": 1 });
+    // (斷么九 too: so only 振聽 stopped the win off 西's 3萬.)
+    expect(lines(g)).toEqual({ "menzen-tsumo": 1, tanyao: 1 });
   });
 
   it("lesson 7: the card adds up as the lesson says", () => {
@@ -223,6 +227,21 @@ describe("入門 lessons", () => {
       const { g } = playThrough("free", BACKGROUNDS[seed % 4], seed * 7919);
       expect(g.phase.kind).toBe("over");
     }
+  });
+
+  it("coach text fits the panel: no step's words run past the longest checked on a phone", () => {
+    for (const l of LESSONS) for (const bg of BACKGROUNDS) for (const st of stepsFor(l, bg)) expect(say(st.text, bg).length, `${l.id}: ${say(st.text, bg).slice(0, 40)}`).toBeLessThanOrEqual(330);
+  });
+
+  it("a locked 立直 hand's tap says why, not 'wait for your turn'", () => {
+    const lesson = LESSONS.find((l) => l.id === "riichi")!;
+    let g: GameState = dealLesson(lesson.rig);
+    g = applyTurnMove(g, { kind: "discard", tile: g.players[HUMAN].hand.find((t) => t.suit === "z" && t.rank === 2)! });
+    while (!(g.phase.kind === "turn" && g.phase.seat === HUMAN)) g = g.phase.kind === "turn" ? applyTurnMove(g, lessonBotTurn(g, lesson.rig)!) : resolveClaims(g, Array(SEATS).fill(null));
+    g = applyTurnMove(g, { kind: "discard", tile: g.players[HUMAN].hand.find((t) => t.suit === "z" && t.rank === 6)!, riichi: true });
+    while (!(g.phase.kind === "turn" && g.phase.seat === HUMAN)) g = g.phase.kind === "turn" ? applyTurnMove(g, lessonBotTurn(g, lesson.rig)!) : resolveClaims(g, Array(SEATS).fill(null));
+    const ron = stepsFor(lesson, "new").find((st) => st.at === "myRon");
+    expect(gateTurn(ron, g, { kind: "discard", tile: riichiForcedDiscard(g)! }, "new")).toMatch(/locked by 立直/);
   });
 
   it("a rigged wall is a whole set: 136 tiles, three red fives", () => {
