@@ -196,7 +196,7 @@ import {
 import type { TestHand } from "@mjwaits/shared/engine/testHands";
 import { TEST_HAND_BASE_CONTEXT } from "./lib/testHandContext";
 import { enterGameMode, setStatusBar, STATUS_FELT, STATUS_LIGHT } from "./lib/gameMode";
-import { lessonById } from "./learn/lessons";
+import { lessonById, LESSONS } from "./learn/lessons";
 import { markDone as markLessonDone } from "./learn/progress";
 import type { Background as LearnBackground } from "./learn/coach";
 
@@ -11674,7 +11674,8 @@ function App() {
   // to the start screen when you leave it.
   const [playScreen, setPlayScreen] = useState<"home" | "resume" | "new" | "quick" | "learn">("home");
   // 入門: the lesson at the table, and whether Play's home opens on the lesson list (back from one).
-  const [learning, setLearning] = useState<{ id: string; bg: LearnBackground } | null>(null);
+  // (`round` deals a lesson afresh for Again.)
+  const [learning, setLearning] = useState<{ id: string; bg: LearnBackground; round?: number } | null>(null);
   const [learnBack, setLearnBack] = useState(false);
   const tableFromPlay = useRef(false);
   if (mode !== "play" && mode !== "table") lastNonPlayMode.current = mode;
@@ -12065,14 +12066,20 @@ function App() {
           />
         ) : playScreen === "learn" && learning && lessonById(learning.id) ? (
           <PlayPanel
-            key={learning.id}
+            key={`${learning.id}:${learning.round ?? 0}`}
             lesson={{
               lesson: lessonById(learning.id)!,
               bg: learning.bg,
-              onDone: () => {
+              next: LESSONS[LESSONS.findIndex((l) => l.id === learning.id) + 1],
+              onDone: (then) => {
                 markLessonDone(learning.id);
-                setLearnBack(true);
-                setPlayScreen("home");
+                const next = LESSONS[LESSONS.findIndex((l) => l.id === learning.id) + 1];
+                if (then === "again") setLearning({ ...learning, round: (learning.round ?? 0) + 1 });
+                else if (then === "next" && next) setLearning({ id: next.id, bg: learning.bg });
+                else {
+                  setLearnBack(true);
+                  setPlayScreen("home");
+                }
               },
             }}
             onExit={() => {

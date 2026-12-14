@@ -449,24 +449,29 @@ How a lesson runs (`src/learn/`):
   over a dozen deals, to its end.
 
 Lessons now:
-1 牌與和牌 tiles and the goal (ends in a 門前清自摸 win);
-2 一巡 a turn (draw, discard, the pond, 摸切);
-3 碰 上 槓 calls (pung, chow off the left only, 食替, 過, a closed kong - still
-  closed, unlike a 槓 off a discard - and its new dora indicator in the bar);
+1 牌與和牌 tiles and the goal (tap the two tiles not yet in a set; ends in a
+  門前清自摸 win);
+2 一巡 a turn (tap who's next, tap your throw in your pond, 摸切, throw back
+  to 13 and ready);
+3 碰 上 槓 calls (tap who you can 上 off; pung, chow, 食替 behind Why?, 過 to
+  keep a two-sided wait, a closed kong of 東 - double 役牌; it opens nothing,
+  but the 碰 and 上 already did - and its new dora indicator in the bar);
 4 役 (closed-only 役, those that survive a call, 七對子 and 國士無雙; a
   closed hand with no 役 can't take a discard - the 胡 shown greyed,
   無役 - then wins by 門前清自摸);
-5 立直 (declared on the second turn - the first would be 雙立直 - then a
-  胡 off a discard with 一發);
+5 立直 (declared on the second turn - the first would be 雙立直, 2 飜, a rare
+  case left out - then a 胡 off a discard with 一發);
 6 振聽 (a 斷么九 hand, so only 振聽 stops it: a wait in your own pond
   greys the 胡; 自摸 still wins; passing a win - unlike 過水 or 蘇州過後無艇搭; a quiz on
   the result card);
 7 寶牌 (indicator order, quizzes, dora aren't 役, then 立直 + 自摸 adding
   up 立直, 一發, 門前清自摸, 寶牌 2, 裏寶牌 1, red 1).
-8 計分 scoring (飜 and 符, the limits, the dealer's half again; 立直 平和
-  斷么九 3 飜 30 符 as dealer - 5800 from the thrower; quizzes on who pays);
-9 防守 defence (南 declares 立直; only 現物 may be thrown - their own
-  tile or one passed after it; a quiz on 筋);
+8 計分 scoring (飜 and 符; tap the two-sided wait of 平和; 立直 平和
+  斷么九 3 飜 30 符 as dealer - 5800 from the thrower; then the limits beside
+  that card, the dealer's half again; quizzes on who pays);
+9 防守 defence (南 throws 4萬, then declares 立直; only 現物 may be thrown -
+  their own tile or one passed after it; tap your 筋 tile, 7萬 - not
+  現物, but safer);
 10 一場 the match (25000 points, 東風戰 and 半莊; a 碰 of 中 for 役牌
   and a win; 連莊, 本場, 流局 and noten payments, sticks);
 11 實戰 a hand of your own (free: a random deal against Play's bots; a step
@@ -504,6 +509,10 @@ and the coach's line stays short.
 Step moments (coach.ts `At`): now, myTurn, myWin (a 自摸 there), myClaim,
 myRon, missedWin (a discard completes the hand but it can't be taken -
 振聽 or no 役: the table holds and shows 胡 greyed), over (the result card
-carries the coach then - quiz and Next included; Finish waits for the last
-step). The test pins each win's exact lines, so a lesson's words and its
+carries the coach then - quiz and the card's own Next; at the last step
+the card offers Again and "Next: <lesson>" - Done after the last lesson,
+Deal another for the free hand). The coach panel steps down below 西's
+name card when a step rings that card alone (or asks for a name card tap);
+a ring on 西's thrown tile already says who, and stays uncovered.
+An open hand's greyed 胡 says 無役 can't be mended by 自摸. The test pins each win's exact lines, so a lesson's words and its
 table can't drift apart.

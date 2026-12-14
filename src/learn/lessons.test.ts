@@ -75,11 +75,17 @@ function playThrough(lessonId: string, bg: Background, seed = 1) {
           expect(want, `step ${ix}: what it asks you to tap isn't there`).toHaveLength(step.act.count ?? 1);
           want.forEach((t, k) => expect(gatePick(step, t, want.slice(0, k), bg)).toEqual({ ok: true, done: k === want.length - 1 }));
           if (step.act.on === "hand") {
+            // (Every tile it doesn't ask for is refused - not just the first: the words must match the whole hand.)
             const ok = tiles(step.act.tiles ?? "");
-            const index = g.players[HUMAN].hand.findIndex((t) => !ok.some((k) => k.suit === t.suit && k.rank === t.rank && !!k.red === !!t.red));
-            expect(gatePick(step, { on: "hand", index, tile: g.players[HUMAN].hand[index] }, [], bg).ok).toBe(false);
+            const hand = g.players[HUMAN].hand;
+            const off = hand.map((t, index) => ({ t, index })).filter(({ t }) => !ok.some((k) => k.suit === t.suit && k.rank === t.rank && !!k.red === !!t.red));
+            expect(off.length, `step ${ix}: every tile is an answer`).toBeGreaterThan(0);
+            for (const { t, index } of off) expect(gatePick(step, { on: "hand", index, tile: t }, [], bg).ok, `step ${ix}: ${t.suit}${t.rank}`).toBe(false);
           }
-          if (step.act.on === "seat") expect(gatePick(step, { on: "seat", seat: 1 }, [], bg).ok).toBe(false);
+          if (step.act.on === "seat") {
+            const off = [1, 2, 3].find((x) => !(step.act as { seats?: number[] }).seats?.includes(x))!;
+            expect(gatePick(step, { on: "seat", seat: off }, [], bg).ok).toBe(false);
+          }
           if (step.act.on === "pond" && g.players[HUMAN].discards.length > 1) {
             const index = want[0].on === "pond" && want[0].index === 0 ? 1 : 0;
             expect(gatePick(step, { on: "pond", seat: HUMAN, index, tile: g.players[HUMAN].discards[index] }, [], bg).ok).toBe(false);
@@ -254,9 +260,9 @@ describe("入門 lessons", () => {
   it("lesson 9: 南 declares 立直 on his 2nd throw; you throw only 現物 after", () => {
     const { g } = playThrough("defence", "hktw");
     expect(g.players[1].riichi).toBeTruthy();
-    expect(g.players[1].discards.map((t) => t.suit + t.rank).slice(0, 2)).toEqual(["m9", "z6"]);
+    expect(g.players[1].discards.map((t) => t.suit + t.rank).slice(0, 2)).toEqual(["m4", "z6"]);
     const mine = g.players[HUMAN].discards.map((t) => t.suit + t.rank);
-    expect(mine.slice(2).sort()).toEqual(["m9", "t9"]);
+    expect(mine.slice(2).sort()).toEqual(["m4", "t9"]);
   });
 
   it("lesson 10: 役牌 中, 1500 from 北", () => {
@@ -308,6 +314,18 @@ describe("入門 lessons", () => {
     while (!(g.phase.kind === "turn" && g.phase.seat === HUMAN)) g = g.phase.kind === "turn" ? applyTurnMove(g, lessonBotTurn(g, lesson.rig)!) : resolveClaims(g, Array(SEATS).fill(null));
     const ron = stepsFor(lesson, "new").find((st) => st.at === "myRon");
     expect(gateTurn(ron, g, { kind: "discard", tile: riichiForcedDiscard(g)! }, "new")).toMatch(/locked by 立直/);
+  });
+
+  it("a greyed 胡 says why: 振聽, 無役 - and for an open hand, that 自摸 won't mend it", () => {
+    const g: GameState = dealLesson(LESSONS.find((l) => l.id === "yaku")!.rig);
+    expect(missedWinWhy(g)).toMatch(/^無役 - no 役 for a win off a discard/);
+    const pung = { kind: "triplet" as const, tiles: tiles("555t"), concealed: false, from: 2 };
+    const open: GameState = { ...g, players: g.players.map((p, s) => (s === HUMAN ? { ...p, melds: [pung] } : p)) };
+    expect(missedWinWhy(open)).toMatch(/^無役 - no 役: open, 自摸 won't give one/);
+    // (A closed kong opens nothing.)
+    const kong = { kind: "kong" as const, tiles: tiles("1111z"), concealed: true, from: null };
+    const closed: GameState = { ...g, players: g.players.map((p, s) => (s === HUMAN ? { ...p, melds: [kong] } : p)) };
+    expect(missedWinWhy(closed)).toMatch(/^無役 - no 役 for a win off a discard/);
   });
 
   it("a rigged wall is a whole set: 136 tiles, three red fives", () => {
