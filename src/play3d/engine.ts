@@ -18,7 +18,7 @@ import type { Atlas } from "./textures";
 import type { GLSide } from "./types";
 import { PLAQUE_RINGED } from "./cards";
 import { SEAT_TILE_RINGED } from "./diceScenes";
-import { bar, bubble, dingBar, gapOutline, wonOutline, peekTray, goldRing, pickedRim, pin, rowShadow, tileShadow, triangle } from "./textures";
+import { bar, bubble, dingBar, gapOutline, wonOutline, pointRing, peekTray, goldRing, pickedRim, pin, rowShadow, tileShadow, triangle } from "./textures";
 
 const SIDES: GLSide[] = ["top", "bottom", "left", "right"];
 const MAX_FELT = 260;
@@ -456,6 +456,10 @@ class Space {
     const p = this.pieces[i];
     return p?.seen && p.face !== BACK ? p.face : null;
   }
+  // Where it's seen from: its Piece.seen ("<side>:pond:<i>"…).
+  seenKey(i: number): string | undefined {
+    return this.pieces[i]?.seen;
+  }
   private quads = new Map<QuadKind, Quad[]>();
   private starts = new Map<string, number>();
   private eases = new Map<string, { from: THREE.Matrix4; to: Mat; start: number; dur: number; curve: (t: number) => number; lift: number; over: number }>();
@@ -743,6 +747,8 @@ export class Engine {
     this.felt.addMarks("gap", mark(gapOutline()), 32, 0);
     // A tile won off a discard: a gold rim round its ghost in the pond.
     this.felt.addMarks("won-gap", mark(wonOutline()), 1, 0);
+    // 入門: the tiles a lesson points at - a solid gold ring.
+    this.felt.addMarks("point", mark(pointRing()), 8, 0);
     this.felt.addMarks("ring", mark(goldRing(PLAQUE_RINGED)), 1, 0);
     this.felt.addMarks("tile-ring", mark(goldRing(SEAT_TILE_RINGED)), 1, 0);
     // (Each 叮's: a bar in each pond.)
@@ -891,7 +897,7 @@ export class Engine {
   // The tile out in the open under a point (a pond's, a meld's - yours too -
   // a bonus tile), for 見牌: its face.
   // (And where it's seen, in the table's own pixels: its box on screen.)
-  pickSeen(x: number, y: number, width: number, height: number): { face: string; x0: number; x1: number; y0: number; y1: number } | null {
+  pickSeen(x: number, y: number, width: number, height: number): { face: string; seen?: string; x0: number; x1: number; y0: number; y1: number } | null {
     for (const space of [this.hand, this.felt]) {
       // (The tile the finger's on, or none: not one behind it - a wall tile
       // stood in front of a pond gives nothing to see.)
@@ -907,7 +913,7 @@ export class Engine {
         xs.push(((v.x + 1) / 2) * width);
         ys.push(((1 - v.y) / 2) * height);
       }
-      return { face: space.seenFace(i)!, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+      return { face: space.seenFace(i)!, seen: space.seenKey(i), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
     }
     return null;
   }

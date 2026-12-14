@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyTurnMove, canWin, claimOptions, HUMAN, kongOptions, liveTilesLeft, riichiForcedDiscard, resolveClaims, SEATS, tileCensus, type GameState } from "@mjwaits/shared/engine/game";
-import { gateClaim, gateTurn, missedWinWhy, holdsTable, intendedClaim, intendedTurn, lessonBotTurn, offeredClaims, say, stepReady, stepsFor, turnButtons, type Background } from "./coach";
+import { cueFor, gateClaim, gatePick, gateTurn, intendedPicks, missedWinWhy, ringIds, holdsTable, intendedClaim, intendedTurn, lessonBotTurn, offeredClaims, say, stepReady, stepsFor, turnButtons, type Background } from "./coach";
 import type { Tile } from "@mjwaits/shared/engine/mahjong";
 import { LESSONS } from "./lessons";
 import { botClaimFor, botTurnFor, profileById, seededRng } from "@mjwaits/shared/engine/bots";
@@ -48,6 +48,17 @@ function playThrough(lessonId: string, bg: Background, seed = 1) {
     }
     if (stepReady(step, g)) {
       seen.push(say(step.text, bg));
+      // (What the step points at is on the table when it says so.)
+      const cue = cueFor(step, g);
+      if (cue) {
+        expect(ringIds(cue.ring, g), `step ${ix}: a ring points at nothing`).toHaveLength(cue.ring?.length ?? 0);
+        if (cue.safe !== undefined) expect(g.players[cue.safe].riichi, `step ${ix}: 現物 of a seat not in 立直`).toBeTruthy();
+        if (cue.lines?.length) {
+          expect(g.phase.kind, `step ${ix}: lit lines before the card`).toBe("over");
+          const ids = new Set(g.phase.kind === "over" ? (g.phase.result.styleScore?.lines ?? []).map((l) => l.id) : []);
+          for (const id of cue.lines) if (id !== "fu") expect(ids.has(id), `step ${ix}: lights "${id}", not on the card`).toBe(true);
+        }
+      }
       if (step.act.kind === "finish") return { g, seen, steps, missed };
       if (holdsTable(step)) {
         // (A win you can't take is shown only while it's there.)
@@ -58,6 +69,22 @@ function playThrough(lessonId: string, bg: Background, seed = 1) {
         // (Tile taps wait on the note.)
         if (g.phase.kind === "turn" && g.phase.seat === HUMAN) expect(gateTurn(step, g, { kind: "discard", tile: g.players[HUMAN].hand[0] }, bg)).not.toBeNull();
         if (step.act.kind === "quiz") expect(step.act.options.filter((o) => o.right)).toHaveLength(1);
+        // (A pick: the taps it wants are there, each one right, the last one done; a wrong one is refused.)
+        if (step.act.kind === "pick") {
+          const want = intendedPicks(step, g);
+          expect(want, `step ${ix}: what it asks you to tap isn't there`).toHaveLength(step.act.count ?? 1);
+          want.forEach((t, k) => expect(gatePick(step, t, want.slice(0, k), bg)).toEqual({ ok: true, done: k === want.length - 1 }));
+          if (step.act.on === "hand") {
+            const ok = tiles(step.act.tiles ?? "");
+            const index = g.players[HUMAN].hand.findIndex((t) => !ok.some((k) => k.suit === t.suit && k.rank === t.rank && !!k.red === !!t.red));
+            expect(gatePick(step, { on: "hand", index, tile: g.players[HUMAN].hand[index] }, [], bg).ok).toBe(false);
+          }
+          if (step.act.on === "seat") expect(gatePick(step, { on: "seat", seat: 1 }, [], bg).ok).toBe(false);
+          if (step.act.on === "pond" && g.players[HUMAN].discards.length > 1) {
+            const index = want[0].on === "pond" && want[0].index === 0 ? 1 : 0;
+            expect(gatePick(step, { on: "pond", seat: HUMAN, index, tile: g.players[HUMAN].discards[index] }, [], bg).ok).toBe(false);
+          }
+        }
         ix++;
         continue;
       }
@@ -136,12 +163,24 @@ describe("入門 lessons", () => {
         const { seen, steps } = playThrough(lesson.id, bg);
         expect(seen).toHaveLength(steps.length);
         for (const s of steps) {
-          for (const w of [s.text, s.title, "why" in s.act ? s.act.why : undefined])
+          for (const w of [s.text, s.title, s.more, "why" in s.act ? s.act.why : undefined, s.act.kind === "pick" ? s.act.right : undefined, s.act.kind === "pick" ? s.act.wrong : undefined])
             if (w) expect(say(w, bg)).not.toMatch(KANA);
           if (s.act.kind === "quiz") for (const o of s.act.options) expect(o.label + say(o.why, bg)).not.toMatch(KANA);
         }
         expect(say(lesson.blurb, bg)).not.toMatch(KANA);
       });
+
+  it("a pick tells a red 5 from a plain one, and a second tap on a picked tile isn't called wrong", () => {
+    const red = LESSONS[0].steps.find((st) => st.act.kind === "pick" && st.act.tiles === "0b")!;
+    const five = (r: boolean): Tile => ({ suit: "b", rank: 5, ...(r ? { red: true } : {}) }) as Tile;
+    expect(gatePick(red, { on: "hand", index: 0, tile: five(false) }, [], "new").ok).toBe(false);
+    expect(gatePick(red, { on: "hand", index: 0, tile: five(true) }, [], "new")).toEqual({ ok: true, done: true });
+    const three = LESSONS[0].steps.find((st) => st.act.kind === "pick" && st.act.tiles === "678t")!;
+    const t6 = { on: "hand" as const, index: 5, tile: { suit: "t", rank: 6 } as Tile };
+    const again = gatePick(three, t6, [t6], "new");
+    expect(again.ok).toBe(false);
+    if (!again.ok) expect(again.why).toMatch(/Already picked/);
+  });
 
   it("an experienced player skips the very basics", () => {
     const tiles = LESSONS[0];
@@ -229,8 +268,29 @@ describe("入門 lessons", () => {
     }
   });
 
-  it("coach text fits the panel: no step's words run past the longest checked on a phone", () => {
-    for (const l of LESSONS) for (const bg of BACKGROUNDS) for (const st of stepsFor(l, bg)) expect(say(st.text, bg).length, `${l.id}: ${say(st.text, bg).slice(0, 40)}`).toBeLessThanOrEqual(330);
+  // Show, then say: the line is short - the table points, the learner taps, the rest is behind "Why?".
+  it("coach text stays short: the table shows, \"Why?\" keeps the rest", () => {
+    for (const l of LESSONS)
+      for (const bg of BACKGROUNDS) {
+        let nexts = 0;
+        for (const st of stepsFor(l, bg)) {
+          const at = `${l.id}/${bg}: ${say(st.text, bg).slice(0, 40)}`;
+          expect(say(st.text, bg).length, at).toBeLessThanOrEqual(110);
+          if (st.title) expect(say(st.title, bg).length, at).toBeLessThanOrEqual(24);
+          if (st.more) expect(say(st.more, bg).length, at).toBeLessThanOrEqual(330);
+          if (st.act.kind === "quiz") for (const o of st.act.options) expect(say(o.why, bg).length, at).toBeLessThanOrEqual(90);
+          if (st.act.kind === "pick") for (const w of [st.act.right, st.act.wrong]) if (w) expect(say(w, bg).length, at).toBeLessThanOrEqual(120);
+          nexts = st.act.kind === "next" ? nexts + 1 : 0;
+          expect(nexts, `${at}: three "Next" steps in a row`).toBeLessThanOrEqual(2);
+        }
+      }
+  });
+
+  it("every lesson but the free hand has you tap or do at least half its steps", () => {
+    for (const l of LESSONS.filter((x) => !x.free)) {
+      const steps = stepsFor(l, "new");
+      expect(steps.filter((s) => s.act.kind !== "next" && s.act.kind !== "finish").length * 2, l.id).toBeGreaterThanOrEqual(steps.length - 1);
+    }
   });
 
   it("a locked 立直 hand's tap says why, not 'wait for your turn'", () => {

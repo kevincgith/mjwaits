@@ -473,8 +473,33 @@ Lessons now:
   first reads the hint's marks and the waits card).
 
 "both" words fall back to hk; hk words that say 港式 lacks something 港台
-has (立直 vs 叮, 振聽 vs 過水) carry their own `both`. The test caps a step's
-words at 330 characters - what the coach panel holds on a phone.
+has (立直 vs 叮, 振聽 vs 過水) carry their own `both`.
+
+Show, then say (2026-12-14): the table does the pointing, the learner taps,
+and the coach's line stays short.
+
+- A step's `show` cues the table: gold rings round pond tiles (the newest
+  throw, a tile by code, a seat's sideways 立直 tile), round name cards and
+  the dora bar; a seat's 現物 (everything else greyed, as holding a 立直
+  card does in a game); the waits help (triangles, the waits card) on that
+  step; and lit lines on the result card (a 役, the 符 line, the dora row).
+- A `pick` step asks for a tap - a hand tile, a pond tile (pressed, as for
+  見牌) or a name card, a given number of them. A wrong tap is refused with
+  why; the right ones lift (hand) or ring (pond, card), then the answer and
+  Next show. Picks replaced the quizzes that were really "find it on the
+  table" (your three 筒, the red 5, who you can 上 off, what rules out
+  斷么九, the wait in your pond, your dora).
+- `more`: the rest of what a step could say sits behind a "Why?" chip
+  (after a pick is answered), next to Next.
+- The test caps a step's line at 110 characters (title 24, quiz answer 90,
+  pick answer 120, "Why?" 330), allows no more than two Next-only steps in
+  a row, wants half of each scripted lesson's steps to be taps or moves,
+  and checks every cue against the table it plays: rings resolve, 現物 only
+  of a seat in 立直, lit lines on the card. In a 日麻 game, holding a 立直 player's
+  name card now lights their whole pond too (their own throws are 現物 by
+  振聽), not just from the declaring tile - as the lesson shows; 叮 in 港台
+  is unchanged. In a short landscape phone the
+  coach keeps to a third of the height.
 
 Step moments (coach.ts `At`): now, myTurn, myWin (a 自摸 there), myClaim,
 myRon, missedWin (a discard completes the hand but it can't be taken -

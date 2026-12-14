@@ -17436,6 +17436,71 @@ button.sc-stat:active {
   font-weight: 700;
 }
 
+/* "Why?": the rest of what a step could say, for who wants it. */
+.play-coach-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+}
+
+.play-coach-row .play-coach-next {
+  margin: 0 0 0 auto;
+}
+
+.play-coach-more-chip {
+  display: inline-block;
+  margin: 0;
+  padding: 0.2rem 0.65rem;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(233, 196, 106, 0.6);
+  color: var(--play-gold, #e9c46a);
+  font: inherit;
+  font-size: 0.82em;
+  font-weight: 700;
+}
+
+.play-coach-more {
+  margin: 0.3rem 0 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.9em;
+}
+
+.play-result-coach .play-coach-more {
+  color: inherit;
+  opacity: 0.8;
+}
+
+/* 入門: what a step points at - a seat, the dora, a scoring line - ringed in gold. No motion. */
+.play-badge.is-pointed,
+.play-bar-dora.is-pointed {
+  box-shadow: 0 0 0 2px var(--play-gold, #ffd166);
+}
+
+.play-bar-dora.is-pointed {
+  border-radius: 0.35rem;
+  padding: 0 0.2rem;
+}
+
+.play-badge.is-pickable {
+  cursor: pointer;
+}
+
+.play-result-patterns li.is-pointed,
+.play-result-fu.is-pointed {
+  box-shadow: inset 3px 0 0 var(--play-gold, #ffd166);
+  background: rgba(255, 209, 102, 0.14);
+}
+
+/* (A phone held sideways: the coach keeps to a third of the height, the table in view.) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .play-coach {
+    max-height: calc(36 * var(--vh));
+  }
+}
+
 /* The hand's end: the coach's word on the result card (a quiz there too). */
 .play-result-coach p {
   margin: 0;

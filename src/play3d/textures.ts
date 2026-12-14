@@ -274,6 +274,16 @@ export function wonOutline(): HTMLCanvasElement {
   });
 }
 
+// 入門's pointer: a solid gold ring round a pond tile, a little larger than the tile.
+export function pointRing(): HTMLCanvasElement {
+  return paintCanvas(160, 196, (ctx) => {
+    roundRect(ctx, 7, 7, 146, 182, 20);
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = "#ffd166";
+    ctx.stroke();
+  });
+}
+
 // A hint's gold underline, or a risky tile's red bar.
 export function bar(colour: string): HTMLCanvasElement {
   return paintCanvas(128, 16, (ctx) => {

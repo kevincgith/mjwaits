@@ -685,6 +685,16 @@ describe("叮 marks in the ponds", () => {
     expect(tints("t5").every((t) => t < 1)).toBe(true);
   });
 
+  it("入門's point ring: one round the named pond tile, none without a point", () => {
+    expect(layoutTable(base(), DIMS).felt.quads.filter((q) => q.kind === "point")).toHaveLength(0);
+    const out = layoutTable({ ...base(), point: ["pond:right:3"] }, DIMS).felt;
+    const rings = out.quads.filter((q) => q.kind === "point");
+    expect(rings).toHaveLength(1);
+    const tile = out.pieces.find((p) => p.seen === "right:pond:3")!;
+    expect(rings[0].m[12]).toBeCloseTo(tile.m[12], 3);
+    expect(rings[0].m[13]).toBeCloseTo(tile.m[13], 3);
+  });
+
   // Where a quad or a tile lies on the felt: its box, as drawn.
   const box = (m: Parameters<typeof apply>[0], hx: number, hy: number) => {
     const cs = [[-hx, -hy], [hx, -hy], [-hx, hy], [hx, hy]].map(([x, y]) => apply(m, x, y, 0));
