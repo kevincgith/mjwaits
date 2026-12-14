@@ -413,3 +413,53 @@ Round 11 (2026-12-14, review wf_da74568f-5cc + a UI pass Kevin asked for):
 - A shared link's 玩家 card and the 走勢 picture rank by final score.
 - The play bar's prompt cut-short rule is JP's only (an HKTW prompt reads in
   full, the 聽 giving way as before).
+
+## 9. 入門 Learn 日麻 - the tutorial in Play (2026-12-14)
+
+Play's home has an 入門 chip (only while 日麻 is a style shown). It opens a
+lesson list; the first time, it asks what you already play - 新手 new,
+港式 HK, 港台 HKTW or both - kept on the phone (`mjwaits.learn`, with the
+lessons done) and changeable from the list. Lessons skip what carries over
+and say where 日麻 differs from what you know.
+
+How a lesson runs (`src/learn/`):
+
+- `rig.ts` lays out the wall: hands, then each draw in table order (a call
+  changes the order), dora/ura stacks and kong replacements, the rest a
+  seeded shuffle. Rules: 日麻 defaults, three red fives, no abortive draws.
+- `lessons.ts` holds the lessons - a rigged table and steps. A step waits
+  for its moment (now, your turn, a call offered to you, the hand's end),
+  says something (per background), lights tiles, and wants one thing: Next,
+  a quiz answer, a discard (of given tiles), a call or 過, 自摸, a 槓, Finish.
+- `coach.ts` is the gate between the step and Play: a tap the step doesn't
+  want is refused with a reason, only the step's call is offered, only its
+  buttons show. Reading, a quiz or Finish holds the table.
+- In a lesson PlayPanel deals the rigged wall, never saves (your game stays
+  as it was), has no menu, 自動, hints, clock, waits or bot talk, and the
+  bots throw what they draw and never call. JP hands were never in 我的紀錄
+  or the recorder, so a lesson isn't either. Offline only.
+- `lessons.test.ts` plays each lesson for each background as Play would,
+  and checks the gates, the offered calls, that no step passes up a win
+  (振聽 - the table would say so), the tile count, no kana, one right
+  answer per quiz.
+
+Lessons now:
+1 牌與和牌 tiles and the goal (ends in a 門前清自摸 win);
+2 一巡 a turn (draw, discard, the pond, 摸切);
+3 碰 上 槓 calls (pung, chow off the left only, 過, a closed kong and its new dora);
+4 役 (a closed hand with no 役 can't take a discard - the 胡 shown greyed,
+  無役 - then wins by 門前清自摸);
+5 立直 (declared on the second turn - the first would be 雙立直 - then a
+  胡 off a discard with 一發);
+6 振聽 (a wait in your own pond greys the 胡; 自摸 still wins; a quiz on
+  the result card);
+7 寶牌 (indicator order, quizzes, dora aren't 役, then 立直 + 自摸 adding
+  up 立直, 一發, 門前清自摸, 寶牌 2, 裏寶牌 1, red 1).
+Still to come: scoring, defence, a full guided hand.
+
+Step moments (coach.ts `At`): now, myTurn, myWin (a 自摸 there), myClaim,
+myRon, missedWin (a discard completes the hand but it can't be taken -
+振聽 or no 役: the table holds and shows 胡 greyed), over (the result card
+carries the coach then - quiz and Next included; Finish waits for the last
+step). The test pins each win's exact lines, so a lesson's words and its
+table can't drift apart.

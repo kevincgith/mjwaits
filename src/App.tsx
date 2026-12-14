@@ -196,6 +196,9 @@ import {
 import type { TestHand } from "@mjwaits/shared/engine/testHands";
 import { TEST_HAND_BASE_CONTEXT } from "./lib/testHandContext";
 import { enterGameMode, setStatusBar, STATUS_FELT, STATUS_LIGHT } from "./lib/gameMode";
+import { lessonById } from "./learn/lessons";
+import { markDone as markLessonDone } from "./learn/progress";
+import type { Background as LearnBackground } from "./learn/coach";
 
 // A stable id per tile instance, so sorting for display never loses track
 // of which underlying tile is which (needed to revert Sort cleanly, and to
@@ -11669,7 +11672,10 @@ function App() {
   // Play opens on its start screen; from there, the table - the saved game
   // ("resume") or a new one ("new") - or an online table, which comes back
   // to the start screen when you leave it.
-  const [playScreen, setPlayScreen] = useState<"home" | "resume" | "new" | "quick">("home");
+  const [playScreen, setPlayScreen] = useState<"home" | "resume" | "new" | "quick" | "learn">("home");
+  // 入門: the lesson at the table, and whether Play's home opens on the lesson list (back from one).
+  const [learning, setLearning] = useState<{ id: string; bg: LearnBackground } | null>(null);
+  const [learnBack, setLearnBack] = useState(false);
   const tableFromPlay = useRef(false);
   if (mode !== "play" && mode !== "table") lastNonPlayMode.current = mode;
   // The table fills the screen; html.playing hides the page around it - and
@@ -12044,12 +12050,35 @@ function App() {
           />
         ) : playScreen === "home" ? (
           <PlayHome
+            learnOpen={learnBack}
+            onLearnShown={() => setLearnBack(false)}
+            onLearn={(id, bg) => {
+              setLearning({ id, bg });
+              setPlayScreen("learn");
+            }}
             onPlay={(fresh) => setPlayScreen(fresh ? "new" : "resume")}
             onOnline={() => {
               tableFromPlay.current = true;
               setMode("table");
             }}
             onExit={() => setPlayStarted(false)}
+          />
+        ) : playScreen === "learn" && learning && lessonById(learning.id) ? (
+          <PlayPanel
+            key={learning.id}
+            lesson={{
+              lesson: lessonById(learning.id)!,
+              bg: learning.bg,
+              onDone: () => {
+                markLessonDone(learning.id);
+                setLearnBack(true);
+                setPlayScreen("home");
+              },
+            }}
+            onExit={() => {
+              setLearnBack(true);
+              setPlayScreen("home");
+            }}
           />
         ) : (
           <PlayPanel
