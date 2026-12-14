@@ -4,7 +4,7 @@
 // sound switch sit underneath. Held upright, it's drawn turned a quarter
 // like the table itself, so you never turn the phone between the two.
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Tile } from "@mjwaits/shared/engine/mahjong";
 import { TileGlyphSpan } from "./TileGlyphs";
 import { RecordSheet } from "./PlayRecord";
@@ -12,7 +12,11 @@ import { loadRecord } from "./lib/playRecord";
 import { isMuted, setMuted, wakeAudio } from "./lib/sound";
 import { endKept, keptGames, resumeKept, styleTagline, type SavedSummary } from "./lib/playSaved";
 import { STYLE_LABEL } from "@mjwaits/shared/engine/styles/index";
-import { loadPlayStyle } from "./lib/appStyle";
+import { enabledStyles, loadPlayStyle } from "./lib/appStyle";
+import { LearnSheet } from "./learn/LearnSheet";
+import { LESSONS } from "./learn/lessons";
+import { loadLearn } from "./learn/progress";
+import type { Background } from "./learn/coach";
 
 // 發 中 白, fanned.
 const HERO: Tile[] = [
@@ -28,11 +32,20 @@ export function PlayHome({
   onPlay,
   onOnline,
   onExit,
+  onLearn,
+  learnOpen = false,
+  onLearnShown,
 }: {
   saved: SavedSummary | null;
   onPlay: (fresh: boolean) => void;
   onOnline: () => void;
   onExit: () => void;
+  /** 入門: a lesson picked. */
+  onLearn?: (id: string, bg: Background) => void;
+  /** Back from a lesson: the list open again. */
+  learnOpen?: boolean;
+  /** (The list's been opened for it: not again on a later visit.) */
+  onLearnShown?: () => void;
 }) {
   const [record, setRecord] = useState(loadRecord);
   const [recordOpen, setRecordOpen] = useState(false);
@@ -41,6 +54,14 @@ export function PlayHome({
   // takes a second tap.
   const [kept, setKept] = useState(keptGames);
   const [confirmEnd, setConfirmEnd] = useState<string | null>(null);
+  // 入門 Learn 日麻 - while 日麻 is a style shown.
+  const learnShown = !!onLearn && enabledStyles().includes("jp");
+  const [learnSheet, setLearnSheet] = useState(learnShown && learnOpen);
+  const learnDone = useMemo(() => loadLearn().done.length, [learnSheet]);
+  useEffect(() => {
+    if (learnOpen) onLearnShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="play-screen ph-screen">
@@ -133,7 +154,13 @@ export function PlayHome({
             <Chevron />
           </button>
 
-          <div className="ph-minor">
+          <div className={`ph-minor${learnShown ? " has-learn" : ""}`}>
+            {learnShown && (
+              <button type="button" className="ph-chip is-learn" onClick={() => setLearnSheet(true)}>
+                <span>入門</span>
+                <small>{learnDone ? `Learn 日麻 · ${learnDone}/${LESSONS.length}` : "Learn 日麻"}</small>
+              </button>
+            )}
             <button type="button" className="ph-chip" onClick={() => setRecordOpen(true)}>
               <span>我的紀錄</span>
               <small>{record.hands ? `${record.wins} ${record.wins === 1 ? "win" : "wins"} / ${record.hands}` : "No hands yet"}</small>
@@ -154,6 +181,7 @@ export function PlayHome({
           </div>
         </nav>
 
+        {learnSheet && onLearn && <LearnSheet onPick={onLearn} onClose={() => setLearnSheet(false)} />}
         {recordOpen && <RecordSheet record={record} onReset={setRecord} onClose={() => setRecordOpen(false)} />}
       </div>
     </div>

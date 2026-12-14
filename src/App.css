@@ -17326,3 +17326,268 @@ button.sc-stat:active {
   font-size: clamp(18px, calc(5 * var(--vh)), 26px);
 }
 
+
+/* ---- 入門 Learn 日麻 ------------------------------------------------------ */
+
+/* The coach: top centre, between the corner buttons (which stay tappable),
+   over the far side of the table - never the hand, its calls or the bar.
+   A dialog, so a press on it isn't a press on the table (see TableGL). */
+.play-coach {
+  position: absolute;
+  left: 50%;
+  top: max(0.45rem, var(--safe-top));
+  z-index: 8;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(32rem, calc(100% - 19rem));
+  min-width: min(17rem, 100%);
+  max-height: calc(52 * var(--vh));
+  overflow-y: auto;
+  padding: 0.55rem 0.8rem 0.6rem;
+  border-radius: 0.9rem;
+  background: rgba(12, 40, 26, 0.94);
+  box-shadow:
+    inset 0 0 0 1px rgba(233, 196, 106, 0.55),
+    0 0.6rem 1.6rem rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: clamp(0.78rem, calc(3.4 * var(--vh)), 0.9rem);
+  line-height: 1.35;
+}
+
+.play-coach.is-waiting {
+  opacity: 0.8;
+}
+
+.play-coach-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+
+.play-coach-count {
+  flex-shrink: 0;
+  color: var(--play-gold, #e9c46a);
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.play-coach-head strong {
+  font-size: 1em;
+}
+
+.play-coach-text {
+  margin: 0;
+}
+
+.play-coach-why {
+  margin: 0.35rem 0 0;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.5rem;
+  background: rgba(255, 107, 90, 0.18);
+  color: #ffd2cb;
+}
+
+.play-coach-why.is-right {
+  background: rgba(120, 220, 150, 0.16);
+  color: #c9f5d6;
+}
+
+.play-coach-quiz {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+
+.play-coach-option {
+  flex: 1 1 auto;
+  min-width: 4rem;
+  padding: 0.4rem 0.7rem;
+  border: none;
+  border-radius: 0.6rem;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+}
+
+.play-coach-option.is-right {
+  background: rgba(120, 220, 150, 0.3);
+  box-shadow: inset 0 0 0 1px rgba(120, 220, 150, 0.8);
+}
+
+.play-coach-option.is-wrong {
+  background: rgba(255, 107, 90, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(255, 107, 90, 0.7);
+}
+
+.play-coach-next {
+  display: block;
+  margin: 0.45rem 0 0 auto;
+  padding: 0.4rem 1.1rem;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--play-gold, #e9c46a);
+  color: #1c1c1e;
+  font: inherit;
+  font-weight: 700;
+}
+
+/* The hand's end: the coach's word on the result card (a quiz there too). */
+.play-result-coach p {
+  margin: 0;
+}
+
+.play-result-coach .play-coach-why {
+  margin-top: 0.35rem;
+}
+
+.play-result-coach .play-coach-option:not(.is-right):not(.is-wrong) {
+  color: inherit;
+  background: rgba(127, 127, 127, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.35);
+}
+
+.play-result-coach {
+  align-self: stretch;
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.6rem;
+  background: rgba(233, 196, 106, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(233, 196, 106, 0.4);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+/* Play's home: 入門 beside the record and sound chips. */
+.ph-minor.has-learn {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.ph-chip.is-learn span {
+  color: var(--play-gold, #e9c46a);
+}
+
+/* The lesson list. */
+.learn-sheet {
+  width: min(30rem, 100%);
+  box-sizing: border-box;
+}
+
+.learn-bg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.learn-bg-choice {
+  display: grid;
+  justify-items: start;
+  gap: 0.1rem;
+  padding: 0.6rem 0.75rem;
+  border: none;
+  border-radius: 0.8rem;
+  background: var(--surface-2, rgba(0, 0, 0, 0.05));
+  box-shadow: inset 0 0 0 1px var(--border, rgba(0, 0, 0, 0.12));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.learn-bg-choice.is-on {
+  box-shadow: inset 0 0 0 2px var(--accent, #2a6);
+}
+
+.learn-bg-zh {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.learn-bg-choice small,
+.learn-lesson small {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.learn-note {
+  grid-column: 1 / -1;
+  margin: 0.6rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.learn-list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learn-lesson {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 0.8rem;
+  background: var(--surface-2, rgba(0, 0, 0, 0.05));
+  box-shadow: inset 0 0 0 1px var(--border, rgba(0, 0, 0, 0.12));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.learn-lesson.is-next {
+  box-shadow: inset 0 0 0 2px var(--play-gold, #e9c46a);
+}
+
+.learn-num {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: rgba(233, 196, 106, 0.2);
+  font-weight: 800;
+}
+
+.learn-lesson.is-done .learn-num {
+  background: var(--accent, #2a6);
+  color: #fff;
+}
+
+.learn-lesson-text {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.learn-lesson-text strong span {
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.learn-change {
+  margin-top: 0.6rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent, #2a6);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* 入門: Finish waits for the lesson's last step (a quiz on the card first). */
+.play-result-actions .play-next:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

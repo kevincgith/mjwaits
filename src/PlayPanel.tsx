@@ -163,6 +163,8 @@ import { learnedClaim, learnedTurnMove, type LearnedBot } from "./lib/ml/policy"
 import { seatColours } from "./lib/seatColours";
 import { claimDecisionAction, encodeObservation, legalActions, turnMoveAction } from "./lib/ml/encode";
 import { countRecorded, exportRecorded, finishHand, recordDecision } from "./lib/ml/recorder";
+import { gateClaim, gateTurn, holdsTable, lessonBotTurn, litKinds, missedWinWhy, offeredClaims, say as coachSay, stepReady, stepsFor, turnButtons, type LessonPlay, type Step } from "./learn/coach";
+import { dealLesson } from "./learn/rig";
 
 const WIND_CHARS = ["", "東", "南", "西", "北"];
 // The table's tiles drawn by WebGL: three.js and all, loaded in its own part.
@@ -1284,11 +1286,14 @@ export function PlayPanel({
   online,
   fresh,
   quick,
+  lesson,
 }: {
   onExit: () => void;
   online?: OnlinePlay;
   fresh?: boolean;
   quick?: boolean;
+  /** 入門: a lesson's table - dealt as it's laid out, never saved, the coach saying what to do. */
+  lesson?: LessonPlay;
 }) {
   // The status bar in the table's dark room while it's up.
   useEffect(() => holdStatusBar(STATUS_TABLE), []);
@@ -1304,12 +1309,14 @@ export function PlayPanel({
     pendingSave.current?.();
     leaveTable();
   };
-  const resume = fresh ? null : saved;
+  // (A lesson deals its own table, and the game kept here stays as it is.)
+  const resume = fresh || lesson ? null : saved;
   // A fresh table deals its first hand with the table's own rules - 截胡 or
   // 一炮多響, and which rounds swap (a 東 round that swaps swaps from the
   // first deal; dealt without them, it didn't).
   const [localGame, setGame] = useState<GameState>(
     () =>
+      (lesson ? dealLesson(lesson.lesson.rig) : null) ??
       resume?.game ??
       newGame({
         multiWin: saved?.multiWinSet ? (saved.multiWin ?? true) : true,
@@ -1325,6 +1332,49 @@ export function PlayPanel({
   // Online: this seat's view, turned so you're at seat 0.
   const net = useMemo(() => (online?.table.view ? seatState(online.table.view) : null), [online?.table]);
   const game = net?.game ?? localGame;
+  // 入門: the lesson's steps for what the learner already plays, and the one
+  // up now - its moment come (stepReady), or the table playing on to it.
+  const lessonSteps = useMemo(() => (lesson ? stepsFor(lesson.lesson, lesson.bg) : []), [lesson]);
+  const [stepIx, setStepIx] = useState(0);
+  const step: Step | undefined = lesson ? lessonSteps[stepIx] : undefined;
+  const stepUp = !!step && stepReady(step, game);
+  // (Reading, a quiz or Finish: the table waits.)
+  const lessonHold = stepUp && holdsTable(step!);
+  // Why the last tap wasn't the one - till the next step.
+  const [coachWhy, setCoachWhy] = useState<string | null>(null);
+  const [quizPick, setQuizPick] = useState<number | null>(null);
+  const nextStep = () => {
+    setStepIx((i) => i + 1);
+    setCoachWhy(null);
+    setQuizPick(null);
+  };
+  const lit = useMemo(() => litKinds(step, game), [step, game]);
+  // (On the result card the coach sits under the score: brought into view as each step comes up.)
+  const [resultCoachAt, setResultCoachAt] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    resultCoachAt?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [resultCoachAt, stepIx]);
+  // A step's quiz and Next - on the coach panel, or the result card once the hand's over.
+  const coachAnswers =
+    lesson && step ? (
+      <>
+        {step.act.kind === "quiz" && (
+          <div className="play-coach-quiz">
+            {step.act.options.map((o, i) => (
+              <button key={i} type="button" className={`play-coach-option${quizPick === i ? (o.right ? " is-right" : " is-wrong") : ""}`} onClick={() => setQuizPick(i)}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {step.act.kind === "quiz" && quizPick !== null && <p className={`play-coach-why${step.act.options[quizPick].right ? " is-right" : ""}`}>{coachSay(step.act.options[quizPick].why, lesson.bg)}</p>}
+        {(step.act.kind === "next" || (step.act.kind === "quiz" && quizPick !== null && step.act.options[quizPick].right)) && (
+          <button type="button" className="play-coach-next" onClick={nextStep}>
+            Next ›
+          </button>
+        )}
+      </>
+    ) : null;
   // The style's unit after a number (番, or another style's own).
   const unit = STYLE_LABEL[gameStyle(game)].unit;
   // What a declaration of ready is called: 叮, or JP's 立直 (riichiRules).
@@ -1377,13 +1427,14 @@ export function PlayPanel({
   useEffect(() => dropPendingSays, []);
   // When this table opened: anything the table said before then (a reaction, a refusal) is old news.
   const openedAt = useRef(Date.now());
-  const [hint, setHint] = useState(() => saved?.hint ?? false);
-  const [timer, setTimer] = useState<TimerSetting>(() => saved?.timer ?? 0);
+  // (A lesson: no advisor's hint, no clock - the coach lights the tiles.)
+  const [hint, setHint] = useState(() => !lesson && (saved?.hint ?? false));
+  const [timer, setTimer] = useState<TimerSetting>(() => (lesson ? 0 : (saved?.timer ?? 0)));
   // One-tap discard: a single tap throws the tile (off: tap to lift, tap again).
-  const [oneTap, setOneTap] = useState(() => saved?.oneTap ?? false);
+  const [oneTap, setOneTap] = useState(() => !lesson && (saved?.oneTap ?? false));
   // 聽 Waits: when you're ready - or a tile lifted to throw would leave you
   // ready - what you'd wait on, and what each would be worth.
-  const [showWaits, setShowWaits] = useState(() => saved?.waits ?? true);
+  const [showWaits, setShowWaits] = useState(() => !lesson && (saved?.waits ?? true));
   // 見牌 Seen copies: a tile held a moment greys every other tile
   // in the ponds - its copies already out stand out.
   const [seenCopies, setSeenCopies] = useState(() => saved?.seenCopies ?? true);
@@ -1412,7 +1463,7 @@ export function PlayPanel({
   // keeps only what you'd change as you play). Opened for a new game - from
   // Play's home, or New game in the menu. Nothing set there touches the game
   // in progress till 開局 Start (Back puts it all back).
-  const [setupOpen, setSetupOpen] = useState(() => !!fresh && !online && !quick);
+  const [setupOpen, setSetupOpen] = useState(() => !!fresh && !online && !quick && !lesson);
   // 一炮多響: a table setting, kept on the game itself so it carries hand to hand.
   // A new game has it on unless you've picked it since that became the
   // default (an off from before then isn't kept); a game resumed keeps its own.
@@ -2074,7 +2125,8 @@ export function PlayPanel({
   // talk - never a win, 叮 or call).
   const hushed = (kind: keyof Speech, hush: number) => {
     const talk = getTalk();
-    return talk === "off" || (talk === "quiet" && !["call", "win", "selfDraw", "bigWin", "riichi", "robKong"].includes(kind) && hush < 0.5);
+    // (A lesson's bots say nothing: the coach does the talking.)
+    return !!lesson || talk === "off" || (talk === "quiet" && !["call", "win", "selfDraw", "bigWin", "riichi", "robKong"].includes(kind) && hush < 0.5);
   };
   // A line picked (pickLine) - in a bubble that stays as long as it takes
   // to read, and aloud if that's on.
@@ -2278,8 +2330,8 @@ export function PlayPanel({
     // (Nor saved while a new game's being set up: the game there stays as it
     // was till 開局 Start - a new one opened from Play's home isn't saved
     // over the one there till then. What was waiting from before goes now.)
-    // (An online table's game isn't this device's: the one kept here stays as it is.)
-    if (online) return;
+    // (An online table's game isn't this device's: the one kept here stays as it is. Nor a lesson's.)
+    if (online || lesson) return;
     if (!ledgerStarted.current || setupOpen) return void pendingSave.current?.();
     const data: Saved = { game: localGame, totals: localTotals, hint, timer, opponents, randomOpponents, speed, oneTap, seenCopies, dingMarks, sortOrder, waits: showWaits, record, multiWin, multiWinSet, fanXue, baoZimo, secondChance: secondChanceOn, peeking: peekingOn, swapRules, jackpot, fun: funLevel, style: playStyle, ledger: localLedger };
     // (Not saved: still waiting - tried again on leaving, or the next change.)
@@ -2721,8 +2773,9 @@ export function PlayPanel({
   // The bots' claims on the current discard are decided as soon as it lands
   // (they can't see what the human will do).
   const botDecisions = useMemo(
-    () => (!online && game.phase.kind === "claims" ? Array.from({ length: SEATS }, (_, seat) => (seat === HUMAN ? null : botClaimFor(game, seat, bots[seat]!))) : null),
-    [game, bots, online]
+    // (A lesson's bots never call: its wall is laid out with no calls but yours.)
+    () => (!online && game.phase.kind === "claims" ? Array.from({ length: SEATS }, (_, seat) => (seat === HUMAN || lesson ? null : botClaimFor(game, seat, bots[seat]!))) : null),
+    [game, bots, online, lesson]
   );
   // Your calls on it - none once a bot's call beats anything you could make
   // (your run when one pungs): you're not waited for. (A learned bot's call
@@ -2754,10 +2807,13 @@ export function PlayPanel({
   const onlineBeat = online?.table.kongBeat ?? null;
   const inBeat = online ? !!onlineBeat : !!kongBeat;
   const beatMs = useMemo(() => (onlineBeat ? Math.max(0, Math.min(KONG_BEAT_MS, onlineBeat.endsAt - Date.now())) : KONG_BEAT_MS), [onlineBeat]);
-  const humanClaims = game.phase.kind === "claims" && seated && waitedOn && !outcalled && !offeredChance && !inBeat ? claimOptions(game, HUMAN) : [];
+  // (A lesson offers only the call its step teaches - the rest pass by themselves.)
+  const humanClaims = game.phase.kind === "claims" && seated && waitedOn && !outcalled && !offeredChance && !inBeat ? (lesson ? offeredClaims(step, game).claims : claimOptions(game, HUMAN)) : [];
   // Calls you'd have but for passing one up (過水, a passed pung): shown
   // greyed while the discard's on the table, not taken.
-  const barredCalls = game.phase.kind === "claims" && seated && !autoplay ? barredClaims(game, HUMAN) : [];
+  // (A lesson shows only a win you can't take - 振聽, or (its own) no 役 - when its step points at it.)
+  const lessonMissed = !!lesson && !!step && step.at === "missedWin" && stepUp;
+  const barredCalls = game.phase.kind === "claims" && seated && !autoplay ? (lesson ? (lessonMissed ? [{ kind: "win" } as Claim] : []) : barredClaims(game, HUMAN)) : [];
   const claimTile = game.phase.kind === "claims" ? game.phase.tile : null;
 
 
@@ -2860,7 +2916,9 @@ export function PlayPanel({
   // replacement's drawn. Free unless you end with less than you first called
   // (see takeBackCosts).
   // (Online, the table keeps your call and says when it can go back.)
-  const canRetract = online
+  const canRetract = lesson
+    ? false
+    : online
     ? !!online.table.options?.turn?.retract || !!online.table.options?.retract
     : playFeatures(game).takeBack !== false && ((!!kongBeat && !kongBeat.stands) ||
       (!!lastCall &&
@@ -3294,7 +3352,10 @@ export function PlayPanel({
   // Tiles you can't throw right now: 食替, a locked 叮 hand's anything-but-
   // the-draw, and, with 叮 armed, anything that wouldn't leave you ready.
   const forced = myTurn ? riichiForcedDiscard(game) : null;
-  const riichiTiles = useMemo(() => (myTurn ? riichiDiscards(game, HUMAN) : []), [game, myTurn]);
+  // (No 立直 in the first lessons: it has a lesson of its own.)
+  // (A lesson shows 立直 only on the step that teaches it.)
+  const lessonRiichi = !!lesson && turnButtons(step, game).riichi;
+  const riichiTiles = useMemo(() => (myTurn && (!lesson || lessonRiichi) ? riichiDiscards(game, HUMAN) : []), [game, myTurn, lesson, lessonRiichi]);
   const isForbidden = (t: Tile) =>
     forbidden.some((f) => sameTile(f, t)) || (forced !== null && !sameTile(forced, t)) || (riichiArmed && !riichiTiles.some((r) => sameTile(r, t)));
   // Out of time on your turn (see the turn timer) - read as it runs out, so a
@@ -3330,6 +3391,15 @@ export function PlayPanel({
       setRiichiArmed(false);
       return;
     }
+    if (lesson) {
+      const why = gateTurn(step, game, move, lesson.bg);
+      if (why) {
+        setCoachWhy(why);
+        setSelected(null);
+        return;
+      }
+      nextStep();
+    }
     recordMine(0, turnMoveAction(move));
     if (move.kind === "selfDraw") showBurst(HUMAN, "自摸");
     else if (move.kind === "flowerWin") showBurst(HUMAN, "花糊");
@@ -3352,7 +3422,7 @@ export function PlayPanel({
       return () => window.clearTimeout(id);
     }
     // (Nothing moves while a new game's rules are being set.)
-    if (rolling || swapRolling || setupOpen) return;
+    if (rolling || swapRolling || setupOpen || lessonHold) return;
     const phase = game.phase;
     // The swapping done, the hand starts once its last rows have joined
     // their hands.
@@ -3433,7 +3503,8 @@ export function PlayPanel({
       let timer = 0;
       const think = window.setTimeout(() => {
         const waited = performance.now() - asked;
-        const { move: m, difficulty } = botTurnFor(game, phase.seat === HUMAN ? autoBot : bots[phase.seat]!);
+        // (A lesson's bots throw what they draw: the wall's laid out for it.)
+        const { move: m, difficulty } = lesson && phase.seat !== HUMAN ? { move: lessonBotTurn(game)!, difficulty: 0.2 } : botTurnFor(game, phase.seat === HUMAN ? autoBot : bots[phase.seat]!);
         timer = window.setTimeout(() => {
           if (m.kind === "selfDraw" || m.kind === "flowerWin") {
             showBurst(phase.seat, m.kind === "flowerWin" ? "花糊" : "自摸");
@@ -3474,7 +3545,7 @@ export function PlayPanel({
     const id = window.setTimeout(move, delay * SPEEDS[speed].factor);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [game, rolling, swapRolling, swapFlying, swapJoining, swapSettling, swapAirborne, myTurn, autoplay, setupOpen]);
+  }, [game, rolling, swapRolling, swapFlying, swapJoining, swapSettling, swapAirborne, myTurn, autoplay, setupOpen, lessonHold]);
 
   // The turn timer (off by default): runs only while the human has to
   // decide, and on running out passes on a call or throws the drawn tile.
@@ -3689,14 +3760,14 @@ export function PlayPanel({
 
   // (A winning hand worth a win at this table - HK's 起糊 too. Online the
   // view carries the style and its rules, and the server checks again.)
-  const canSelfDraw = myTurn && seatCanSelfDraw(game, HUMAN);
+  const canSelfDraw = myTurn && (lesson ? turnButtons(step, game).selfDraw : seatCanSelfDraw(game, HUMAN));
   // 花糊: on the bonus tile that makes your 7th or 8th flower, before it's
   // replaced (or a hand dealt seven, at its first draw).
   const canFlowerWin = (myTurn || myFlowerPause) && seatCanFlowerWin(game, HUMAN);
   // 九種九牌 (a match's abortive draws, JP): call the hand off on your first draw.
-  const canNine = myTurn && canAbortNine(game, HUMAN);
-  const selfDrawGrey = myTurn && !autoplay && selfDrawBarred(me, game);
-  const myKongs = myTurn && liveTilesLeft(game) > 0 ? kongOptions(me, game.phase, game) : [];
+  const canNine = myTurn && !lesson && canAbortNine(game, HUMAN);
+  const selfDrawGrey = myTurn && !autoplay && !lesson && selfDrawBarred(me, game);
+  const myKongs = myTurn && liveTilesLeft(game) > 0 && (!lesson || turnButtons(step, game).kong) ? kongOptions(me, game.phase, game) : [];
 
 
   // `dragged`: a press carried along your row onto this tile - with
@@ -3708,6 +3779,19 @@ export function PlayPanel({
     setPressed(index);
     if (dropped) setSelected(null);
   };
+  // A call from its button (the table's own passes go straight to resolve):
+  // in a lesson, only the one its step teaches.
+  const callClaim = (c: Claim | null) => {
+    if (lesson) {
+      const why = gateClaim(step, c, lesson.bg);
+      if (why) {
+        setCoachWhy(why);
+        return;
+      }
+      nextStep();
+    }
+    void resolve(c);
+  };
   const tapTile = (index: number, dragged = false) => {
     if (rolling) return;
     if (swapGiving) {
@@ -3718,6 +3802,15 @@ export function PlayPanel({
       return;
     }
     if (!myTurn || isForbidden(handTiles[index])) return;
+    // 入門: a tile the step doesn't want isn't even lifted - the coach says why.
+    if (lesson) {
+      const why = gateTurn(step, game, { kind: "discard", tile: handTiles[index], ...(riichiArmed ? { riichi: true } : {}) }, lesson.bg);
+      if (why) {
+        setCoachWhy(why);
+        setSelected(null);
+        return;
+      }
+    }
     // One-tap throws straight away - except when declaring 叮, which always
     // takes the confirming second tap.
     if ((selected === index && !dragged) || (oneTap && !riichiArmed)) doTurn({ kind: "discard", tile: handTiles[index], ...(riichiArmed ? { riichi: true } : {}) });
@@ -4388,10 +4481,11 @@ export function PlayPanel({
         // places they name are other tiles' for a moment.)
         // (A finger held on one of yours lifts that one instead.)
         selected: (pressing ? pressed === i : selected === i) || (swapGiving && swapHand.includes(i)),
-        hint: i === hintIndex,
+        // (入門: the tiles a step points at lit, the rest dimmed.)
+        hint: i === hintIndex || (t !== BLANK && lit.has(tileKey(t))),
         ready: t !== BLANK && readyKinds.has(tileKey(t)) && !isForbidden(t),
         danger: hint && myTurn && dangerous.has(tileKey(t)),
-        barred: isForbidden(t),
+        barred: isForbidden(t) || (lit.size > 0 && (t === BLANK || !lit.has(tileKey(t)))),
         winner: i === winIndex,
         enabled: (myTurn || swapGiving) && !isForbidden(t) && !autoplay,
       })),
@@ -4433,6 +4527,8 @@ export function PlayPanel({
               <path d="M15 5l-7 7 7 7" />
             </svg>
           </button>
+          {/* (A lesson has no game menu: its table is the lesson's.) */}
+          {!lesson && (
           <button type="button" className="play-icon-button" onClick={() => {
               setMenuOpen((o) => !o);
               setConfirmNew(false);
@@ -4441,6 +4537,7 @@ export function PlayPanel({
               <path d="M5 7h14M5 12h14M5 17h14" />
             </svg>
           </button>
+          )}
           {/* Online: quick reactions for the table, and who's watching. */}
           {online && seated && (
             <button type="button" className={`play-icon-button${reacting ? " is-on" : ""}`} onClick={() => {
@@ -4713,7 +4810,7 @@ export function PlayPanel({
         </div>
         {/* 自動, 記牌器 and 戰況, top right. */}
         <div className="play-corner is-right">
-          {seated && (
+          {seated && !lesson && (
             <button
               type="button"
               className={`play-icon-button${autoplay ? " is-on" : ""}`}
@@ -4772,6 +4869,29 @@ export function PlayPanel({
             hands the table stops and asks - a tap from anyone deals on. */}
         {/* The host: someone watching asks to see every hand. */}
         {online && <SeeAllRequests table={online.table} send={online.send} />}
+        {/* 入門: the coach - what to do now, why a tap wasn't it, a quiz. (Over the hand's end, the result card says it.) */}
+        {lesson && step && game.phase.kind !== "over" && (
+          <div className={`play-coach${stepUp ? "" : " is-waiting"}`} role="dialog" aria-label="Lesson">
+            <div className="play-coach-head">
+              <span className="play-coach-count">
+                {lesson.lesson.zh} · {stepIx + 1}/{lessonSteps.length}
+              </span>
+              {stepUp && step.title && <strong>{coachSay(step.title, lesson.bg)}</strong>}
+            </div>
+            {stepUp ? (
+              <p className="play-coach-text">{coachSay(step.text, lesson.bg)}</p>
+            ) : (
+              <p className="play-coach-text">{step.at === "myClaim" || step.at === "myRon" || step.at === "missedWin" ? "Watch what the others throw…" : "The others play in turn…"}</p>
+            )}
+            {coachWhy && <p className="play-coach-why">{coachWhy}</p>}
+            {stepUp && coachAnswers}
+            {stepUp && step.act.kind === "finish" && (
+              <button type="button" className="play-coach-next" onClick={lesson.onDone}>
+                Finish lesson ✓
+              </button>
+            )}
+          </div>
+        )}
         {online?.table.asking && online.table.phase === "playing" && (
           <div className="play-asking" role="dialog" aria-label="Still watching?">
             <strong>Still watching?</strong>
@@ -4853,7 +4973,7 @@ export function PlayPanel({
               {chowChoice && chows.length > 1 ? (
                 <>
                   {chows.map((c, i) => (
-                    <button key={i} type="button" className="play-call is-chow-shape" onClick={() => resolve(c)} aria-label={`Chow with ${c.tiles.map(tileLabel).join(" and ")}`}>
+                    <button key={i} type="button" className="play-call is-chow-shape" onClick={() => callClaim(c)} aria-label={`Chow with ${c.tiles.map(tileLabel).join(" and ")}`}>
                       {sortTiles([...c.tiles, game.phase.kind === "claims" ? game.phase.tile : c.tiles[0]]).map((t, j) => (
                         <TileGlyphSpan key={j} tile={t} />
                       ))}
@@ -4915,7 +5035,7 @@ export function PlayPanel({
                       {furitenBar ? "Cancel" : "取消"}
                     </button>
                   )}
-                  {riichiTiles.length === 0 && myTurn && !autoplay && riichiBarred(game, HUMAN) && (
+                  {riichiTiles.length === 0 && myTurn && !autoplay && !lesson && riichiBarred(game, HUMAN) && (
                     <button
                       type="button"
                       className={`play-call is-riichi is-barred${riichiWord.length > 1 ? " is-long" : ""}`}
@@ -4957,17 +5077,17 @@ export function PlayPanel({
                     </button>
                   ))}
                   {otherClaims.map((c, i) => (
-                    <button key={i} type="button" className={`play-call${c.kind === "win" ? " is-win" : ""}`} onClick={() => resolve(c)}>
+                    <button key={i} type="button" className={`play-call${c.kind === "win" ? " is-win" : ""}`} onClick={() => callClaim(c)}>
                       {claimLabel(c)}
                     </button>
                   ))}
                   {barredCalls.filter((c) => c.kind !== "chow").map((c) => (
-                    <button key={`barred-${c.kind}`} type="button" className={`play-call is-barred${c.kind === "win" ? " is-win" : ""}`} disabled title={barredWhy(c, me, gameFeats, claimTile)} aria-label={`${claimLabel(c)} - ${barredWhy(c, me, gameFeats, claimTile)}`}>
+                    <button key={`barred-${c.kind}`} type="button" className={`play-call is-barred${c.kind === "win" ? " is-win" : ""}`} disabled title={lessonMissed ? missedWinWhy(game) : barredWhy(c, me, gameFeats, claimTile)} aria-label={`${claimLabel(c)} - ${lessonMissed ? missedWinWhy(game) : barredWhy(c, me, gameFeats, claimTile)}`}>
                       {claimLabel(c)}
                     </button>
                   ))}
                   {chows.length > 0 && (
-                    <button type="button" className="play-call" onClick={() => (chows.length === 1 ? resolve(chows[0]) : setChowChoice(true))}>
+                    <button type="button" className="play-call" onClick={() => (chows.length === 1 ? callClaim(chows[0]) : setChowChoice(true))}>
                       上
                     </button>
                   )}
@@ -4977,7 +5097,7 @@ export function PlayPanel({
                     </button>
                   )}
                   {humanClaims.length > 0 && (
-                    <button type="button" className="play-call is-pass" onClick={() => resolve(null)}>
+                    <button type="button" className="play-call is-pass" onClick={() => callClaim(null)}>
                       過
                     </button>
                   )}
@@ -5426,6 +5546,13 @@ export function PlayPanel({
                   {online.table.shown.includes(online.table.you!) ? "亮牌 Shown ✓" : "亮牌 Show my hand"}
                 </button>
               )}
+              {lesson && step && stepUp && (
+                <div className="play-result-coach" ref={setResultCoachAt}>
+                  {step.title && <strong>{coachSay(step.title, lesson.bg)}</strong>}
+                  <p>{coachSay(step.text, lesson.bg)}</p>
+                  {coachAnswers}
+                </div>
+              )}
               <div className="play-result-actions">
                 <button type="button" className="play-view-table" onClick={() => setResultHidden(true)} data-back-close="">
                   View table
@@ -5435,7 +5562,11 @@ export function PlayPanel({
                     回顧 Review
                   </button>
                 )}
-                {seated && (
+                {seated && lesson ? (
+                  <button type="button" className="play-next" disabled={step?.act.kind !== "finish"} onClick={lesson.onDone}>
+                    Finish lesson ✓
+                  </button>
+                ) : seated && (
                   <button type="button" className="play-next" disabled={meReady} onClick={nextHandWithSurrenders}>
                     {meReady ? "Ready ✓" : result.gameEnd ? "New match" : "Next hand"}
                   </button>
