@@ -51,7 +51,7 @@ export const luckLesson: Lesson = {
       title: "暗槓",
       light: "8m",
       text: "The fourth 8萬. Tap 槓 - a replacement comes off the back of the wall.",
-      more: "A closed kong (暗槓) keeps your hand closed. It's still one set - the replacement from the back of the wall makes up its fourth tile.",
+      more: "A closed kong (暗槓) keeps your hand closed. It's still one set, but of four tiles - so you draw a replacement from the back of the wall to keep your count.",
       act: { kind: "concealedKong", why: "Make the kong - tap 槓." },
     },
     {

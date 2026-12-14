@@ -126,7 +126,7 @@ describe("入門 lessons", () => {
     expect(g.phase.result.deltas[1]).toBe(-5800);
   });
 
-  it("lesson 9: 南 declares 立直 on his 2nd throw; you throw only 現物 after", () => {
+  it("防守: 南 declares 立直 on his 2nd throw; you throw only 現物 after", () => {
     const { g } = playThrough("defence", "hktw");
     expect(g.players[1].riichi).toBeTruthy();
     expect(g.players[1].discards.map((t) => t.suit + t.rank).slice(0, 2)).toEqual(["m4", "z6"]);
@@ -134,7 +134,7 @@ describe("入門 lessons", () => {
     expect(mine.slice(2).sort()).toEqual(["m4", "t9"]);
   });
 
-  it("lesson 10: 役牌 中, 1500 from 北", () => {
+  it("役牌: 役牌 中, 1500 from 北", () => {
     const { g } = playThrough("match", "both");
     expect(winner(g)).toBe(HUMAN);
     expect(lines(g)).toEqual({ chun: 1 });

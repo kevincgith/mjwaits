@@ -47,8 +47,8 @@ export const ippatsuLesson: Lesson = {
       text: "Not ready yet - one tile short. Throw a wind.",
       more: {
         all: "立直 on your very first throw, with no call before it, is 雙立直: 2 飜, not 1. You can't here - the hand isn't ready.",
-        hktw: "Your 天叮 / 地叮: 立直 on your very first throw, with no call before it, is 雙立直 - 2 飜, not 1. You can't here - the hand isn't ready.",
-        both: "Like 港台's 天叮 / 地叮: 立直 on your very first throw, with no call before it, is 雙立直 - 2 飜, not 1. You can't here - the hand isn't ready.",
+        hktw: "Like your 天叮 / 地叮: 立直 on your very first throw is 雙立直 - 2 飜, not 1 - but here a call by anyone before it spoils it, not just your own. You can't here - the hand isn't ready.",
+        both: "Like 港台's 天叮 / 地叮: 立直 on your very first throw is 雙立直 - 2 飜, not 1 - but here a call by anyone before it spoils it, not just your own. You can't here - the hand isn't ready.",
       },
       act: { kind: "discard", tiles: "2z4z", why: "Throw one of the lit winds." },
     },

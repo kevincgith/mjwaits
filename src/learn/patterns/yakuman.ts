@@ -2,7 +2,7 @@
 // You hold eleven of the thirteen 1/9/honour kinds and two simples: throw
 // the simples, draw a 9索 for the pair, wait on 白 alone, and 西 throws it.
 // 國士無雙 off a discard as dealer: 役滿, 48000 - all from 西. On the way, quizzes
-// on 清老頭 (vs 混老頭 and 純全) and 四暗刻 (自摸 vs off a discard).
+// on 清老頭 (vs a 混老頭 七對子 and 純全) and 四暗刻 (自摸 vs off a discard).
 
 import type { Lesson } from "../coach";
 
@@ -31,7 +31,7 @@ export const yakumanLesson: Lesson = {
         hktw: "國士無雙 is 十三么 in 14 tiles: the 13 kinds, one doubled - no extra set. Tap the two that don't belong.",
       },
       more: {
-        all: "A 役滿 is the top of the scale: it needs no other 役, and other 役, 符 and dora add nothing to it. 32000, or 48000 as dealer.",
+        all: "A 役滿 is the top of the scale: it needs no other 役, and ordinary 役, 符 and dora add nothing to it (only a second 役滿 does). 32000, or 48000 as dealer.",
         hk: "As 十三么 is 爆棚 in 港式, a 役滿 is 日麻's limit: 32000, 48000 as dealer. It needs no other 役, and dora add nothing to it.",
         hktw: "港台's 十三么 also needs a set - 17 tiles at the win; 日麻's is the 14 alone. A 役滿 is the limit: 32000, 48000 as dealer - no 符, no dora on top.",
       },
@@ -76,7 +76,7 @@ export const yakumanLesson: Lesson = {
         kind: "quiz",
         options: [
           { tiles: "111m999m111t999b99t", right: true, why: { all: "Right - only 1s and 9s: 清老頭, a 役滿 open or closed.", hk: "Right - 清老頭, your 清么九: a 役滿 here too, open or closed." } },
-          { tiles: "111m999m111t777z99t", why: { all: "No - one honour set makes it 混老頭: 2飜, with 對對和 and 白. Not a 役滿.", hk: "No - with an honour it's 混老頭 (your 混么九): 2飜, with 對對和 and 白. Not a 役滿." } },
+          { tiles: "11m99m11t99t11b55z77z", why: { all: "No - seven pairs of 1s, 9s and honours: 混老頭, 2飜, with 七對子. Not a 役滿.", hk: "No - with honours it's 混老頭 (your 混么九): 2飜, with 七對子. Not a 役滿." } },
           { tiles: "123m789m111t999b99t", why: "No - runs with a 1 or 9 are a 帶么 hand: 純全帶么九, 3飜 closed. Not a 役滿." },
         ],
       },
