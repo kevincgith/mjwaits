@@ -182,11 +182,11 @@ const samePick = (a: PickTarget, b: PickTarget) =>
   a.on === b.on && (a.on === "seat" ? a.seat === (b as { seat: number }).seat : a.index === (b as { index: number }).index && (a.on === "hand" || a.seat === (b as { seat: number }).seat));
 
 /** A tap on a pick step: right (and is that all?), or why not. */
-export function gatePick(step: Step | undefined, t: PickTarget, picked: PickTarget[], bg: Background): { ok: true; done: boolean } | { ok: false; why: string } {
+export function gatePick(step: Step | undefined, t: PickTarget, picked: PickTarget[], bg: Background): { ok: true; done: boolean } | { ok: false; why: string; again?: true } {
   const a = step?.act;
   if (!a || a.kind !== "pick") return { ok: false, why: "Not now." };
   const no = { ok: false as const, why: a.wrong ? say(a.wrong, bg) : "Not that one - look again." };
-  if (picked.some((p) => samePick(p, t))) return { ok: false, why: "Already picked - tap another." };
+  if (picked.some((p) => samePick(p, t))) return { ok: false, why: "Already picked - tap another.", again: true };
   if (t.on !== a.on) return no;
   if (t.on === "seat") {
     if (!(a.seats ?? []).includes(t.seat)) return no;
@@ -214,6 +214,70 @@ export function intendedPicks(step: Step, g: GameState): PickTarget[] {
     if (out.length < n && (!want || want.has(pickKey(tile)))) out.push({ on: "hand", index, tile });
   });
   return out;
+}
+
+/** Wrong tries on a step before the table shows its answer. */
+export const MISSES_TO_REVEAL = 2;
+
+/**
+ * The answer, shown on the table once a step has been missed enough: the hand
+ * tiles, pond tiles or name cards still to tap, the quiz's right option, or
+ * the button to press. Null when there's nothing to point at (reading steps,
+ * a discard - its tiles are lit already).
+ */
+export interface Reveal {
+  hand?: number[];
+  /** Table ids, `pond:<side>:<i>`. */
+  pond?: string[];
+  seats?: number[];
+  option?: number;
+  button?: "pung" | "chow" | "kong" | "win" | "pass" | "selfDraw" | "concealedKong" | "riichi";
+  /** Where to look, for the coach's line ("" for none). */
+  say: string;
+}
+
+/**
+ * Does a refusal count toward the reveal? A wrong tap, throw or call does; a
+ * tap on the table while the step waits on a note, quiz or tap elsewhere
+ * doesn't (the quiz counts its own wrong answers), nor a re-tap of a picked tile.
+ */
+export function countsAsMiss(step: Step | undefined, kind: "move" | "pick" | "again"): boolean {
+  if (!step || kind === "again") return false;
+  return kind === "pick" ? step.act.kind === "pick" : !holdsTable(step);
+}
+
+/**
+ * `hand`: your tiles in the order the table shows them (picked hand indices
+ * are in that order too); `riichiArmed`: 立直 tapped already - its tiles are
+ * lit, so nothing more to show.
+ */
+export function revealFor(step: Step | undefined, g: GameState, picked: PickTarget[], opts: { hand?: Tile[]; riichiArmed?: boolean } = {}): Reveal | null {
+  if (!step || !stepReady(step, g)) return null;
+  const a = step.act;
+  if (a.kind === "riichi" && opts.riichiArmed) return null;
+  if (a.kind === "quiz") {
+    const option = a.options.findIndex((o) => o.right);
+    // (No line for a quiz: the marked option says it, and the picked one's why stays in view.)
+    return option < 0 ? null : { option, say: "" };
+  }
+  if (a.kind === "claim") return { button: a.claim, say: "Tap the ringed button." };
+  if (a.kind === "selfDraw" || a.kind === "concealedKong" || a.kind === "riichi") return { button: a.kind, say: "Tap the ringed button." };
+  if (a.kind !== "pick") return null;
+  const left = (a.count ?? 1) - picked.length;
+  if (left <= 0) return null;
+  if (a.on === "seat") {
+    const seats = (a.seats ?? []).filter((seat) => !picked.some((p) => p.on === "seat" && p.seat === seat)).slice(0, left);
+    return seats.length ? { seats, say: "Here - the ringed name card." } : null;
+  }
+  const want = a.tiles ? pickKinds(a.tiles) : null;
+  if (a.on === "pond") {
+    const seat = a.seat ?? HUMAN;
+    const pond = g.players[seat].discards.flatMap((t, i) => ((!want || want.has(pickKey(t))) && !picked.some((p) => p.on === "pond" && p.seat === seat && p.index === i) ? [`pond:${SIDE[seat]}:${i}`] : [])).slice(0, left);
+    return pond.length ? { pond, say: "Here - ringed in the pond." } : null;
+  }
+  const shown = opts.hand ?? g.players[HUMAN].hand;
+  const hand = shown.flatMap((t, i) => (t.rank > 0 && (!want || want.has(pickKey(t))) && !picked.some((p) => p.on === "hand" && p.index === i) ? [i] : [])).slice(0, left);
+  return hand.length ? { hand, say: "Here - lit in your hand." } : null;
 }
 
 const NOT_NOW = "Not yet - read the note above, then tap Next.";

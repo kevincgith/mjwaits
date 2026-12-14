@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyTurnMove, canWin, claimOptions, HUMAN, kongOptions, liveTilesLeft, riichiForcedDiscard, resolveClaims, SEATS, tileCensus, type GameState } from "@mjwaits/shared/engine/game";
-import { cueFor, gateClaim, gatePick, gateTurn, intendedPicks, missedWinWhy, ringIds, holdsTable, intendedClaim, intendedTurn, lessonBotTurn, offeredClaims, say, stepReady, stepsFor, turnButtons, type Background } from "./coach";
+import { countsAsMiss, cueFor, gateClaim, gatePick, gateTurn, intendedPicks, missedWinWhy, revealFor, ringIds, holdsTable, intendedClaim, intendedTurn, lessonBotTurn, offeredClaims, say, stepReady, stepsFor, turnButtons, type Background, type PickTarget, type Step } from "./coach";
 import type { Tile } from "@mjwaits/shared/engine/mahjong";
 import { LESSONS } from "./lessons";
 import { botClaimFor, botTurnFor, profileById, seededRng } from "@mjwaits/shared/engine/bots";
@@ -59,6 +59,7 @@ function playThrough(lessonId: string, bg: Background, seed = 1) {
           for (const id of cue.lines) if (id !== "fu") expect(ids.has(id), `step ${ix}: lights "${id}", not on the card`).toBe(true);
         }
       }
+      checkReveal(step, g, bg, ix);
       if (step.act.kind === "finish") return { g, seen, steps, missed };
       if (holdsTable(step)) {
         // (A win you can't take is shown only while it's there.)
@@ -152,6 +153,54 @@ function playThrough(lessonId: string, bg: Background, seed = 1) {
   throw new Error("lesson didn't finish");
 }
 
+
+// Missed twice, the table shows the answer: one the step takes, all it still wants, and only what's on offer.
+const SIDE_NAMES = ["bottom", "right", "top", "left"];
+function shownPicks(r: ReturnType<typeof revealFor>, g: GameState, hand: Tile[]): PickTarget[] {
+  return (
+    r?.hand?.map((index) => ({ on: "hand" as const, index, tile: hand[index] })) ??
+    r?.seats?.map((seat) => ({ on: "seat" as const, seat })) ??
+    (r?.pond ?? []).map((id) => {
+      const [, side, i] = id.split(":");
+      const seat = SIDE_NAMES.indexOf(side);
+      return { on: "pond" as const, seat, index: Number(i), tile: g.players[seat].discards[Number(i)] };
+    })
+  );
+}
+function checkReveal(step: Step, g: GameState, bg: Background, ix: number) {
+  const r = revealFor(step, g, []);
+  const a = step.act;
+  if (a.kind === "quiz") expect(r?.option !== undefined && a.options[r.option].right).toBe(true);
+  else if (a.kind === "claim") {
+    expect(r?.button).toBe(a.claim);
+    const offer = offeredClaims(step, g);
+    expect(a.claim === "pass" ? offer.pass : offer.claims.some((c) => c.kind === a.claim), `step ${ix}: the ringed call isn't on offer`).toBe(true);
+  } else if (a.kind === "selfDraw" || a.kind === "concealedKong" || a.kind === "riichi") {
+    expect(r?.button).toBe(a.kind);
+    expect(turnButtons(step, g)[a.kind === "concealedKong" ? "kong" : a.kind], `step ${ix}: the ringed button isn't shown`).toBe(true);
+    // (立直 tapped already: its tiles are lit - nothing more to show.)
+    if (a.kind === "riichi") expect(revealFor(step, g, [], { riichiArmed: true })).toBeNull();
+  } else if (a.kind === "pick") {
+    const n = a.count ?? 1;
+    // (In the table's order too - sorted another way, the draw apart - the lit tiles are the wanted ones.)
+    for (const hand of [g.players[HUMAN].hand, [...g.players[HUMAN].hand].reverse()]) {
+      const shown = shownPicks(revealFor(step, g, [], { hand }), g, hand);
+      expect(shown, `step ${ix}: the reveal shows what's wanted`).toHaveLength(n);
+      shown.forEach((t, k) => expect(gatePick(step, t, shown.slice(0, k), bg)).toEqual({ ok: true, done: k === n - 1 }));
+      // (Part picked, it shows just the rest - none of the picked, each still taken; all picked, nothing.)
+      for (let k = 1; k <= n; k++) {
+        const done = shown.slice(0, k);
+        const rest = shownPicks(revealFor(step, g, done, { hand }), g, hand);
+        if (k === n) expect(revealFor(step, g, done, { hand })).toBeNull();
+        else {
+          expect(rest).toHaveLength(n - k);
+          rest.forEach((t, j) => expect(gatePick(step, t, [...done, ...rest.slice(0, j)], bg)).toEqual({ ok: true, done: j === rest.length - 1 }));
+        }
+      }
+    }
+  } else expect(r, `step ${ix}: nothing to reveal for a ${a.kind}`).toBeNull();
+}
+
 describe("入門 lessons", () => {
   // A discard step lights only tiles it lets you throw: the light marks the throw, everything else is dimmed.
   it("lights only throwable tiles on discard steps", () => {
@@ -192,6 +241,22 @@ describe("入門 lessons", () => {
     const again = gatePick(three, t6, [t6], "new");
     expect(again.ok).toBe(false);
     if (!again.ok) expect(again.why).toMatch(/Already picked/);
+    // (Flagged, so it isn't counted as a miss - a wrong tile's refusal is.)
+    expect(again).toEqual({ ok: false, why: expect.stringMatching(/Already picked/), again: true });
+    expect(gatePick(three, { on: "hand", index: 0, tile: { suit: "m", rank: 2 } as Tile }, [], "new")).not.toHaveProperty("again");
+  });
+
+  it("only a wrong try at what the step asks counts toward showing the answer", () => {
+    const steps = LESSONS.flatMap((l) => stepsFor(l, "new"));
+    const of = (k: string) => steps.find((st) => st.act.kind === k)!;
+    // (A wrong throw, call or tap counts; a re-tap of a picked tile doesn't.)
+    expect(countsAsMiss(of("discard"), "move")).toBe(true);
+    expect(countsAsMiss(of("claim"), "move")).toBe(true);
+    expect(countsAsMiss(of("pick"), "pick")).toBe(true);
+    expect(countsAsMiss(of("pick"), "again")).toBe(false);
+    // (A tile tapped while a note, quiz or tap step holds the table isn't a try at it - a quiz counts its own wrong answers.)
+    for (const k of ["quiz", "next", "finish", "pick"]) expect(countsAsMiss(of(k), "move"), k).toBe(false);
+    expect(countsAsMiss(undefined, "move")).toBe(false);
   });
 
   it("an experienced player skips the very basics", () => {

@@ -17505,6 +17505,22 @@ button.sc-stat:active {
   padding: 0 0.2rem;
 }
 
+/* (Missed twice: the answer shown - the button to press, the quiz's right option.) */
+.play-call.is-pointed {
+  box-shadow:
+    0 0 0 3px var(--play-gold, #ffd166),
+    0 0 0.9rem rgba(255, 209, 102, 0.55);
+}
+
+.play-coach-option.is-revealed {
+  box-shadow: inset 0 0 0 2px var(--play-gold, #ffd166);
+}
+
+.play-coach-why.is-reveal {
+  background: rgba(255, 209, 102, 0.14);
+  color: var(--play-gold, #ffd166);
+}
+
 .play-badge.is-pickable {
   cursor: pointer;
 }

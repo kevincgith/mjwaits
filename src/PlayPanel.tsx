@@ -163,7 +163,7 @@ import { learnedClaim, learnedTurnMove, type LearnedBot } from "./lib/ml/policy"
 import { seatColours } from "./lib/seatColours";
 import { claimDecisionAction, encodeObservation, legalActions, turnMoveAction } from "./lib/ml/encode";
 import { countRecorded, exportRecorded, finishHand, recordDecision } from "./lib/ml/recorder";
-import { cueFor, gateClaim, gatePick, gateTurn, holdsTable, lessonBotTurn, litKinds, ringIds, type PickTarget, missedWinWhy, offeredClaims, say as coachSay, stepReady, stepsFor, turnButtons, type LessonPlay, type Step } from "./learn/coach";
+import { countsAsMiss, cueFor, gateClaim, gatePick, gateTurn, holdsTable, lessonBotTurn, litKinds, MISSES_TO_REVEAL, revealFor, ringIds, type PickTarget, missedWinWhy, offeredClaims, say as coachSay, stepReady, stepsFor, turnButtons, type LessonPlay, type Step } from "./learn/coach";
 import { dealLesson, tiles as lessonTiles } from "./learn/rig";
 
 const WIND_CHARS = ["", "東", "南", "西", "北"];
@@ -1351,8 +1351,11 @@ export function PlayPanel({
   const [pickDone, setPickDone] = useState(false);
   // A step's "Why?" opened.
   const [coachMore, setCoachMore] = useState(false);
+  // Wrong tries on this step: enough, and the table shows the answer.
+  const [misses, setMisses] = useState(0);
   const nextStep = () => {
     setStepIx((i) => i + 1);
+    setMisses(0);
     setCoachWhy(null);
     setQuizPick(null);
     setPicked([]);
@@ -1368,11 +1371,17 @@ export function PlayPanel({
   const coachLowPick = step?.act.kind === "pick" && step.act.on === "seat";
   // A pick step waiting on a tap - and on what.
   const pickOn = lesson && stepUp && step?.act.kind === "pick" && !pickDone ? step.act.on : null;
+  // (A refusal while the step is up counts as a miss if it's a wrong try at what the step asks - see countsAsMiss.)
+  const refuse = (why: string, kind: "move" | "pick" | "again" = "move") => {
+    setCoachWhy(why);
+    if (stepUp && countsAsMiss(step, kind)) setMisses((m) => m + 1);
+  };
   const tryPick = (t: PickTarget) => {
     if (!lesson) return;
     const r = gatePick(step, t, picked, lesson.bg);
     if (!r.ok) {
-      setCoachWhy(r.why);
+      // (Tapping one already picked again isn't a wrong answer.)
+      refuse(r.why, r.again ? "again" : "pick");
       return;
     }
     setCoachWhy(null);
@@ -1403,7 +1412,10 @@ export function PlayPanel({
         {step.act.kind === "quiz" && (
           <div className="play-coach-quiz">
             {step.act.options.map((o, i) => (
-              <button key={i} type="button" className={`play-coach-option${quizPick === i ? (o.right ? " is-right" : " is-wrong") : ""}`} onClick={() => setQuizPick(i)}>
+              <button key={i} type="button" className={`play-coach-option${quizPick === i ? (o.right ? " is-right" : " is-wrong") : reveal?.option === i ? " is-revealed" : ""}`} onClick={() => {
+                  if (!o.right && quizPick !== i) setMisses((m) => m + 1);
+                  setQuizPick(i);
+                }}>
                 {o.tiles && (
                   <span className="play-coach-option-tiles">
                     {lessonTiles(o.tiles).map((t, j) => (
@@ -3482,7 +3494,7 @@ export function PlayPanel({
     if (lesson) {
       const why = gateTurn(step, game, move, lesson.bg);
       if (why) {
-        setCoachWhy(why);
+        refuse(why);
         setSelected(null);
         return;
       }
@@ -3763,6 +3775,10 @@ export function PlayPanel({
     return { sorted: sortTilesBy(tiles, sortOrder), drawnTile };
   }, [me.hand, drawn, myWinTile, comingToMe, swapSettling, sortOrder]); // eslint-disable-line react-hooks/exhaustive-deps
   const handTiles = useMemo(() => (handView.drawnTile ? [...handView.sorted, handView.drawnTile] : handView.sorted), [handView]);
+  // Missed twice: the answer, shown on the table (and said, in place of the refusal).
+  // (Hand indices as the table shows the row - sorted, the draw apart - as picks are.)
+  const reveal = lesson && misses >= MISSES_TO_REVEAL ? revealFor(step, game, picked, { hand: handTiles, riichiArmed }) : null;
+  const revealHand = new Set(reveal?.hand ?? []);
   // Hints: the Veteran's read of your discards - worked out once the frame
   // that shows your draw is up (it takes a while on a phone), then shown.
   // Till then, a read of this same turn if there's one: online the table's
@@ -3875,7 +3891,7 @@ export function PlayPanel({
     if (lesson) {
       const why = gateClaim(step, c, lesson.bg);
       if (why) {
-        setCoachWhy(why);
+        refuse(why);
         return;
       }
       if (step?.act.kind !== "play") nextStep();
@@ -3902,7 +3918,7 @@ export function PlayPanel({
     if (lesson) {
       const why = gateTurn(step, game, { kind: "discard", tile: handTiles[index], ...(riichiArmed ? { riichi: true } : {}) }, lesson.bg);
       if (why) {
-        setCoachWhy(why);
+        refuse(why);
         setSelected(null);
         return;
       }
@@ -4395,7 +4411,7 @@ export function PlayPanel({
   // A bot's name card - flat, over the corner of the table like a HUD.
   const badge = (seat: number) => (
     <span
-      className={`play-badge at-${SIDES[seat]}${activeSeat === seat ? " is-active" : ""}${plaqueHeld === seat ? " is-held" : ""}${cue?.seats?.includes(seat) || pickedSeats.includes(seat) ? " is-pointed" : ""}${pickOn === "seat" ? " is-pickable" : ""}`}
+      className={`play-badge at-${SIDES[seat]}${activeSeat === seat ? " is-active" : ""}${plaqueHeld === seat ? " is-held" : ""}${cue?.seats?.includes(seat) || pickedSeats.includes(seat) || reveal?.seats?.includes(seat) ? " is-pointed" : ""}${pickOn === "seat" ? " is-pickable" : ""}`}
       {...plaqueHold(seat)}
       {...(pickOn === "seat" ? { onClick: () => tryPick({ on: "seat", seat }) } : {})}
     >
@@ -4578,7 +4594,7 @@ export function PlayPanel({
     })(),
     // (入門: the pond tiles a step points at, and those you've picked.)
     ...(() => {
-      const ids = [...ringIds(cue?.ring, game), ...picked.flatMap((p) => (p.on === "pond" ? [`pond:${SIDES[p.seat]}:${p.index}`] : []))];
+      const ids = [...ringIds(cue?.ring, game), ...picked.flatMap((p) => (p.on === "pond" ? [`pond:${SIDES[p.seat]}:${p.index}`] : [])), ...(reveal?.pond ?? [])];
       return ids.length ? { point: ids } : {};
     })(),
     walls: { right: glWall(1), top: glWall(2), left: glWall(3) },
@@ -4593,10 +4609,10 @@ export function PlayPanel({
         // (A finger held on one of yours lifts that one instead.)
         selected: (pressing ? pressed === i : selected === i) || (swapGiving && swapHand.includes(i)) || picked.some((p) => p.on === "hand" && p.index === i),
         // (入門: the tiles a step points at lit, the rest dimmed.)
-        hint: i === hintIndex || (t !== BLANK && lit.has(tileKey(t))),
+        hint: i === hintIndex || (t !== BLANK && lit.has(tileKey(t))) || revealHand.has(i),
         ready: t !== BLANK && readyKinds.has(tileKey(t)) && !isForbidden(t),
         danger: hint && myTurn && dangerous.has(tileKey(t)),
-        barred: isForbidden(t) || (lit.size > 0 && (t === BLANK || !lit.has(tileKey(t)))),
+        barred: isForbidden(t) || (lit.size > 0 && (t === BLANK || !lit.has(tileKey(t)))) || (revealHand.size > 0 && !revealHand.has(i) && !picked.some((p) => p.on === "hand" && p.index === i)),
         winner: i === winIndex,
         enabled: ((myTurn || swapGiving) && !isForbidden(t) && !autoplay) || (pickOn === "hand" && t !== BLANK),
       })),
@@ -4994,7 +5010,8 @@ export function PlayPanel({
             ) : (
               <p className="play-coach-text">{step.at === "myClaim" || step.at === "myRon" || step.at === "missedWin" ? "Watch what the others throw…" : "The others play in turn…"}</p>
             )}
-            {coachWhy && <p className="play-coach-why">{coachWhy}</p>}
+            {/* (Once the answer's shown, where to look replaces why not.) */}
+            {reveal?.say ? <p className="play-coach-why is-reveal">{reveal.say}</p> : coachWhy && <p className="play-coach-why">{coachWhy}</p>}
             {stepUp && coachAnswersFor(true)}
           </div>
         )}
@@ -5119,7 +5136,7 @@ export function PlayPanel({
                     </button>
                   )}
                   {canSelfDraw && (
-                    <button type="button" className="play-call is-win is-long" onClick={() => doTurn({ kind: "selfDraw" })}>
+                    <button type="button" className={`play-call is-win is-long${reveal?.button === "selfDraw" ? " is-pointed" : ""}`} onClick={() => doTurn({ kind: "selfDraw" })}>
                       自摸
                     </button>
                   )}
@@ -5163,7 +5180,7 @@ export function PlayPanel({
                   {riichiTiles.length > 0 && (
                     <button
                       type="button"
-                      className={`play-call is-riichi${riichiWord.length > 1 ? " is-long" : ""}${riichiArmed ? " is-armed" : ""}`}
+                      className={`play-call is-riichi${riichiWord.length > 1 ? " is-long" : ""}${riichiArmed ? " is-armed" : ""}${reveal?.button === "riichi" && !riichiArmed ? " is-pointed" : ""}`}
                       aria-pressed={riichiArmed}
                       aria-label={riichiArmed ? `Cancel ${riichiWord}` : `Declare ${riichiWord} - then choose the tile to throw`}
                       onClick={() => {
@@ -5175,7 +5192,7 @@ export function PlayPanel({
                     </button>
                   )}
                   {myKongs.map((k) => (
-                    <button key={`${k.kind}${tileKey(k.tile)}`} type="button" className="play-call has-tile" onClick={() => doTurn(k)} aria-label={`Kong ${tileLabel(k.tile)}`}>
+                    <button key={`${k.kind}${tileKey(k.tile)}`} type="button" className={`play-call has-tile${reveal?.button === "concealedKong" ? " is-pointed" : ""}`} onClick={() => doTurn(k)} aria-label={`Kong ${tileLabel(k.tile)}`}>
                       槓
                       <span className="play-call-tile">
                         <TileGlyphSpan tile={k.tile} />
@@ -5183,7 +5200,7 @@ export function PlayPanel({
                     </button>
                   ))}
                   {otherClaims.map((c, i) => (
-                    <button key={i} type="button" className={`play-call${c.kind === "win" ? " is-win" : ""}`} onClick={() => callClaim(c)}>
+                    <button key={i} type="button" className={`play-call${c.kind === "win" ? " is-win" : ""}${reveal?.button === c.kind ? " is-pointed" : ""}`} onClick={() => callClaim(c)}>
                       {claimLabel(c)}
                     </button>
                   ))}
@@ -5193,7 +5210,7 @@ export function PlayPanel({
                     </button>
                   ))}
                   {chows.length > 0 && (
-                    <button type="button" className="play-call" onClick={() => (chows.length === 1 ? callClaim(chows[0]) : setChowChoice(true))}>
+                    <button type="button" className={`play-call${reveal?.button === "chow" ? " is-pointed" : ""}`} onClick={() => (chows.length === 1 ? callClaim(chows[0]) : setChowChoice(true))}>
                       上
                     </button>
                   )}
@@ -5203,7 +5220,7 @@ export function PlayPanel({
                     </button>
                   )}
                   {humanClaims.length > 0 && (
-                    <button type="button" className="play-call is-pass" onClick={() => callClaim(null)}>
+                    <button type="button" className={`play-call is-pass${reveal?.button === "pass" ? " is-pointed" : ""}`} onClick={() => callClaim(null)}>
                       過
                     </button>
                   )}
