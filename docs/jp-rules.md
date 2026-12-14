@@ -494,6 +494,18 @@ and the coach's line stays short.
   Next show. Picks replaced the quizzes that were really "find it on the
   table" (your three 筒, the red 5, who you can 上 off, what rules out
   斷么九, the wait in your pond, your dora).
+- Missed twice, shown (`revealFor`, `MISSES_TO_REVEAL`, `countsAsMiss`):
+  after two wrong tries at what a step asks - a wrong tap, a refused throw
+  or call, a wrong quiz answer; not a tile tapped while a note, quiz or tap
+  step holds the table, nor a re-tap of a tile already picked - the table
+  shows the answer: the hand tiles still to tap lit (in the row as shown,
+  sorted) and the rest dimmed, pond tiles or name cards ringed, the button
+  to press ringed (碰, 上, 胡, 過, 自摸, 槓, 立直 - until it's tapped), the
+  quiz's right option marked. The refusal gives way to a gold line saying
+  where to look (none for a quiz: the marked option says it). A discard's
+  tiles are lit already. The count starts again at each step; the test
+  checks every reveal is an answer the step takes, part-picked too, in
+  another hand order, and only buttons on offer.
 - `more`: the rest of what a step could say sits behind a "Why?" chip
   (after a pick is answered), next to Next.
 - The test caps a step's line at 110 characters (title 24, quiz answer 90,
