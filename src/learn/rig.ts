@@ -75,8 +75,12 @@ export function riggedWall(rig: Rig, seed = 1): WallTile[] {
   return wall.map((t) => ({ tile: t ?? pool.pop()! }));
 }
 
-/** A lesson's rules: the house defaults, but no abortive draws (a planned hand isn't called off). */
-export const LESSON_RULES: JpRules = { ...DEFAULT_JP_RULES, abortiveDraws: false, redFives: 3 };
+/**
+ * A lesson's rules: the house defaults, but no abortive draws (a planned hand
+ * isn't called off) and no bust (a lesson is one hand, not a match - a 役滿
+ * off one player mustn't end it in standings).
+ */
+export const LESSON_RULES: JpRules = { ...DEFAULT_JP_RULES, abortiveDraws: false, bust: false, redFives: 3 };
 
 export function dealLesson(rig: Rig, seed = 1): GameState {
   return dealHand({ dealer: rig.dealer ?? 0, roundWind: 1, dealerStreak: 0, style: "jp", styleRules: LESSON_RULES, noSecondChance: true }, riggedWall(rig, seed), seededRng(seed));

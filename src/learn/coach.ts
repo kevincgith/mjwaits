@@ -99,6 +99,8 @@ export interface Lesson {
   en: string;
   /** One line on the lesson list. */
   blurb: Words;
+  /** Starts a group on the lesson list, under this heading. */
+  part?: string;
   rig: Rig;
   /** A hand dealt at random against Play's own bots (calls, 立直 and all), the hint and waits on - a "play" step's. */
   free?: boolean;
@@ -217,6 +219,27 @@ export function intendedPicks(step: Step, g: GameState): PickTarget[] {
 }
 
 /** Wrong tries on a step before the table shows its answer. */
+/**
+ * The order a quiz's options show in: shuffled - the same way every time for
+ * the same question - so the right one isn't always first. ("None" stays last.)
+ * Indexes into `options`.
+ */
+export function quizOrder(options: QuizOption[], question: string): number[] {
+  let h = 2166136261;
+  for (const ch of question) h = Math.imul(h ^ ch.codePointAt(0)!, 16777619) >>> 0;
+  const rnd = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0), h / 4294967296);
+  const last = options.flatMap((o, i) => (o.label === "None" ? [i] : []));
+  const rest = options.map((_, i) => i).filter((i) => !last.includes(i));
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return [...rest, ...last];
+}
+
+/** What a quiz's order is seeded by: the question and its options (same words for every background). */
+export const quizKey = (step: Step): string => (step.act.kind === "quiz" ? say(step.text, "new") + "|" + step.act.options.map((o) => o.label ?? o.tiles).join("|") : "");
+
 export const MISSES_TO_REVEAL = 2;
 
 /**

@@ -9,8 +9,21 @@
 
 import type { Lesson } from "./coach";
 
+import { yakuhaiLesson } from "./patterns/yakuhai";
+import { tanyaoLesson } from "./patterns/tanyao";
+import { runsLesson } from "./patterns/runs";
+import { tripletsLesson } from "./patterns/triplets";
+import { flushLesson } from "./patterns/flush";
+import { chiitoiLesson } from "./patterns/chiitoi";
+import { luckLesson } from "./patterns/luck";
+import { yakumanLesson } from "./patterns/yakuman";
+import { dragonsLesson } from "./patterns/dragons";
+import { chantaLesson } from "./patterns/chanta";
+import { chinitsuLesson } from "./patterns/chinitsu";
+import { ippatsuLesson } from "./patterns/ippatsu";
 const tilesAndGoal: Lesson = {
   id: "tiles",
+  part: "基本 The rules",
   zh: "牌與和牌",
   en: "Tiles and the goal",
   blurb: { all: "The tiles, red fives, and what a winning hand is", hk: "What's the same as 港式, red fives, and a first win", hktw: "13 tiles not 16, red fives, and a first win" },
@@ -637,12 +650,13 @@ const scoring: Lesson = {
         ],
       },
     },
-    { at: "over", text: "飜 and 符, limits, the dealer's half again, a 自摸 split. Next: defence.", act: { kind: "finish" } },
+    { at: "over", text: "飜 and 符, limits, the dealer's half again, a 自摸 split. Next: the 役 patterns.", act: { kind: "finish" } },
   ],
 };
 
 const defence: Lesson = {
   id: "defence",
+  part: "實戰 At the table",
   zh: "防守",
   en: "Defence",
   blurb: { all: "When someone 立直s: 現物 and 筋", hk: "Reading a 立直: 現物 and 筋", hktw: "Reading a 立直: 現物 and 筋" },
@@ -798,6 +812,11 @@ const freeHand: Lesson = {
   ],
 };
 
-export const LESSONS: Lesson[] = [tilesAndGoal, aTurn, calls, yaku, riichi, furitenLesson, dora, scoring, defence, match, freeHand];
+export const LESSONS: Lesson[] = [
+  tilesAndGoal, aTurn, calls, yaku, riichi, furitenLesson, dora, scoring,
+  yakuhaiLesson, dragonsLesson, tanyaoLesson, runsLesson, chantaLesson, tripletsLesson, flushLesson, chinitsuLesson,
+  chiitoiLesson, ippatsuLesson, luckLesson, yakumanLesson,
+  defence, match, freeHand,
+];
 
 export const lessonById = (id: string): Lesson | undefined => LESSONS.find((l) => l.id === id);

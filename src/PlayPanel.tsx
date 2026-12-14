@@ -163,7 +163,7 @@ import { learnedClaim, learnedTurnMove, type LearnedBot } from "./lib/ml/policy"
 import { seatColours } from "./lib/seatColours";
 import { claimDecisionAction, encodeObservation, legalActions, turnMoveAction } from "./lib/ml/encode";
 import { countRecorded, exportRecorded, finishHand, recordDecision } from "./lib/ml/recorder";
-import { countsAsMiss, cueFor, gateClaim, gatePick, gateTurn, holdsTable, lessonBotTurn, litKinds, MISSES_TO_REVEAL, revealFor, ringIds, type PickTarget, missedWinWhy, offeredClaims, say as coachSay, stepReady, stepsFor, turnButtons, type LessonPlay, type Step } from "./learn/coach";
+import { countsAsMiss, cueFor, gateClaim, gatePick, gateTurn, holdsTable, lessonBotTurn, litKinds, MISSES_TO_REVEAL, quizKey, quizOrder, revealFor, ringIds, type PickTarget, missedWinWhy, offeredClaims, say as coachSay, stepReady, stepsFor, turnButtons, type LessonPlay, type Step } from "./learn/coach";
 import { dealLesson, tiles as lessonTiles } from "./learn/rig";
 
 const WIND_CHARS = ["", "東", "南", "西", "北"];
@@ -1405,13 +1405,16 @@ export function PlayPanel({
   // A step's quiz and Next - on the coach panel, or the result card once the hand's over.
   const showMore = !!step?.more && (step.act.kind !== "pick" || pickDone);
   const showNext = !!step && (step.act.kind === "next" || (step.act.kind === "pick" && pickDone) || (step.act.kind === "quiz" && quizPick !== null && step.act.options[quizPick].right));
+  // (A quiz's options in their shown order - shuffled, so the right one isn't always first.)
+  const quiz = step?.act.kind === "quiz" ? step.act : null;
+  const quizShown = quiz && step ? quizOrder(quiz.options, quizKey(step)).map((i) => ({ o: quiz.options[i], i })) : [];
   // (On the result card, Next is the card's own big button - not a second one here.)
   const coachAnswersFor = (ownNext: boolean) =>
     lesson && step ? (
       <>
         {step.act.kind === "quiz" && (
           <div className="play-coach-quiz">
-            {step.act.options.map((o, i) => (
+            {quizShown.map(({ o, i }) => (
               <button key={i} type="button" className={`play-coach-option${quizPick === i ? (o.right ? " is-right" : " is-wrong") : reveal?.option === i ? " is-revealed" : ""}`} onClick={() => {
                   if (!o.right && quizPick !== i) setMisses((m) => m + 1);
                   setQuizPick(i);
@@ -4998,7 +5001,7 @@ export function PlayPanel({
         {online && <SeeAllRequests table={online.table} send={online.send} />}
         {/* 入門: the coach - what to do now, why a tap wasn't it, a quiz. (Over the hand's end, the result card says it.) */}
         {lesson && step && game.phase.kind !== "over" && (
-          <div className={`play-coach${stepUp ? "" : " is-waiting"}${coachLow || coachLowPick ? " is-low" : ""}`} role="dialog" aria-label="Lesson">
+          <div className={`play-coach${stepUp ? "" : " is-waiting"}${coachLow || coachLowPick ? " is-low" : ""}${quiz ? " is-quiz" : ""}`} role="dialog" aria-label="Lesson">
             <div className="play-coach-head">
               <span className="play-coach-count">
                 {lesson.lesson.zh} · {stepIx + 1}/{lessonSteps.length}

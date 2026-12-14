@@ -17536,6 +17536,19 @@ button.sc-stat:active {
   .play-coach {
     max-height: calc(36 * var(--vh));
   }
+
+  /* (A quiz holds the table, so it may take the height: whole hands in tiles, every option in view.) */
+  .play-coach.is-quiz {
+    max-height: calc(92 * var(--vh));
+  }
+
+  .play-coach.is-quiz .play-coach-option-tiles .tile-glyph {
+    font-size: 1.5rem;
+  }
+
+  .play-coach.is-quiz .play-coach-option {
+    padding-block: 0.3rem;
+  }
 }
 
 /* The hand's end: the coach's word on the result card (a quiz there too). */
@@ -17629,6 +17642,18 @@ button.sc-stat:active {
   margin: 0.6rem 0 0;
   padding: 0;
   list-style: none;
+}
+
+.learn-part {
+  margin: 0.5rem 0 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--play-gold, #d9b45a);
+}
+
+.learn-list > li:first-child .learn-part {
+  margin-top: 0;
 }
 
 .learn-lesson {
