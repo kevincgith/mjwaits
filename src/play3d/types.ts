@@ -174,4 +174,6 @@ export interface GLTableView {
   // pond's from tile `pond` on, and the tile claimed into each meld from
   // meld `meld` on.
   safeSince?: Partial<Record<GLSide, { pond: number; meld: number }>> | null;
+  /** 入門: pond tiles ringed in gold, by their Piece ids (`pond:<side>:<i>`). */
+  point?: string[];
 }

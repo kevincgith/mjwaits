@@ -120,7 +120,7 @@ export interface Anim {
 
 // Flat marks: shadows on the felt, the newest discard's pin, the hint and
 // danger marks under and over your tiles, the spotlight's bubble.
-export type QuadKind = "won-gap" | "tray" | "shadow" | "row-shadow" | "pin" | "hint" | "ready" | "danger" | "bubble-top" | "bubble-bottom" | "bubble-left" | "bubble-right" | "picked" | "gap" | "ring" | "tile-ring" | `ding-${GLSide}`;
+export type QuadKind = "won-gap" | "tray" | "shadow" | "row-shadow" | "pin" | "hint" | "ready" | "danger" | "bubble-top" | "bubble-bottom" | "bubble-left" | "bubble-right" | "picked" | "gap" | "ring" | "tile-ring" | "point" | `ding-${GLSide}`;
 export interface Quad {
   kind: QuadKind;
   // The unit square (-0.5..0.5 each way, at z 0) to where it's drawn.
@@ -1124,6 +1124,8 @@ export function layoutTable(view: GLTableView, d: Dims): Layout {
           : undefined;
       felt.push({ face: faceOf(t), m, shade: turned ? TURNED : LIT, tint: 1, anim: drop, seen: `${side}:pond:${i}`, id: `pond:${side}:${i}` });
       feltQuads.push(shadowAt(x, y, em, rot));
+      // 入門: a tile the lesson points at, rimmed in gold as a won tile's ghost is.
+      if (view.point?.includes(`pond:${side}:${i}`)) feltQuads.push({ kind: "point", m: chain(translate(x, y, 0.5), rotateZ(rot), scale(1.22 * em, 1.5 * em, 1)) });
       // The newest discard's pin: a gold point on its thrower's side.
       if (pond.pinLast && i === pond.tiles.length - 1) {
         const pin = 0.3 * em;

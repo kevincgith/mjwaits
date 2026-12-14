@@ -163,7 +163,7 @@ import { learnedClaim, learnedTurnMove, type LearnedBot } from "./lib/ml/policy"
 import { seatColours } from "./lib/seatColours";
 import { claimDecisionAction, encodeObservation, legalActions, turnMoveAction } from "./lib/ml/encode";
 import { countRecorded, exportRecorded, finishHand, recordDecision } from "./lib/ml/recorder";
-import { gateClaim, gateTurn, holdsTable, lessonBotTurn, litKinds, missedWinWhy, offeredClaims, say as coachSay, stepReady, stepsFor, turnButtons, type LessonPlay, type Step } from "./learn/coach";
+import { cueFor, gateClaim, gatePick, gateTurn, holdsTable, lessonBotTurn, litKinds, ringIds, type PickTarget, missedWinWhy, offeredClaims, say as coachSay, stepReady, stepsFor, turnButtons, type LessonPlay, type Step } from "./learn/coach";
 import { dealLesson } from "./learn/rig";
 
 const WIND_CHARS = ["", "東", "南", "西", "北"];
@@ -1230,7 +1230,7 @@ const placeLabel = (place: number) => ["1st", "2nd", "3rd", "4th"][place - 1] ??
 // so what's in both (底, 叮, 自摸...) is seen to belong to each reading.
 // `limit`: the style's ceiling, named on the total when the hand hit it (HK's
 // 爆棚 - its 番 lines can add up past it); JP names its own under the list.
-function ResultPatterns({ score, unit, limit }: { score: ScoreView; unit: string; limit?: string }) {
+function ResultPatterns({ score, unit, limit, lit }: { score: ScoreView; unit: string; limit?: string; lit?: Set<string> }) {
   const capped = score.limit && score.fu === undefined && limit ? ` · ${limit}` : "";
   const split = score.second;
   const readings = split ? [score.patterns.slice(0, split), score.patterns.slice(split)] : [score.patterns];
@@ -1242,7 +1242,7 @@ function ResultPatterns({ score, unit, limit }: { score: ScoreView; unit: string
           {r > 0 && <p className="play-result-and">and · 嚦咕雙食 - the same tiles also read as an ordinary hand; both readings score</p>}
           <ul className="play-result-patterns">
             {ps.map(({ id, name, tai }, i) => (
-              <li key={`${i}-${id}`}>
+              <li key={`${i}-${id}`} className={lit?.has(id) ? "is-pointed" : undefined}>
                 <span>{name}</span>
                 <span>{tai}</span>
               </li>
@@ -1346,12 +1346,36 @@ export function PlayPanel({
   // Why the last tap wasn't the one - till the next step.
   const [coachWhy, setCoachWhy] = useState<string | null>(null);
   const [quizPick, setQuizPick] = useState<number | null>(null);
+  // A pick step's taps so far, and whether that's all it wants.
+  const [picked, setPicked] = useState<PickTarget[]>([]);
+  const [pickDone, setPickDone] = useState(false);
+  // A step's "Why?" opened.
+  const [coachMore, setCoachMore] = useState(false);
   const nextStep = () => {
     setStepIx((i) => i + 1);
     setCoachWhy(null);
     setQuizPick(null);
+    setPicked([]);
+    setPickDone(false);
+    setCoachMore(false);
   };
   const lit = useMemo(() => litKinds(step, game), [step, game]);
+  // What the table shows for the step (rings, 現物, waits, lit result lines).
+  const cue = useMemo(() => (lesson ? cueFor(step, game) : null), [lesson, step, game]);
+  // A pick step waiting on a tap - and on what.
+  const pickOn = lesson && stepUp && step?.act.kind === "pick" && !pickDone ? step.act.on : null;
+  const tryPick = (t: PickTarget) => {
+    if (!lesson) return;
+    const r = gatePick(step, t, picked, lesson.bg);
+    if (!r.ok) {
+      setCoachWhy(r.why);
+      return;
+    }
+    setCoachWhy(null);
+    setPicked((p) => [...p, t]);
+    if (r.done) setPickDone(true);
+  };
+  const pickedSeats = picked.flatMap((p) => (p.on === "seat" ? [p.seat] : []));
   // (A hand played out: its end brings the next step.)
   const playedOut = step?.act.kind === "play" && game.phase.kind === "over";
   // (A refusal stays only till the table moves.)
@@ -1366,6 +1390,8 @@ export function PlayPanel({
     resultCoachAt?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [resultCoachAt, stepIx]);
   // A step's quiz and Next - on the coach panel, or the result card once the hand's over.
+  const showMore = !!step?.more && (step.act.kind !== "pick" || pickDone);
+  const showNext = !!step && (step.act.kind === "next" || (step.act.kind === "pick" && pickDone) || (step.act.kind === "quiz" && quizPick !== null && step.act.options[quizPick].right));
   const coachAnswers =
     lesson && step ? (
       <>
@@ -1379,10 +1405,22 @@ export function PlayPanel({
           </div>
         )}
         {step.act.kind === "quiz" && quizPick !== null && <p className={`play-coach-why${step.act.options[quizPick].right ? " is-right" : ""}`}>{coachSay(step.act.options[quizPick].why, lesson.bg)}</p>}
-        {(step.act.kind === "next" || (step.act.kind === "quiz" && quizPick !== null && step.act.options[quizPick].right)) && (
-          <button type="button" className="play-coach-next" onClick={nextStep}>
-            Next ›
-          </button>
+        {step.act.kind === "pick" && pickDone && <p className="play-coach-why is-right">{coachSay(step.act.right, lesson.bg)}</p>}
+        {/* (The rest of what a step could say, for who wants it - once a pick's done.) */}
+        {showMore && coachMore && step.more && <p className="play-coach-more">{coachSay(step.more, lesson.bg)}</p>}
+        {(showMore || showNext) && (
+          <div className="play-coach-row">
+            {showMore && (
+              <button type="button" className="play-coach-more-chip" onClick={() => setCoachMore((o) => !o)}>
+                {coachMore ? "Less" : "Why?"}
+              </button>
+            )}
+            {showNext && (
+              <button type="button" className="play-coach-next" onClick={nextStep}>
+                Next ›
+              </button>
+            )}
+          </div>
         )}
       </>
     ) : null;
@@ -1446,6 +1484,8 @@ export function PlayPanel({
   // 聽 Waits: when you're ready - or a tile lifted to throw would leave you
   // ready - what you'd wait on, and what each would be worth.
   const [showWaits, setShowWaits] = useState(() => (lesson ? !!lesson.lesson.free : (saved?.waits ?? true)));
+  // (A lesson shows your waits on a free hand, or where a step's cue asks.)
+  const waitsOn = lesson ? (lesson.lesson.free ? showWaits : !!cue?.waits) : showWaits;
   // 見牌 Seen copies: a tile held a moment greys every other tile
   // in the ponds - its copies already out stand out.
   const [seenCopies, setSeenCopies] = useState(() => saved?.seenCopies ?? true);
@@ -2259,7 +2299,18 @@ export function PlayPanel({
   // 見牌 from the table too: a tile out in the open (a pond's, a meld's)
   // held a moment - its face (see TableGL's onSeen) - its copies lit.
   // (With where it's held: the tile shown in a bubble over the finger.)
-  const [seenDown, setSeenDown] = useState<{ face: string; x: number; y: number } | null>(null);
+  const [seenDown, setSeenDown] = useState<{ face: string; seen?: string; x: number; y: number } | null>(null);
+  // 入門: a pond tile pressed on a pick step - the answer.
+  useEffect(() => {
+    if (pickOn !== "pond" || !seenDown?.seen) return;
+    const m = /^(\w+):pond:(\d+)$/.exec(seenDown.seen);
+    if (!m) return;
+    const seat = SIDES.indexOf(m[1] as (typeof SIDES)[number]);
+    const index = Number(m[2]);
+    const tile = seat >= 0 ? game.players[seat].discards[index] : undefined;
+    if (tile) tryPick({ on: "pond", seat, index, tile });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seenDown]);
   const [seenHeld, setSeenHeld] = useState<{ face: string; x: number; y: number } | null>(null);
   useEffect(() => {
     setSeenHeld(null);
@@ -3710,10 +3761,10 @@ export function PlayPanel({
   // still unseen, and its 番. Shown whether or not hints are on - any player
   // knows this - unless 聽 Waits is off.
   const waits = useMemo(() => {
-    if (!showWaits || !seated || myTurn || me.hand.length !== meldsNeeded(me, game) * 3 + 1) return null;
+    if (!waitsOn || !seated || myTurn || me.hand.length !== meldsNeeded(me, game) * 3 + 1) return null;
     const ws = waitValues(game, HUMAN);
     return ws.length ? ws : null;
-  }, [game, me, myTurn, seated, showWaits]);
+  }, [game, me, myTurn, seated, waitsOn]);
   // The bar's 聽 keeps to one line (a second would shrink the table): its
   // 番 go when they don't fit - the card still shows them - and then, still
   // too long, it's cut short. Measured with them in, for these waits at
@@ -3747,14 +3798,14 @@ export function PlayPanel({
   const waitsAt = myTurn && !autoplay ? (pressed ?? selected) : null;
   const waitsTile = waitsAt !== null ? (handTiles[waitsAt] ?? null) : null;
   const tileWaits = useMemo(
-    () => (showWaits && waitsTile ? waitsAfterDiscard(game, HUMAN, waitsTile, riichiArmed) : []),
-    [game, waitsTile, riichiArmed, showWaits]
+    () => (waitsOn && waitsTile ? waitsAfterDiscard(game, HUMAN, waitsTile, riichiArmed) : []),
+    [game, waitsTile, riichiArmed, waitsOn]
   );
   // 聽 Waits, on your turn: the tiles that would leave you ready if thrown
   // (by kind) - each with a green bar on its foot.
   const readyKinds = useMemo(() => {
     const out = new Set<string>();
-    if (!showWaits || !myTurn || autoplay || me.riichi) return out;
+    if (!waitsOn || !myTurn || autoplay || me.riichi) return out;
     const melds = meldsNeeded(me, game);
     for (const t of me.hand) {
       const key = tileKey(t);
@@ -3763,7 +3814,7 @@ export function PlayPanel({
       if (handWaits(game, [...me.hand.slice(0, at), ...me.hand.slice(at + 1)], melds).length) out.add(key);
     }
     return out;
-  }, [showWaits, myTurn, autoplay, me, game]);
+  }, [waitsOn, myTurn, autoplay, me, game]);
   const myShanten = useMemo(() => {
     if (!hint || !seated) return null;
     if (myTurn) return ratings?.[0]?.shanten ?? null;
@@ -3812,6 +3863,12 @@ export function PlayPanel({
       // As many as you like - 放牌 waits for exactly the number.
       setSwapHand((sel) => (sel.includes(index) ? sel.filter((i) => i !== index) : [...sel, index]));
       setGivePlanAt(null);
+      return;
+    }
+    // 入門: a pick step's tap on your hand is an answer, not a move.
+    // (Once it's answered, the hand waits on Next.)
+    if (pickOn || (lesson && step?.act.kind === "pick")) {
+      if (pickOn === "hand" && handTiles[index] !== BLANK) tryPick({ on: "hand", index, tile: handTiles[index] });
       return;
     }
     if (!myTurn || isForbidden(handTiles[index])) return;
@@ -4311,7 +4368,11 @@ export function PlayPanel({
     ) : null;
   // A bot's name card - flat, over the corner of the table like a HUD.
   const badge = (seat: number) => (
-    <span className={`play-badge at-${SIDES[seat]}${activeSeat === seat ? " is-active" : ""}${plaqueHeld === seat ? " is-held" : ""}`} {...plaqueHold(seat)}>
+    <span
+      className={`play-badge at-${SIDES[seat]}${activeSeat === seat ? " is-active" : ""}${plaqueHeld === seat ? " is-held" : ""}${cue?.seats?.includes(seat) || pickedSeats.includes(seat) ? " is-pointed" : ""}${pickOn === "seat" ? " is-pickable" : ""}`}
+      {...plaqueHold(seat)}
+      {...(pickOn === "seat" ? { onClick: () => tryPick({ on: "seat", seat }) } : {})}
+    >
       <span className="play-badge-wind">{WIND_CHARS[seatWind(seat, game.dealer)]}</span>
       {bots[seat] && <Avatar bot={bots[seat]!} colour={colours[seat].plaque} />}
       <span className="play-badge-name">
@@ -4482,7 +4543,17 @@ export function PlayPanel({
     // were kept lights no meld.)
     safeSince: (() => {
       const r = plaqueHeld !== null ? game.players[plaqueHeld].riichi : undefined;
-      return r?.ponds ? Object.fromEntries([0, 1, 2, 3].map((s) => [SIDES[s], { pond: r.ponds![s], meld: r.melds?.[s] ?? Infinity }])) : null;
+      // (日麻: a 立直 player's own throws are all 現物 - 振聽 - so its whole pond stays lit.)
+      const ownAll = !!playFeatures(game).riichiRules;
+      if (r?.ponds) return Object.fromEntries([0, 1, 2, 3].map((s) => [SIDES[s], { pond: ownAll && s === plaqueHeld ? 0 : r.ponds![s], meld: r.melds?.[s] ?? Infinity }]));
+      // 入門: a step's 現物 - the 立直 seat's whole pond, and everyone's since.
+      const cr = plaqueHeld === null && cue?.safe !== undefined ? game.players[cue.safe].riichi : undefined;
+      return cr?.ponds ? Object.fromEntries([0, 1, 2, 3].map((s) => [SIDES[s], { pond: s === cue!.safe ? 0 : cr.ponds![s], meld: cr.melds?.[s] ?? Infinity }])) : null;
+    })(),
+    // (入門: the pond tiles a step points at, and those you've picked.)
+    ...(() => {
+      const ids = [...ringIds(cue?.ring, game), ...picked.flatMap((p) => (p.on === "pond" ? [`pond:${SIDES[p.seat]}:${p.index}`] : []))];
+      return ids.length ? { point: ids } : {};
     })(),
     walls: { right: glWall(1), top: glWall(2), left: glWall(3) },
     ponds: { bottom: glPond(HUMAN), right: glPond(1), top: glPond(2), left: glPond(3) },
@@ -4494,14 +4565,14 @@ export function PlayPanel({
         // (Your picks to give only while you're picking: once given, the
         // places they name are other tiles' for a moment.)
         // (A finger held on one of yours lifts that one instead.)
-        selected: (pressing ? pressed === i : selected === i) || (swapGiving && swapHand.includes(i)),
+        selected: (pressing ? pressed === i : selected === i) || (swapGiving && swapHand.includes(i)) || picked.some((p) => p.on === "hand" && p.index === i),
         // (入門: the tiles a step points at lit, the rest dimmed.)
         hint: i === hintIndex || (t !== BLANK && lit.has(tileKey(t))),
         ready: t !== BLANK && readyKinds.has(tileKey(t)) && !isForbidden(t),
         danger: hint && myTurn && dangerous.has(tileKey(t)),
         barred: isForbidden(t) || (lit.size > 0 && (t === BLANK || !lit.has(tileKey(t)))),
         winner: i === winIndex,
-        enabled: (myTurn || swapGiving) && !isForbidden(t) && !autoplay,
+        enabled: ((myTurn || swapGiving) && !isForbidden(t) && !autoplay) || (pickOn === "hand" && t !== BLANK),
       })),
       melds: me.melds,
       ...calledFrom(HUMAN, me.melds),
@@ -5155,7 +5226,7 @@ export function PlayPanel({
             </span>
           )}
           {game.dora && (
-            <span className="play-bar-dora" title="寶牌 Dora indicators: the dora is the next tile of each">
+            <span className={`play-bar-dora${cue?.dora ? " is-pointed" : ""}`} title="寶牌 Dora indicators: the dora is the next tile of each">
               寶牌
               {game.dora.indicators.slice(0, game.dora.shown).map((t, i) => (t.rank ? <TileGlyphSpan key={i} tile={t} /> : null))}
             </span>
@@ -5413,9 +5484,9 @@ export function PlayPanel({
                       <Melds melds={game.players[w.winner].melds} inRow {...calledFrom(w.winner, game.players[w.winner].melds)} />
                       <RevealedHand tiles={game.players[w.winner].hand} winningTile={result.tile} order={sortOrder} />
                     </div>
-                    {w.score && <ResultPatterns score={w.score} unit={unit} limit={STYLE_LABEL[gameStyle(game)].limit} />}
+                    {w.score && <ResultPatterns score={w.score} unit={unit} limit={STYLE_LABEL[gameStyle(game)].limit} lit={cue?.lines ? new Set(cue.lines) : undefined} />}
                     {w.score?.fu !== undefined && (
-                      <p className="play-result-fu">
+                      <p className={`play-result-fu${cue?.lines?.includes("fu") ? " is-pointed" : ""}`}>
                         {w.score.limit ? limitName(w.score.points ?? 8000) : `${w.score.fu} fu ${w.score.total}${unit}${w.score.points && w.score.points >= 2000 ? ` · ${limitName(w.score.points)}` : ""}`}
                         {game.match && game.match.honba > 0 && w.winner === result.winner ? ` · ${game.match.honba}本場 +${game.match.honba * 300}` : ""}
                       </p>
@@ -5425,7 +5496,7 @@ export function PlayPanel({
                 ))}
               {/* The dora it scored by - and, a 立直 win's, the 裏 under them, turned up now. */}
               {result.winner !== null && game.dora && (
-                <p className="play-result-fu play-result-dora">
+                <p className={`play-result-fu play-result-dora${cue?.lines?.includes("ura") ? " is-pointed" : ""}`}>
                   寶牌
                   {game.dora.indicators.slice(0, game.dora.shown).map((t, i) => (t.rank ? <TileGlyphSpan key={i} tile={t} /> : null))}
                   {[result.winner, ...(result.alsoWon ?? []).map((w) => w.winner)].some((w) => game.players[w].riichi) && (game.dora.ura ?? []).some((t) => t.rank) && (

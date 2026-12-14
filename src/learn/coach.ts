@@ -41,6 +41,13 @@ export type Act =
   | { kind: "riichi"; tiles?: string; why?: Words }
   /** Play the hand out as you like (any move, the hint on); the next step comes with the hand's end. */
   | { kind: "play" }
+  /**
+   * Answer by tapping the table: `count` (1) different tiles in your hand of
+   * the kinds in `tiles`; a tile of those kinds in seat `seat`'s pond; or
+   * `count` of the seat cards in `seats`. `right` (and the step's `more`)
+   * show once it's done.
+   */
+  | { kind: "pick"; on: "hand" | "pond" | "seat"; tiles?: string; seat?: number; seats?: number[]; count?: number; right: Words; wrong?: Words }
   /** The lesson's done: a Finish button. */
   | { kind: "finish" };
 
@@ -60,7 +67,27 @@ export interface Step {
   text: Words;
   /** Tiles in your hand to light (a code); a discard step lights its tiles when this is absent. */
   light?: string;
+  /** What the table shows for this step, so the words can be few. */
+  show?: Show;
+  /** The rest, behind a "Why?" - the step's own words stay short. */
+  more?: Words;
   act: Act;
+}
+
+/**
+ * A step's table cues: gold rings on pond tiles ("pond:<seat>:<code>" - the
+ * first such tile; "pond:<seat>:last"; "riichi:<seat>" - the sideways tile),
+ * seat cards and the dora bar ringed, everything but a 立直 seat's 現物
+ * greyed (`safe`), your waits shown, and result-card lines lit (scoring ids,
+ * or "fu").
+ */
+export interface Show {
+  ring?: string[];
+  seats?: number[];
+  dora?: boolean;
+  safe?: number;
+  waits?: boolean;
+  lines?: string[];
 }
 
 export interface Lesson {
@@ -105,8 +132,80 @@ export function missedWinWhy(g: GameState): string {
   return furiten(g.players[HUMAN], g) ? "振聽 Furiten - a wait is in your own discards: no win off a discard (自摸 still wins)" : "無役 - no 役 for a win off a discard";
 }
 
-/** Does the step wait on the learner with the table stopped (reading, a quiz, Finish)? */
-export const holdsTable = (step: Step) => step.act.kind === "next" || step.act.kind === "quiz" || step.act.kind === "finish";
+/** Does the step wait on the learner with the table stopped (reading, a quiz, a tap on the table, Finish)? */
+export const holdsTable = (step: Step) => step.act.kind === "next" || step.act.kind === "quiz" || step.act.kind === "pick" || step.act.kind === "finish";
+
+/** The step's table cues, once its moment is here. */
+export function cueFor(step: Step | undefined, g: GameState): Show | null {
+  return step?.show && stepReady(step, g) ? step.show : null;
+}
+
+const SIDE = ["bottom", "right", "top", "left"] as const;
+
+/** The table's ids (`pond:<side>:<i>`) for a cue's rings; one that doesn't resolve is left out. */
+export function ringIds(refs: string[] | undefined, g: GameState): string[] {
+  const out: string[] = [];
+  for (const ref of refs ?? []) {
+    const [what, s, code] = ref.split(":");
+    const seat = Number(s);
+    const p = g.players[seat];
+    if (!p) continue;
+    let i = -1;
+    if (what === "riichi") i = p.riichi ? p.riichi.discard : -1;
+    else if (what === "pond" && code === "last") i = p.discards.length - 1;
+    else if (what === "pond" && code) {
+      const want = kinds(code);
+      i = p.discards.findIndex((t) => want.has(tileKey(t)));
+    }
+    if (i >= 0 && i < p.discards.length) out.push(`pond:${SIDE[seat]}:${i}`);
+  }
+  return out;
+}
+
+/** A tap on the table, for a pick step. */
+export type PickTarget = { on: "hand"; index: number; tile: Tile } | { on: "pond"; seat: number; index: number; tile: Tile } | { on: "seat"; seat: number };
+
+// (A pick tells a red 5 from a plain one: "0b" is the red 5索 only.)
+const pickKey = (t: Tile) => tileKey(t) + (t.red ? "r" : "");
+const pickKinds = (code: string) => new Set(tiles(code).map(pickKey));
+
+const samePick = (a: PickTarget, b: PickTarget) =>
+  a.on === b.on && (a.on === "seat" ? a.seat === (b as { seat: number }).seat : a.index === (b as { index: number }).index && (a.on === "hand" || a.seat === (b as { seat: number }).seat));
+
+/** A tap on a pick step: right (and is that all?), or why not. */
+export function gatePick(step: Step | undefined, t: PickTarget, picked: PickTarget[], bg: Background): { ok: true; done: boolean } | { ok: false; why: string } {
+  const a = step?.act;
+  if (!a || a.kind !== "pick") return { ok: false, why: "Not now." };
+  const no = { ok: false as const, why: a.wrong ? say(a.wrong, bg) : "Not that one - look again." };
+  if (picked.some((p) => samePick(p, t))) return { ok: false, why: "Already picked - tap another." };
+  if (t.on !== a.on) return no;
+  if (t.on === "seat") {
+    if (!(a.seats ?? []).includes(t.seat)) return no;
+  } else {
+    if (a.tiles && !pickKinds(a.tiles).has(pickKey(t.tile))) return no;
+    if (t.on === "pond" && a.seat !== undefined && t.seat !== a.seat) return no;
+  }
+  return { ok: true, done: picked.length + 1 >= (a.count ?? 1) };
+}
+
+/** The taps a pick step wants (the lesson test plays them). */
+export function intendedPicks(step: Step, g: GameState): PickTarget[] {
+  const a = step.act;
+  if (a.kind !== "pick") return [];
+  const n = a.count ?? 1;
+  if (a.on === "seat") return (a.seats ?? []).slice(0, n).map((seat) => ({ on: "seat" as const, seat }));
+  const want = a.tiles ? pickKinds(a.tiles) : null;
+  if (a.on === "pond") {
+    const seat = a.seat ?? HUMAN;
+    const index = g.players[seat].discards.findIndex((t) => !want || want.has(pickKey(t)));
+    return index < 0 ? [] : [{ on: "pond", seat, index, tile: g.players[seat].discards[index] }];
+  }
+  const out: PickTarget[] = [];
+  g.players[HUMAN].hand.forEach((tile, index) => {
+    if (out.length < n && (!want || want.has(pickKey(tile)))) out.push({ on: "hand", index, tile });
+  });
+  return out;
+}
 
 const NOT_NOW = "Not yet - read the note above, then tap Next.";
 
@@ -120,7 +219,7 @@ export function gateTurn(step: Step | undefined, g: GameState, move: TurnMove, b
   }
   const a = step.act;
   if (a.kind === "play") return null;
-  if (holdsTable(step)) return a.kind === "quiz" ? "Answer the question first." : NOT_NOW;
+  if (holdsTable(step)) return a.kind === "quiz" ? "Answer the question first." : a.kind === "pick" ? "Tap what the note asks for." : NOT_NOW;
   if (a.kind === "discard") {
     if (move.kind !== "discard") return a.why ? say(a.why, bg) : "Throw a tile this time.";
     if (a.tiles && !kinds(a.tiles).has(tileKey(move.tile))) return a.why ? say(a.why, bg) : "Not that one - try a lit tile.";
