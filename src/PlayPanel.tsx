@@ -1316,7 +1316,8 @@ export function PlayPanel({
   // first deal; dealt without them, it didn't).
   const [localGame, setGame] = useState<GameState>(
     () =>
-      (lesson ? dealLesson(lesson.lesson.rig) : null) ??
+      // (A free lesson's hand is a new one each time.)
+      (lesson ? dealLesson(lesson.lesson.rig, lesson.lesson.free ? 1 + Math.floor(Math.random() * 1e9) : 1) : null) ??
       resume?.game ??
       newGame({
         multiWin: saved?.multiWinSet ? (saved.multiWin ?? true) : true,
@@ -1335,6 +1336,8 @@ export function PlayPanel({
   // 入門: the lesson's steps for what the learner already plays, and the one
   // up now - its moment come (stepReady), or the table playing on to it.
   const lessonSteps = useMemo(() => (lesson ? stepsFor(lesson.lesson, lesson.bg) : []), [lesson]);
+  // A laid-out lesson: its bots throw what they draw and never call. (A free one plays Play's own bots.)
+  const scripted = !!lesson && !lesson.lesson.free;
   const [stepIx, setStepIx] = useState(0);
   const step: Step | undefined = lesson ? lessonSteps[stepIx] : undefined;
   const stepUp = !!step && stepReady(step, game);
@@ -1349,6 +1352,12 @@ export function PlayPanel({
     setQuizPick(null);
   };
   const lit = useMemo(() => litKinds(step, game), [step, game]);
+  // (A hand played out: its end brings the next step.)
+  const playedOut = step?.act.kind === "play" && game.phase.kind === "over";
+  useEffect(() => {
+    if (playedOut) nextStep();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playedOut]);
   // (On the result card the coach sits under the score: brought into view as each step comes up.)
   const [resultCoachAt, setResultCoachAt] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -1428,13 +1437,13 @@ export function PlayPanel({
   // When this table opened: anything the table said before then (a reaction, a refusal) is old news.
   const openedAt = useRef(Date.now());
   // (A lesson: no advisor's hint, no clock - the coach lights the tiles.)
-  const [hint, setHint] = useState(() => !lesson && (saved?.hint ?? false));
+  const [hint, setHint] = useState(() => (lesson ? !!lesson.lesson.free : (saved?.hint ?? false)));
   const [timer, setTimer] = useState<TimerSetting>(() => (lesson ? 0 : (saved?.timer ?? 0)));
   // One-tap discard: a single tap throws the tile (off: tap to lift, tap again).
   const [oneTap, setOneTap] = useState(() => !lesson && (saved?.oneTap ?? false));
   // 聽 Waits: when you're ready - or a tile lifted to throw would leave you
   // ready - what you'd wait on, and what each would be worth.
-  const [showWaits, setShowWaits] = useState(() => !lesson && (saved?.waits ?? true));
+  const [showWaits, setShowWaits] = useState(() => (lesson ? !!lesson.lesson.free : (saved?.waits ?? true)));
   // 見牌 Seen copies: a tile held a moment greys every other tile
   // in the ponds - its copies already out stand out.
   const [seenCopies, setSeenCopies] = useState(() => saved?.seenCopies ?? true);
@@ -2774,8 +2783,8 @@ export function PlayPanel({
   // (they can't see what the human will do).
   const botDecisions = useMemo(
     // (A lesson's bots never call: its wall is laid out with no calls but yours.)
-    () => (!online && game.phase.kind === "claims" ? Array.from({ length: SEATS }, (_, seat) => (seat === HUMAN || lesson ? null : botClaimFor(game, seat, bots[seat]!))) : null),
-    [game, bots, online, lesson]
+    () => (!online && game.phase.kind === "claims" ? Array.from({ length: SEATS }, (_, seat) => (seat === HUMAN || scripted ? null : botClaimFor(game, seat, bots[seat]!))) : null),
+    [game, bots, online, scripted]
   );
   // Your calls on it - none once a bot's call beats anything you could make
   // (your run when one pungs): you're not waited for. (A learned bot's call
@@ -2813,7 +2822,7 @@ export function PlayPanel({
   // greyed while the discard's on the table, not taken.
   // (A lesson shows only a win you can't take - 振聽, or (its own) no 役 - when its step points at it.)
   const lessonMissed = !!lesson && !!step && step.at === "missedWin" && stepUp;
-  const barredCalls = game.phase.kind === "claims" && seated && !autoplay ? (lesson ? (lessonMissed ? [{ kind: "win" } as Claim] : []) : barredClaims(game, HUMAN)) : [];
+  const barredCalls = game.phase.kind === "claims" && seated && !autoplay ? (lesson && step?.act.kind !== "play" ? (lessonMissed ? [{ kind: "win" } as Claim] : []) : barredClaims(game, HUMAN)) : [];
   const claimTile = game.phase.kind === "claims" ? game.phase.tile : null;
 
 
@@ -3398,7 +3407,8 @@ export function PlayPanel({
         setSelected(null);
         return;
       }
-      nextStep();
+      // (A hand played out moves on only with its end.)
+      if (step?.act.kind !== "play") nextStep();
     }
     recordMine(0, turnMoveAction(move));
     if (move.kind === "selfDraw") showBurst(HUMAN, "自摸");
@@ -3504,7 +3514,7 @@ export function PlayPanel({
       const think = window.setTimeout(() => {
         const waited = performance.now() - asked;
         // (A lesson's bots throw what they draw: the wall's laid out for it.)
-        const { move: m, difficulty } = lesson && phase.seat !== HUMAN ? { move: lessonBotTurn(game)!, difficulty: 0.2 } : botTurnFor(game, phase.seat === HUMAN ? autoBot : bots[phase.seat]!);
+        const { move: m, difficulty } = scripted && phase.seat !== HUMAN ? { move: lessonBotTurn(game, lesson!.lesson.rig)!, difficulty: 0.2 } : botTurnFor(game, phase.seat === HUMAN ? autoBot : bots[phase.seat]!);
         timer = window.setTimeout(() => {
           if (m.kind === "selfDraw" || m.kind === "flowerWin") {
             showBurst(phase.seat, m.kind === "flowerWin" ? "花糊" : "自摸");
@@ -3788,7 +3798,7 @@ export function PlayPanel({
         setCoachWhy(why);
         return;
       }
-      nextStep();
+      if (step?.act.kind !== "play") nextStep();
     }
     void resolve(c);
   };
@@ -4162,7 +4172,8 @@ export function PlayPanel({
   const result = over ? shownResult : null;
   // What each bot was up to, from its hand now it's face up (see botThoughts)
   // - with why, where its personality isn't a secret (or a network's).
-  const thoughts = result
+  // (Not a laid-out lesson's: its bots only throw what they draw.)
+  const thoughts = result && !scripted
     ? botSeats
         .map((seat) => {
           const bot = bots[seat]!;

@@ -34,6 +34,8 @@ export interface Rig {
   ura?: string[];
   /** Kong replacements, in the order drawn. */
   rinshan?: string[];
+  /** A bot's 立直: seat → which of its throws (1st, 2nd…) declares. Its hand must be ready then. */
+  riichi?: Partial<Record<number, number>>;
 }
 
 const N = 136;

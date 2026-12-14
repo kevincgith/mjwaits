@@ -503,12 +503,223 @@ const dora: Lesson = {
     {
       at: "over",
       title: "裏寶牌 Ura dora",
-      text: "A 立直 win turns over the tile under each indicator too: 裏寶牌, more dora - here 2萬, so your 3萬 counts. Add it up on the card: 立直, 一發, 門前清自摸, 寶牌 2, 裏寶牌 1 and the red 5. That's the basics - scoring, defence and a full hand are coming.",
+      text: "A 立直 win turns over the tile under each indicator too: 裏寶牌, more dora - here 2萬, so your 3萬 counts. Add it up on the card: 立直, 一發, 門前清自摸, 寶牌 2, 裏寶牌 1 and the red 5. That's the basics. Next: what a win is worth.",
       act: { kind: "finish" },
     },
   ],
 };
 
-export const LESSONS: Lesson[] = [tilesAndGoal, aTurn, calls, yaku, riichi, furitenLesson, dora];
+const scoring: Lesson = {
+  id: "scoring",
+  zh: "計分",
+  en: "Scoring",
+  blurb: { all: "飜 and 符 into points, the limits, the dealer's half again", hk: "番 you know - here 飜 and 符, and limits from 滿貫 up", hktw: "Not 台: 飜 and 符, and limits from 滿貫 up" },
+  rig: {
+    hands: { 0: "234m567m345t67b88b" },
+    // You throw the 東; 南 南, 西 西, 北 北; you 立直 with the 9萬; 南 1筒, 西 9筒, 北 白; your 1萬 goes out; 南 5索 - your win.
+    stream: ["1z", "2z", "3z", "4z", "9m", "1t", "9t", "7z", "1m", "5b"],
+    dora: ["9b"],
+    ura: ["4z"],
+  },
+  steps: [
+    {
+      title: "飜 and 符",
+      text: {
+        all: "A win is worth its 飜 (han: the 役 and 寶牌 added up) and its 符 (fu: points for how the hand is built and won). The table turns the two into points - you won't need to count 符 yourself.",
+        hk: "港式 pays by 番 off a table. 日麻 has 飜 (han: the 役 and 寶牌 added up) and a second number, 符 (fu: how the hand is built and won). The table turns the two into points - no need to count 符 yourself.",
+        hktw: "Not 台 added up: 日麻 has 飜 (han: the 役 and 寶牌) and 符 (fu: how the hand is built and won). The table turns the two into points - no need to count 符 yourself.",
+      },
+      act: { kind: "next" },
+    },
+    {
+      title: "滿貫 and up",
+      text: "Big hands hit limits: 滿貫 at 5 飜 (8000 - some 3-4 飜 hands with lots of 符 too), 跳滿 at 6-7 (12000), 倍滿 at 8-10 (16000), 三倍滿 at 11-12 (24000), 役滿 32000. The dealer gets half as much again: a dealer's 滿貫 is 12000.",
+      act: { kind: "next" },
+    },
+    { at: "myTurn", text: "You're one tile from winning: 5索 or 8索. Throw the 東 - 立直 next turn.", act: { kind: "discard", tiles: "1z", why: "Throw the 東." } },
+    { at: "myTurn", text: "Tap 立直, then throw the 9萬.", act: { kind: "riichi", tiles: "9m", why: "Tap 立直, then the 9萬." } },
+    { text: "Locked: your draws go out by themselves till the win comes.", act: { kind: "next" } },
+    { at: "myRon", text: "南 threw 5索 - tap 胡.", act: { kind: "claim", claim: "win", why: "Tap 胡 - it's your win." } },
+    {
+      at: "over",
+      title: "The card",
+      text: "Read the card: 立直, 平和 and 斷么九 - 3 飜, 30 符. As dealer, off a discard: 5800, all paid by 南, who threw it - and your 1000 stick comes back.",
+      act: { kind: "next" },
+    },
+    {
+      at: "over",
+      title: "Quick check",
+      text: "Neither you nor the winner is dealer, and they win a 滿貫 off your discard. What do you pay?",
+      act: {
+        kind: "quiz",
+        options: [
+          { label: "8000", right: true, why: "Right - off a discard, the thrower pays it all: a non-dealer 滿貫 is 8000." },
+          { label: "4000", why: "No - the thrower pays the whole win, not a share." },
+          { label: "12000", why: "No - 12000 is a dealer's 滿貫." },
+        ],
+      },
+    },
+    {
+      at: "over",
+      title: "Quick check",
+      text: "A player who isn't dealer wins a 滿貫 by 自摸. What does the dealer pay?",
+      act: {
+        kind: "quiz",
+        options: [
+          { label: "4000", right: true, why: "Right - a 自摸 is split: the dealer pays half (4000), the other two 2000 each." },
+          { label: "2000", why: "No - the dealer pays the bigger share: 4000, the others 2000 each." },
+          { label: "8000", why: "No - a 自摸 is shared out: 4000 from the dealer, 2000 from each of the others." },
+        ],
+      },
+    },
+    { at: "over", text: "That's scoring: 飜 and 符, the limits, the dealer's half again, a 自摸 shared. Next: defence - not paying.", act: { kind: "finish" } },
+  ],
+};
+
+const defence: Lesson = {
+  id: "defence",
+  zh: "防守",
+  en: "Defence",
+  blurb: { all: "When someone 立直s: 現物 and 筋", hk: "Reading a 立直: 現物 and 筋", hktw: "Reading a 立直: 現物 and 筋" },
+  rig: {
+    hands: { 0: "69m135t79t2678b14z", 1: "234m567t789t11z45b" },
+    // You throw the 白; 南 9萬, 西 南, 北 8萬; you throw a 1筒; 南 立直 with the 發; 西 西, 北 9筒;
+    // you draw 6索 (throw a 現物); 南 8萬, 西 南, 北 中; you draw 3索 (another 現物).
+    stream: ["7z", "9m", "2z", "8m", "1t", "6z", "3z", "9t", "6b", "8m", "2z", "5z", "3b"],
+    dora: ["9b"],
+    riichi: { 1: 2 },
+  },
+  steps: [
+    {
+      title: "防守 Defence",
+      text: {
+        all: "Throw the tile someone wins on and you pay their whole win. When another player declares 立直 they're ready - and if your hand is far off, it's time to throw safe.",
+        hk: "As in 港式, dealing in costs: here the thrower pays the whole win. And a 立直 tells you a player is ready - with a slow hand, throw safe.",
+        hktw: "As in 港台, dealing in costs: here the thrower pays the whole win. A 立直 tells you a player is ready, like 叮 - with a slow hand, throw safe.",
+      },
+      act: { kind: "next" },
+    },
+    { at: "myTurn", text: "Throw the 白 you drew.", act: { kind: "discard", tiles: "7z", why: "Throw the 白." } },
+    { at: "myTurn", text: "Throw the 1筒.", act: { kind: "discard", tiles: "1t", why: "Throw a 1筒." } },
+    {
+      at: "myTurn",
+      title: "立直!",
+      text: "南 declared 立直 - their 發 lies sideways. They're ready, and your hand is far from it. Defend.",
+      act: { kind: "next" },
+    },
+    {
+      at: "myTurn",
+      title: "現物 Safe tiles",
+      text: "Completely safe: a tile they threw themselves (振聽 bars them from it), or one anyone threw after their 立直 that they let pass. You hold two: 9萬 (their own) and 9筒 (北 threw it after their 立直).",
+      act: { kind: "next" },
+    },
+    { at: "myTurn", text: "Throw one of them.", act: { kind: "discard", tiles: "9m9t", why: "Not that - it could be their tile. Throw a 現物: 9萬 or 9筒." } },
+    {
+      title: "筋 Suji",
+      text: "A player threw 4萬, then declared 立直. Against a two-sided wait, which is safer: 1萬 or 2萬?",
+      act: {
+        kind: "quiz",
+        options: [
+          { label: "1萬", right: true, why: "Right - 筋: a 23萬 wait takes 1 or 4, and with 4萬 in their pond they'd be 振聽. Safer, not safe: other waits can still take it." },
+          { label: "2萬", why: "No - the 4萬 doesn't cover 2萬: 34萬 waiting on 2 or 5 is still possible." },
+        ],
+      },
+    },
+    { at: "myTurn", text: "Throw your other 現物.", act: { kind: "discard", tiles: "9m9t", why: "Throw your other 現物 - 9萬 or 9筒." } },
+    {
+      text: "Against a 立直 with a slow hand: 現物 first, then 筋 and honours already out. Fold, and save the points for a hand you can win. Next: the match.",
+      act: { kind: "finish" },
+    },
+  ],
+};
+
+const match: Lesson = {
+  id: "match",
+  zh: "一場",
+  en: "The match",
+  blurb: { all: "Points from 25000, the dealer's turn, 連莊, 本場 and 流局", hk: "Points not 番 money: 連莊, 本場, 流局", hktw: "Points from 25000: 連莊, 本場, 流局" },
+  rig: {
+    hands: { 0: "55z234m678t34b99m1z" },
+    // You throw the 白; 南 南, 西 中 (碰); you throw the 東; 南 9筒, 西 1筒, 北 5索 - your win.
+    stream: ["7z", "2z", "5z", "9t", "1t", "5b"],
+    dora: ["9b"],
+  },
+  steps: [
+    {
+      title: "一場 A match",
+      text: {
+        all: "Everyone starts with 25000 points. The dealer (親) moves round the table: 東風戰 is one round - each player deals once - and 半莊 two, 東 then 南. Highest score at the end wins.",
+        hk: "Like 港式, a game of rounds and dealers - but kept in points: everyone starts at 25000, and the highest at the end wins. 東風戰 is one round (each player deals once), 半莊 two.",
+        hktw: "Like 港台, a game of rounds and dealers - but kept in points: everyone starts at 25000, and the highest at the end wins. 東風戰 is one round (each player deals once), 半莊 two.",
+      },
+      act: { kind: "next" },
+    },
+    { at: "myTurn", text: "Throw the 白 you drew.", act: { kind: "discard", tiles: "7z", why: "Throw the 白." } },
+    {
+      at: "myClaim",
+      light: "55z",
+      text: "西 threw 中 - 碰 it: three 中 is 役牌, a 役 even with an open hand.",
+      act: { kind: "claim", claim: "pung", why: "Take it - tap 碰." },
+    },
+    { at: "myTurn", text: "Throw the 東. You wait on 2索 or 5索.", act: { kind: "discard", tiles: "1z", why: "Throw the 東." } },
+    { at: "myRon", text: "北 threw 5索 - tap 胡.", act: { kind: "claim", claim: "win", why: "Tap 胡." } },
+    {
+      at: "over",
+      title: "連莊",
+      text: "A dealer who wins deals again (連莊), with 1 本場 on the table: each 本場 adds 300 to the next win. When anyone else wins, the deal passes to the right.",
+      act: { kind: "next" },
+    },
+    {
+      at: "over",
+      title: "Quick check",
+      text: "The wall runs out and nobody wins - 流局. You're dealer and one tile from winning (聽牌). What happens?",
+      act: {
+        kind: "quiz",
+        options: [
+          { label: "You deal again", right: true, why: "Right - a ready dealer keeps the deal (連莊), and a 本場 goes up. Players not ready pay the ready ones 3000 between them." },
+          { label: "The deal passes", why: "No - it passes only if the dealer isn't ready at 流局." },
+          { label: "Nobody pays", why: "No - players not ready pay the ready ones 3000 between them." },
+        ],
+      },
+    },
+    {
+      at: "over",
+      title: "Quick check",
+      text: "Someone declared 立直, and the hand ended in 流局. Where does their 1000 stick go?",
+      act: {
+        kind: "quiz",
+        options: [
+          { label: "Stays for the next win", right: true, why: "Right - sticks stay on the table till someone wins a hand, and that winner takes them all." },
+          { label: "Back to them", why: "No - a stick put up stays out till someone wins." },
+          { label: "To the dealer", why: "No - it stays on the table for the next winner." },
+        ],
+      },
+    },
+    { at: "over", text: "That's a match: points, dealers, 連莊, 本場 and sticks. Last: a whole hand of your own against Play's bots.", act: { kind: "finish" } },
+  ],
+};
+
+const freeHand: Lesson = {
+  id: "free",
+  zh: "實戰",
+  en: "A hand of your own",
+  blurb: { all: "A whole hand against Play's bots, the hint on", hk: "A whole hand against Play's bots, the hint on", hktw: "A whole hand against Play's bots, the hint on" },
+  rig: { hands: {}, stream: [] },
+  free: true,
+  steps: [
+    {
+      title: "實戰 Your hand",
+      text: "A whole hand against Play's own bots - they call, 立直 and win. The hint marks a good throw, and your waits show when you're ready. Play it your way.",
+      act: { kind: "next" },
+    },
+    {
+      text: "Look for a 役: keep it closed for 立直 or 門前清自摸, or go for 斷么九 or 役牌. If someone 立直s and you're far off, throw safe.",
+      act: { kind: "play" },
+    },
+    { at: "over", text: "However it went - that's 日麻. When you're ready, 開局 starts a full game.", act: { kind: "finish" } },
+  ],
+};
+
+export const LESSONS: Lesson[] = [tilesAndGoal, aTurn, calls, yaku, riichi, furitenLesson, dora, scoring, defence, match, freeHand];
 
 export const lessonById = (id: string): Lesson | undefined => LESSONS.find((l) => l.id === id);
