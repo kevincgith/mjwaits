@@ -437,8 +437,8 @@ How a lesson runs (`src/learn/`):
   (役牌, 三元, 斷么九, 順子役, 帶么, 刻子役, 一色, 清一色, 七對子, 一發,
   偶然役, 役滿): each builds its
   pattern at the table - taps on the hand, the calls or throws that make it -
-  wins, and lights its line on the card, with a quiz in tile pictures on a
-  sibling pattern. The list groups lessons under `part` headings: 基本 The
+  wins, and lights its line on the card, with a quiz on a sibling pattern or rule
+  (in tile pictures where it's about a hand's shape). The list groups lessons under `part` headings: 基本 The
   rules, 役 The patterns, 實戰 At the table. A lesson plays with no bust: it's
   one hand, so a 役滿 off one player shows its card, not match standings.
   `walk.testkit.ts` is the walker every lesson's test runs (`checkLesson`).

@@ -88,7 +88,7 @@ export const yakuhaiLesson: Lesson = {
       text: "Say it's the 南 round, and you're still 東 seat. Which triplet would be a 役 for you?",
       more: {
         all: "The round's wind is 役牌 for all four seats; a seat wind, for that seat only. Your 東 would drop to 1飜 - seat wind alone.",
-        hktw: "港台 pays no round wind; 日麻 does - for all four seats. A seat wind is for that seat only: your 東 would drop to 1飜.",
+        hktw: "港台 pays a triplet of any wind - 正位風 for yours, 爛位風 for the others - but nothing extra for the round's. 日麻 pays only your seat wind and the round wind - the round's for all four seats. Your 東 would drop to 1飜.",
       },
       act: {
         kind: "quiz",
@@ -112,8 +112,8 @@ export const yakuhaiLesson: Lesson = {
       text: "門風 1 + 圈風 1 + 發 1: 3 飜 30 符 as dealer - 5800, all from 西. Next: 三元.",
       more: {
         all: "東 shows twice on the card: 門風 (your seat) and 圈風 (the round). The 西 pair adds nothing; a 役牌 pair adds 符 (2, 4 for 東), still no 飜. In the 南 round, the 東 dealer's 東 is 1飜 only.",
-        hk: "As in 港式, 正風 and 圈風 are two lines. The 西 pair adds nothing; a 役牌 pair adds 符 (2, 4 for 東), still no 飜. In the 南 round, the 東 dealer's 東 is 1飜 only.",
-        hktw: "港台 pays no round wind; here 圈風 is a line of its own, beside 門風. The 西 pair adds nothing; a 役牌 pair adds 符 (2, 4 for 東), still no 飜. In the 南 round, the 東 dealer's 東 is 1飜 only.",
+        hk: "As in 港式, 門風 and 圈風 are two lines. The 西 pair adds nothing; a 役牌 pair adds 符 (2, 4 for 東), still no 飜. In the 南 round, the 東 dealer's 東 is 1飜 only.",
+        hktw: "港台 adds nothing for the round wind; here 圈風 is a line of its own, beside 門風. The 西 pair adds nothing; a 役牌 pair adds 符 (2, 4 for 東), still no 飜. In the 南 round, the 東 dealer's 東 is 1飜 only.",
       },
       act: { kind: "finish" },
     },

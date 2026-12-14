@@ -151,7 +151,7 @@ const aTurn: Lesson = {
     {
       title: "河 Your pond",
       text: "Your tile went to your pond, face up for all. Tap it there.",
-      more: "Ponds go in rows of six, kept in order - in 日麻 the order matters (lesson 9).",
+      more: "Ponds go in rows of six, kept in order - in 日麻 the order matters (the 防守 lesson).",
       act: { kind: "pick", on: "pond", seat: 0, tiles: "1z5z7z", right: "Your pond: everyone sees every throw - and reads your hand from it.", wrong: "Not that one - your own pond, the tile you just threw." },
     },
     {
@@ -176,7 +176,7 @@ const aTurn: Lesson = {
     {
       show: { ring: ["pond:1:last", "pond:2:last", "pond:3:last"] },
       text: "Draw, keep, throw. Their ponds (ringed, latest) show what they don't need.",
-      more: "Later, the ponds show what's safe to throw when someone is about to win (lesson 9).",
+      more: "Later, the ponds show what's safe to throw when someone is about to win (the 防守 lesson).",
       act: { kind: "finish" },
     },
   ],

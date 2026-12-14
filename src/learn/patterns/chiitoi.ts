@@ -55,7 +55,7 @@ export const chiitoiLesson: Lesson = {
       at: "myTurn",
       title: "單騎 A single wait",
       show: { ring: ["pond:1:4z"] },
-      text: "8索 pairs up: six pairs. Keep one single to wait on - tap the better one.",
+      text: "8索 pairs up: six pairs. Keep the single others are likelier to throw - one 北 is already out (ringed). Tap it.",
       more: "七對子 always waits on one tile, the twin of your last single (單騎). So pick a single others will let go.",
       act: {
         kind: "pick",

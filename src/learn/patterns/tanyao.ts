@@ -30,9 +30,9 @@ export const tanyaoLesson: Lesson = {
       },
       more: {
         all: "斷么九 (all simples): 1 飜. Every set and the pair too - one 1, 9 or honour anywhere and it's gone.",
-        hk: "港式 has no 番 for all simples. In 日麻 it's 1 飜, and the commonest 役 of all: every set and the pair 2 to 8.",
-        hktw: "Like 港台's 斷么 台; in 日麻 it's 1 飜, and the commonest 役 of all. Every set and the pair 2 to 8 - one 1, 9 or honour anywhere and it's gone.",
-        both: "港式 has no 番 for it; 港台's 斷么 台 is the same rule. In 日麻 it's 1 飜, and the commonest 役 of all: every set and the pair 2 to 8.",
+        hk: "港式 has no 番 for all simples. In 日麻 it's 1 飜, and one of the commonest 役: every set and the pair 2 to 8.",
+        hktw: "Like 港台's 斷么 台; in 日麻 it's 1 飜, and one of the commonest 役. Every set and the pair 2 to 8 - one 1, 9 or honour anywhere and it's gone.",
+        both: "港式 has no 番 for it; 港台's 斷么 台 is the same rule. In 日麻 it's 1 飜, and one of the commonest 役: every set and the pair 2 to 8.",
       },
       act: {
         kind: "pick",
@@ -61,7 +61,7 @@ export const tanyaoLesson: Lesson = {
       },
       more: {
         all: "No 役, no win off a throw (the 役 lesson) - and once you call, not even 自摸 helps: 門前清自摸 needs a closed hand. 斷么九 is 1 飜 closed or open, so you can call simples to get there.",
-        hk: "In 港式 a 碰 costs 門前清. In 日麻 it can cost the 役 itself (the 役 lesson) - not this one: 斷么九 is 1 飜 closed or open.",
+        hk: "In 港式 this 碰 costs only 門前清. In 日麻 it can cost the 役 itself (the 役 lesson) - not this one: 斷么九 is 1 飜 closed or open.",
         hktw: "In 港台 a 碰 costs the 門前清 台 and 斷么 stays. 日麻 too - a call can cost the 役 itself (the 役 lesson), but not this one: 斷么九 is 1 飜 closed or open.",
       },
       act: { kind: "claim", claim: "pung", why: "Take it - tap 碰. 555索 is all simples." },
