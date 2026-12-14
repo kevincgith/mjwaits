@@ -109,7 +109,10 @@ export interface Lesson {
 export interface LessonPlay {
   lesson: Lesson;
   bg: Background;
-  onDone: () => void;
+  /** The lesson after this one, for Finish's "Next" (none after the last). */
+  next?: { zh: string };
+  /** Done: on to the next lesson, this one again, or back to the menu. */
+  onDone: (then?: "next" | "again") => void;
 }
 
 export const stepsFor = (lesson: Lesson, bg: Background): Step[] => lesson.steps.filter((s) => !s.only || s.only.includes(bg));
@@ -132,7 +135,10 @@ export function stepReady(step: Step, g: GameState): boolean {
 
 /** Why a discard that completes your hand can't be taken: 振聽, else no 役. */
 export function missedWinWhy(g: GameState): string {
-  return furiten(g.players[HUMAN], g) ? "振聽 Furiten - a wait is in your own discards: no win off a discard (自摸 still wins)" : "無役 - no 役 for a win off a discard";
+  const me = g.players[HUMAN];
+  if (furiten(me, g)) return "振聽 Furiten - a wait is in your own discards: no win off a discard (自摸 still wins)";
+  // (Open, no 自摸 or 立直 can bring a 役 - the hand can't win at all as it stands.)
+  return me.melds.some((m) => !m.concealed) ? "無役 - no 役: open, 自摸 won't give one - the 役 must be in the hand" : "無役 - no 役 for a win off a discard";
 }
 
 /** Does the step wait on the learner with the table stopped (reading, a quiz, a tap on the table, Finish)? */

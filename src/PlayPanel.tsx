@@ -1362,6 +1362,10 @@ export function PlayPanel({
   const lit = useMemo(() => litKinds(step, game), [step, game]);
   // What the table shows for the step (rings, 現物, waits, lit result lines).
   const cue = useMemo(() => (lesson ? cueFor(step, game) : null), [lesson, step, game]);
+  // (The coach sits over 西's card: it steps down below it when the step rings that card, or a name card is to be tapped -
+  // but not when it also rings a tile in 西's pond: that ring and the claim's own tile say who, and a lower coach would cover them.)
+  const coachLow = !!cue?.seats?.includes(2) && !cue.ring?.some((r) => r.startsWith("pond:2:"));
+  const coachLowPick = step?.act.kind === "pick" && step.act.on === "seat";
   // A pick step waiting on a tap - and on what.
   const pickOn = lesson && stepUp && step?.act.kind === "pick" && !pickDone ? step.act.on : null;
   const tryPick = (t: PickTarget) => {
@@ -1392,7 +1396,8 @@ export function PlayPanel({
   // A step's quiz and Next - on the coach panel, or the result card once the hand's over.
   const showMore = !!step?.more && (step.act.kind !== "pick" || pickDone);
   const showNext = !!step && (step.act.kind === "next" || (step.act.kind === "pick" && pickDone) || (step.act.kind === "quiz" && quizPick !== null && step.act.options[quizPick].right));
-  const coachAnswers =
+  // (On the result card, Next is the card's own big button - not a second one here.)
+  const coachAnswersFor = (ownNext: boolean) =>
     lesson && step ? (
       <>
         {step.act.kind === "quiz" && (
@@ -1415,22 +1420,36 @@ export function PlayPanel({
         {step.act.kind === "pick" && pickDone && <p className="play-coach-why is-right">{coachSay(step.act.right, lesson.bg)}</p>}
         {/* (The rest of what a step could say, for who wants it - once a pick's done.) */}
         {showMore && coachMore && step.more && <p className="play-coach-more">{coachSay(step.more, lesson.bg)}</p>}
-        {(showMore || showNext) && (
+        {(showMore || (ownNext && showNext) || (ownNext && step.act.kind === "finish")) && (
           <div className="play-coach-row">
             {showMore && (
               <button type="button" className="play-coach-more-chip" onClick={() => setCoachMore((o) => !o)}>
                 {coachMore ? "Less" : "Why?"}
               </button>
             )}
-            {showNext && (
+            {ownNext && showNext && (
               <button type="button" className="play-coach-next" onClick={nextStep}>
                 Next ›
               </button>
             )}
+            {/* (A lesson's end, beside Why? - on the result card it's the card's own buttons.) */}
+            {ownNext && step.act.kind === "finish" && lessonEndFor(true)}
           </div>
         )}
       </>
     ) : null;
+  // A lesson's end: on to the next lesson (or done, after the last), or deal this one again.
+  // (In the coach panel, its own small buttons; on the result card, the card's.)
+  const lessonEndFor = (inCoach: boolean) => lesson && (
+    <>
+      <button type="button" className={inCoach ? "play-coach-more-chip" : "play-view-table"} onClick={() => lesson.onDone("again")}>
+        {lesson.lesson.free ? "Deal another" : "Again"}
+      </button>
+      <button type="button" className={inCoach ? "play-coach-next" : "play-next"} onClick={() => lesson.onDone(lesson.next ? "next" : undefined)}>
+        {lesson.next ? `Next: ${lesson.next.zh} ›` : "Done ✓"}
+      </button>
+    </>
+  );
   // The style's unit after a number (番, or another style's own).
   const unit = STYLE_LABEL[gameStyle(game)].unit;
   // What a declaration of ready is called: 叮, or JP's 立直 (riichiRules).
@@ -4963,7 +4982,7 @@ export function PlayPanel({
         {online && <SeeAllRequests table={online.table} send={online.send} />}
         {/* 入門: the coach - what to do now, why a tap wasn't it, a quiz. (Over the hand's end, the result card says it.) */}
         {lesson && step && game.phase.kind !== "over" && (
-          <div className={`play-coach${stepUp ? "" : " is-waiting"}`} role="dialog" aria-label="Lesson">
+          <div className={`play-coach${stepUp ? "" : " is-waiting"}${coachLow || coachLowPick ? " is-low" : ""}`} role="dialog" aria-label="Lesson">
             <div className="play-coach-head">
               <span className="play-coach-count">
                 {lesson.lesson.zh} · {stepIx + 1}/{lessonSteps.length}
@@ -4976,12 +4995,7 @@ export function PlayPanel({
               <p className="play-coach-text">{step.at === "myClaim" || step.at === "myRon" || step.at === "missedWin" ? "Watch what the others throw…" : "The others play in turn…"}</p>
             )}
             {coachWhy && <p className="play-coach-why">{coachWhy}</p>}
-            {stepUp && coachAnswers}
-            {stepUp && step.act.kind === "finish" && (
-              <button type="button" className="play-coach-next" onClick={lesson.onDone}>
-                Finish lesson ✓
-              </button>
-            )}
+            {stepUp && coachAnswersFor(true)}
           </div>
         )}
         {online?.table.asking && online.table.phase === "playing" && (
@@ -5642,22 +5656,29 @@ export function PlayPanel({
                 <div className="play-result-coach" ref={setResultCoachAt}>
                   {step.title && <strong>{coachSay(step.title, lesson.bg)}</strong>}
                   <p>{coachSay(step.text, lesson.bg)}</p>
-                  {coachAnswers}
+                  {coachAnswersFor(false)}
                 </div>
               )}
               <div className="play-result-actions">
                 <button type="button" className="play-view-table" onClick={() => setResultHidden(true)} data-back-close="">
                   View table
                 </button>
-                {seated && decisions.length > 0 && (
+                {seated && !lesson && decisions.length > 0 && (
                   <button type="button" className="play-view-table" onClick={() => setReviewOpen(true)}>
                     回顧 Review
                   </button>
                 )}
                 {seated && lesson ? (
-                  <button type="button" className="play-next" disabled={step?.act.kind !== "finish"} onClick={lesson.onDone}>
-                    Finish lesson ✓
-                  </button>
+                  // (A step's Next here; at the lesson's end, on or again. Nothing while a quiz or tap waits.)
+                  step?.act.kind === "finish" ? (
+                    lessonEndFor(false)
+                  ) : (
+                    showNext && (
+                      <button type="button" className="play-next" onClick={nextStep}>
+                        Next ›
+                      </button>
+                    )
+                  )
                 ) : seated && (
                   <button type="button" className="play-next" disabled={meReady} onClick={nextHandWithSurrenders}>
                     {meReady ? "Ready ✓" : result.gameEnd ? "New match" : "Next hand"}

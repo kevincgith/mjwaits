@@ -17358,6 +17358,11 @@ button.sc-stat:active {
   opacity: 0.8;
 }
 
+/* Below 西's name card (one line tall at the top), when the step points at 西. */
+.play-coach.is-low {
+  top: calc(max(0.45rem, var(--safe-top)) + 2rem);
+}
+
 .play-coach-head {
   display: flex;
   align-items: baseline;
