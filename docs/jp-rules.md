@@ -359,3 +359,57 @@ the left (a chow's always), second from across, the right end from the right; a 
 lies sideways beside the called one (toward the middle of the table: `GameMeld.added` marks it);
 a 暗槓 is four in a row, its ends face down. HKTW and HK keep the called tile in the middle and
 a kong's fourth on top.
+
+Round 11 (2026-12-14, review wf_da74568f-5cc + a UI pass Kevin asked for):
+- 設定 sheets (JP and HK) opened from Play's New game or an online table's setup take Play's look
+  (`StyleRulesSheetProps.inPlay`, src/styles/RulesShell.tsx): its dark card and header, gold choices.
+  Choices are sized to their words (no more "East + South" spilling out of its button); a choice
+  group too wide beside its label takes the next line; rows no longer squash in the scrolling list;
+  "Reset to house rules" sits under the rules, above the 役 / 番 reference; 番 steppers' numbers
+  centred. On the New game page the style and 設定 rows span both columns of a phone on its side.
+- Play's 戰況 shows each seat's points held (as the seat badges), the change since the start under
+  them, ranked by points. Stats ranks a JP game by its final scores (ウマ / オカ, as 結帳): the
+  leaderboard, a player's 第n名 and the past games list (which shows those scores).
+- The guest's rules line names any house switch changed from the defaults (counted yakuman,
+  yakuman adding up, double yakuman, abortive draws, nagashi, bust, dealer stopping).
+- Scoring: an open meld after 立直 / 一發 / 裏寶牌 clears them. The review sheet doesn't mark your
+  last discard 出銃 when your added kong was robbed, and highlights the very five you threw.
+- 3D table: an added kong's sideways fourth no longer lands on the next column of a side seat's
+  melds (`Group.inExtra`; the column is that much deeper, its melds kept on the owner's side).
+
+
+### Round 12 (UI pass)
+
+- Ledger win sheet: the 符 row sits beside its label like 飜, in an even
+  grid (6 + 5), not 9 + 2 with "100 110" alone.
+- Field names (流局滿貫, 包) keep to one line; a long note beside them wraps.
+- Ledger 設定 at a JP table hides 封頂 (the 飜 keypad has none) and 執位提示
+  (a match ends before 北圈北局).
+- 詐胡 sheet: a non-dealer's chombo reads "8000 in all", not "4000 each".
+- 座位 sheet: on a reset round the 本場 shown is the 本場 kept (it used to
+  zero them).
+- Play bar: "0本場" no longer shows; the bar's gaps close up and a long
+  prompt is cut short before the 聽 is squeezed out.
+- 立直 button padded like the other two-character calls (自摸).
+- Result card: a sideways tile's edge is below it; the 寶牌 / 裏寶牌 tiles
+  are drawn at a readable size.
+- Play 戰況 from the second hanchan: the small figure is this match's change,
+  and the 玩家 card ranks by points held.
+- Online lobby: the rules sheet's backdrop covers the screen; a guest's tap
+  on the table's style no longer loads their own rules.
+- Waits: no jokers in a JP hand; a Recent hand saved in another style says
+  so, and each style keeps its own Recent entry.
+
+### Round 13
+
+- A counted 役滿 (數え) shows its real han total, the lines above adding up
+  to it (still paid as a 役滿; Scoring→Ledger caps it at 13). A real yakuman
+  stays 13 each.
+- The keyed win keypad ignores 封頂 at a JP table (the row is hidden there).
+- Result card thoughts: "let a win go by" only for a bot that turned down a
+  win it could call (new Player.declinedWin) - not JP フリテン's marks.
+- 局 table: at a JP table each cell's 胡/摸/銃 mark sits over its number, a
+  size down, so "摸+12000" fits a 375-wide column.
+- A shared link's 玩家 card and the 走勢 picture rank by final score.
+- The play bar's prompt cut-short rule is JP's only (an HKTW prompt reads in
+  full, the 聽 giving way as before).

@@ -272,7 +272,8 @@ export function playerStats(state: ReplayState, game: ScoreGame): PlayerStats[] 
     // seat alone pays.
     const paidSelfDraw = hands.filter((h) => h.selfDraw && h.pairs.some((p) => p.payer === player));
     // A discard this player didn't throw but paid on all the same (HK 半銃).
-    const paidOthersDiscard = hands.filter((h) => h.kind === "win" && !h.selfDraw && h.from !== player && h.pairs.some((p) => p.payer === player));
+    // (Only what it paid: a winner of a double win under 半銃 pays a share of the other's hand too.)
+    const paidOthersDiscard = hands.filter((h) => h.kind === "win" && !h.selfDraw && h.from !== player).flatMap((h) => h.pairs.filter((p) => p.payer === player));
     const pairsAsWinner = hands.flatMap((h) => h.pairs.filter((p) => p.winner === player));
     const pairsAsPayer = hands.flatMap((h) => h.pairs.filter((p) => p.payer === player));
     const kicksPerHand = hands.map((h) => h.pairs.filter((p) => p.winner === player && p.lahKind === "踢").length).filter((n) => n > 0);
@@ -326,7 +327,7 @@ export function playerStats(state: ReplayState, game: ScoreGame): PlayerStats[] 
       selfDrawLoss: sum(paidSelfDraw),
       discardGain: sum(won.filter((h) => !h.selfDraw)),
       discardLoss: sum(dealtIn),
-      sideLoss: sum(paidOthersDiscard),
+      sideLoss: paidOthersDiscard.reduce((s, p) => s - p.worth, 0),
       winStreak,
       assists: paidSelfDraw.length,
       assistRate: rate(paidSelfDraw.length, seated.length),

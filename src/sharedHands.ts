@@ -236,11 +236,13 @@ function isSubHand(a: Tile[], b: Tile[]): boolean {
  *  hand entered tile by tile leaves one entry, not one per checkpoint. */
 export function withRecentCalc(list: RecentCalcHand[], entry: RecentCalcHand): RecentCalcHand[] {
   const front = list[0];
-  if (front) {
+  // (One style's entry never stands in for another's: the summaries differ.)
+  const same = (r: RecentCalcHand) => (r.style ?? "hktw") === (entry.style ?? "hktw");
+  if (front && same(front)) {
     if (front.hand === entry.hand && front.summary === entry.summary) return list;
     const a = parseHand(front.hand);
     const b = parseHand(entry.hand);
     if (isSubHand(a, b) || isSubHand(b, a)) return [entry, ...list.slice(1)];
   }
-  return [entry, ...list.filter((r) => r.hand !== entry.hand)].slice(0, RECENT_MAX);
+  return [entry, ...list.filter((r) => r.hand !== entry.hand || !same(r))].slice(0, RECENT_MAX);
 }

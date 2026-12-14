@@ -43,8 +43,11 @@ export const JP_ENGINE: StyleEngine<JpRules, JpSituationExtra> = {
   score(hand, situation, rules) {
     const r = scoreJpHand(hand, situation, rules);
     if (!r) return null;
+    // (13 a yakuman for a real one; a counted 役滿 (數え) keeps its own han, so
+    // the total adds up the lines above it - the Ledger hand-off caps it at 13.)
+    const realYakuman = r.lines.some((l) => JP_YAKU_BY_ID.get(l.id as never)?.yakuman);
     return {
-      total: r.yakuman ? 13 * r.yakuman : r.han,
+      total: r.yakuman && realYakuman ? 13 * r.yakuman : r.han,
       limit: r.limit !== null,
       // (Several yakuman: 雙倍役滿, 三倍役滿...)
       ...(r.limit ? { limitName: r.yakuman >= 2 ? `${["", "", "雙", "三", "四", "五", "六"][Math.min(r.yakuman, 6)]}倍役滿` : JP_LIMIT_NAME[r.limit].zh } : {}),

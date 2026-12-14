@@ -377,4 +377,16 @@ describe("HK 半銃 in Stats", () => {
     expect(s.C.sideLoss).toBe(0);
     expect(s.B.discardLoss + s.B.selfDrawLoss).toBe(0);
   });
+
+  it("counts only what a double win's winners pay each other, not their own wins", () => {
+    const rules = { ...DEFAULT_HK_RULES, discardPays: "half" as const, multiWin: "all" as const };
+    const g: ScoreGame = { ...newGame(["A", "B", "C", "D"], 0, PLAIN, "hk", rules), events: [{ t: "win", at: 1, winners: [{ seat: 0, tai: 3 }, { seat: 1, tai: 5 }], from: 2, source: "quick" }] };
+    const state = replay(g);
+    const s = Object.fromEntries(playerStats(state, g).map((x) => [x.player, x]));
+    const paid = (p: string) => state.hands[0].pairs.filter((x) => x.payer === p).reduce((n, x) => n - x.worth, 0);
+    expect(s.A.sideLoss).toBe(paid("A"));
+    expect(s.B.sideLoss).toBe(paid("B"));
+    expect(s.A.sideLoss).toBeLessThan(0);
+    expect(s.D.sideLoss).toBe(state.totals.D);
+  });
 });

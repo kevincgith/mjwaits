@@ -14,7 +14,7 @@
 
 import { DEFAULT_STYLE, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 import { useEffect, useMemo, useState } from "react";
-import { DEFAULT_SETTINGS, newGame, replay, type ScoreGame, type ScoreStore } from "@mjwaits/shared/engine/ledger";
+import { DEFAULT_SETTINGS, matchSettleScores, newGame, replay, type ScoreGame, type ScoreStore } from "@mjwaits/shared/engine/ledger";
 import { unreadableScores, UNREADABLE_SCORES_KEY } from "./lib/scoreStore";
 import { type ScoreSnapshot } from "./lib/scoreShare";
 import { playerStats, trend } from "./lib/scoreStats";
@@ -51,7 +51,8 @@ export function SharedScoresView({ snap, onClose }: { snap: ScoreSnapshot; onClo
       roster: Object.entries(snap.colors ?? {}).map(([name, color]) => ({ name, color })),
       settings: { ...DEFAULT_SETTINGS, ...game.settings },
     };
-    return { game, state, store, stats: playerStats(state, game).filter((x) => x.hands > 0), series: trend(state).series };
+    // (A JP game's places are its final scores, as the list above ranks them.)
+    return { game, state, store, settled: matchSettleScores(state), stats: playerStats(state, game).filter((x) => x.hands > 0), series: trend(state).series };
   }, [snap]);
   const [view, setView] = useState<"trend" | "hands" | "player">("trend");
   const [playerIndex, setPlayerIndex] = useState(0);
@@ -134,6 +135,7 @@ export function SharedScoresView({ snap, onClose }: { snap: ScoreSnapshot; onClo
               store={shared.store}
               stats={shared.stats}
               style={shared.state.style}
+              rankBy={shared.settled}
               seriesOf={(p) => shared.series.find((x) => x.player === p)?.values}
               index={Math.min(playerIndex, shared.stats.length - 1)}
               onIndex={setPlayerIndex}

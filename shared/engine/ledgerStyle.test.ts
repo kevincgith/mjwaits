@@ -215,6 +215,12 @@ describe("ledger - a JP game settled, and set by hand", () => {
     expect(replay(g).honba).toBe(2);
     expect(checkGame(g).ok).toBe(true);
   });
+  it("a reset round's dealer event keeps the 本場 it carries (the 座位 sheet sends it)", () => {
+    const g = withEvent(withEvent(jpg(), { t: "draw", at: 1, tenpai: [0] }), { t: "dealer", at: 2, seat: 2, streak: 0, resetRound: true, honba: 1 });
+    expect(replay(g).honba).toBe(1);
+    const zero = withEvent(withEvent(jpg(), { t: "draw", at: 1, tenpai: [0] }), { t: "dealer", at: 2, seat: 2, streak: 0, resetRound: true });
+    expect(replay(zero).honba).toBe(0);
+  });
   it("a keyed 流し滿貫 is paid as a 滿貫 自摸", () => {
     const r = replay(withEvent(jpg(), { t: "draw", at: 1, tenpai: [], nagashi: [2] }));
     expect(r.totals).toEqual({ A: -4000, B: -2000, C: 8000, D: -2000 });

@@ -105,7 +105,7 @@ export const fmt = (n: number) => {
   return n < 0 ? `−${s}` : s;
 };
 export const signed = (n: number) => (n > 0 ? `+${fmt(n)}` : fmt(n));
-// Money (結帳's payments, farn times the 倍數): to the cent - 3 farn at 0.25
+// Money (結帳's payments, farn - or a style's points - times the 倍數): to the cent - 3 farn at 0.25
 // is 0.75, not 0.8.
 export const cash = (n: number) => String(Math.round(n * 100) / 100);
 export const pct = (r: number | null) => (r === null ? "–" : `${Math.round(r * 100)}%`);

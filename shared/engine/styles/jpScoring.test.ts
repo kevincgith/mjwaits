@@ -344,3 +344,18 @@ describe("JP double yakuman, as the screens show it", () => {
     expect(styleScoreView(r).patterns.map((p) => p.tai)).toEqual([13, 13, 13]);
   });
 });
+
+describe("a counted 役滿's total", () => {
+  it("adds up its lines (not a flat 13), still paid as a 役滿; a real yakuman stays 13", async () => {
+    const { JP_ENGINE } = await import("./jp");
+    const t = (s: string) => parseHand(s)[0];
+    const hand = { ...parseScoringHand("11223345678999m"), bonusTiles: [] };
+    const ctx = { ...DEFAULT_JP_CONTEXT, winningTile: t("9m"), riichi: "riichi", ippatsu: true, selfDraw: true, doraIndicators: [t("9m"), t("9m")] } as JpContext;
+    const s = JP_ENGINE.score(hand as never, ctx as never, DEFAULT_JP_RULES)!;
+    expect(s.total).toBe(s.lines.reduce((n, l) => n + (typeof l.value === "number" ? l.value * 1 : 0), 0));
+    expect(s.total).toBeGreaterThan(13);
+    expect([s.limitName, s.points]).toEqual(["役滿", 8000]);
+    const big = JP_ENGINE.score({ ...parseScoringHand("111222333m444z55z"), bonusTiles: [] } as never, { ...DEFAULT_JP_CONTEXT, winningTile: t("5z"), selfDraw: true } as never, DEFAULT_JP_RULES)!;
+    expect(big.total % 13).toBe(0);
+  });
+});

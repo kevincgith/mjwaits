@@ -114,6 +114,10 @@ export interface Player {
   // complete hand, or off a discard that would have won - is that win
   // passed up, and the replacement can't win.
   overWater?: boolean;
+  // Turned down a win it could have called this hand (a 和 offered, a 自摸
+  // there): what the result card's thoughts say - not the フリテン bookkeeping
+  // above, which marks any tile it would complete, 役 or not.
+  declinedWin?: boolean;
   // 蘇州過後無艇搭 (a style whose 過水 is "same-tile", HK): passed up a win
   // off this tile - no win on it again till this player's next draw.
   passedWin?: Tile;
@@ -1377,7 +1381,10 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
         };
       }
       // Throwing when it could have won on its own draw is passing up that win.
-      if (canWin(p, undefined, s)) passUp(p, s);
+      if (canWin(p, undefined, s)) {
+        passUp(p, s);
+        p.declinedWin = true;
+      }
       p.hand = removeTiles(p.hand, [thrown]);
       p.discards.push(thrown);
       p.played = true;
@@ -1429,8 +1436,10 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
       // A kong's tile is as a tile thrown. Off a hand that's complete - a
       // 自摸 there to call - the kong passes that win up: 過水, and no win on
       // the replacement. Off any other hand, 過水 lifts, as with a throw.
-      if (isWinningHand(p, undefined, s)) passUp(p, s);
-      else delete p.overWater;
+      if (isWinningHand(p, undefined, s)) {
+        passUp(p, s);
+        if (canWin(p, undefined, s)) p.declinedWin = true;
+      } else delete p.overWater;
       if (move.kind === "concealedKong") {
         // 搶槓 of a concealed kong, where the style allows it (HK: 十三么 only).
         if (s.players.some((pl, i) => i !== seat && canWin(pl, move.tile, s) && robsConcealedKong(s, i, seat, move.tile))) {
@@ -1727,6 +1736,7 @@ export function resolveClaims(state: GameState, decisions: (Claim | null)[]): Ga
   s.players.forEach((pl, seat) => {
     const couldWin = feats.passedWinBar === "furiten" && !offConcealedKong ? isWinningHand(state.players[seat], tile, s) : claimOptions(state, seat).some((c) => c.kind === "win");
     if (seat !== from && decisions[seat]?.kind !== "win" && couldWin) passUp(pl, s, tile);
+    if (seat !== from && decisions[seat]?.kind !== "win" && claimOptions(state, seat).some((c) => c.kind === "win")) pl.declinedWin = true;
     // And anyone who could have punged it and didn't, till their next draw.
     const d = decisions[seat]?.kind;
     if (seat !== from && d !== "pung" && d !== "kong" && d !== "win" && claimOptions(state, seat).some((c) => c.kind === "pung")) {

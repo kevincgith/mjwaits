@@ -3,6 +3,7 @@
 // shared/engine/styles/hk.ts.
 
 import { useEffect } from "react";
+import { RulesShell } from "./RulesShell";
 import { DEFAULT_HK_FAN, DEFAULT_HK_RULES, HK_PATTERNS, fanOf, type HkFan, type HkPatternId, type HkRules } from "@mjwaits/shared/engine/styles/hkScoring";
 import { hkPoints } from "@mjwaits/shared/engine/styles/hkMoney";
 import type { HkSituationExtra } from "@mjwaits/shared/engine/styles/hk";
@@ -26,7 +27,14 @@ function situationLabels(s: HkSituation): string[] {
  * The HK situation chips. They keep each other consistent: 槓上開花 and
  * 天糊 are self-draws, 搶槓 and 地糊 are wins off another player's tile.
  */
-function HkSituationChips({ value, onChange, concealed, kongs }: StyleSituationProps<HkSituation>) {
+function HkSituationChips({ value, onChange, concealed, kongs, seatWind }: StyleSituationProps<HkSituation>) {
+  // (天糊 is the dealer's - 東 - and 地糊 another seat's; a seat changed takes the wrong one off.)
+  const notDealer = seatWind !== undefined && seatWind !== 1;
+  const dealer = seatWind === 1;
+  useEffect(() => {
+    if ((notDealer && value.heavenly === "heaven") || (dealer && value.heavenly === "earth")) onChange({ ...value, heavenly: "none" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notDealer, dealer, value.heavenly]);
   // (槓上開花 needs a kong declared; 槓上槓, two. Unknown - no count passed - left open.)
   const noKong = kongs !== undefined && kongs < 1;
   const oneKong = kongs !== undefined && kongs < 2;
@@ -62,16 +70,16 @@ function HkSituationChips({ value, onChange, concealed, kongs }: StyleSituationP
       {chip(
         value.heavenly === "heaven",
         "天糊",
-        concealed ? "天糊 - the dealer won on the deal" : "天糊 - needs a hand with nothing called",
+        notDealer ? "天糊 is the dealer's (東) - won on the deal" : concealed ? "天糊 - the dealer won on the deal" : "天糊 - needs a hand with nothing called",
         () => set(value.heavenly === "heaven" ? { heavenly: "none" } : { heavenly: "heaven", selfDraw: true, robKong: false }),
-        !concealed,
+        !concealed || (notDealer && value.heavenly !== "heaven"),
       )}
       {chip(
         value.heavenly === "earth",
         "地糊",
-        concealed ? "地糊 - won on the dealer's first discard" : "地糊 - needs a hand with nothing called",
+        dealer ? "地糊 is another seat's - won on the dealer's first discard" : concealed ? "地糊 - won on the dealer's first discard" : "地糊 - needs a hand with nothing called",
         () => set(value.heavenly === "earth" ? { heavenly: "none" } : { heavenly: "earth", selfDraw: false, kongDraw: false, kongOnKong: false, lastTile: false }),
-        !concealed,
+        !concealed || (dealer && value.heavenly !== "earth"),
       )}
     </div>
   );
@@ -104,14 +112,7 @@ function Choice<T extends string>({ value, options, onChange, label }: { value: 
 }
 
 /** HK 設定: the table's options (起糊, 爆棚, 半辣/全辣, 半銃/全銃, 七對, 截糊) and each pattern's 番. */
-function HkRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<HkRules>) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+function HkRulesSheet({ rules, onChange, onClose, inPlay }: StyleRulesSheetProps<HkRules>) {
   const set = (patch: Partial<HkRules>) => onChange({ ...rules, ...patch });
   const setFan = (id: HkPatternId, v: HkFan) => {
     const fan = { ...rules.fan };
@@ -120,15 +121,7 @@ function HkRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<HkRules
     set({ fan });
   };
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet hk-rules-sheet" role="dialog" aria-modal="true" aria-label="HK rules" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-header">
-          <span className="sheet-title">設定 · 港式 rules</span>
-          <button type="button" className="sheet-close" onClick={onClose} aria-label="Close">
-            ✕
-          </button>
-        </div>
-        <div className="sheet-list hk-rules-list">
+    <RulesShell title="港式 設定 Rules" sub={inPlay ? "From the next game dealt" : undefined} inPlay={inPlay} onClose={onClose}>
           <div className="hk-rule-row">
             <span>起糊 Minimum to win</span>
             <Stepper label="起糊" value={rules.minFan} min={0} max={rules.limitFan} onChange={(minFan) => set({ minFan })} />
@@ -167,13 +160,19 @@ function HkRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<HkRules
             <span>七對子 Seven pairs</span>
             <Choice label="Seven pairs" value={rules.sevenPairs ? "on" : "off"} options={[["off", "Off"], ["on", "On"]]} onChange={(v) => set({ sevenPairs: v === "on" })} />
           </div>
+          <div className="hk-rule-row hk-rule-reset">
+            <span />
+            <button type="button" className="sheet-switch" onClick={() => onChange(DEFAULT_HK_RULES)} disabled={JSON.stringify(rules) === JSON.stringify(DEFAULT_HK_RULES)}>
+              Reset to house rules
+            </button>
+          </div>
           <div className="sheet-subhead">番 per pattern</div>
           {HK_PATTERNS.filter((p) => (p.id !== "seven-pairs" || rules.sevenPairs) && (rules.flowers || !FLOWER_PATTERNS.has(p.id))).map((p) => {
             const v = fanOf(rules, p.id);
             const isLimit = v === "limit";
             const back = DEFAULT_HK_FAN[p.id];
             return (
-              <div className="hk-rule-row" key={p.id}>
+              <div className="hk-rule-row hk-fan-row" key={p.id}>
                 <span>
                   {p.zh} <span className="section-title-en">{p.en}</span>
                 </span>
@@ -192,15 +191,7 @@ function HkRulesSheet({ rules, onChange, onClose }: StyleRulesSheetProps<HkRules
               </div>
             );
           })}
-          <div className="hk-rule-row">
-            <span />
-            <button type="button" className="sheet-switch" onClick={() => onChange(DEFAULT_HK_RULES)} disabled={JSON.stringify(rules) === JSON.stringify(DEFAULT_HK_RULES)}>
-              Reset to house rules
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    </RulesShell>
   );
 }
 

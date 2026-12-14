@@ -103,6 +103,12 @@ describe("Calculator hands", () => {
     expect(withRecentCalc([entry("123456m11t")], entry("123m11t"))).toHaveLength(1);
   });
 
+  it("keeps one style's entry apart from another's (their summaries differ)", () => {
+    const hk: RecentCalcHand = { ...entry("1112345678999m", "9 waits"), style: "hk" };
+    expect(withRecentCalc([entry("1112345678999m")], hk)).toHaveLength(2);
+    expect(withRecentCalc([entry("111234567899m")], hk).map((r) => r.style)).toEqual(["hk", undefined]);
+  });
+
   it("adds a new entry for a different hand", () => {
     expect(withRecentCalc([entry("123m")], entry("456t")).map((r) => r.hand)).toEqual(["456t", "123m"]);
   });

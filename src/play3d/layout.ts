@@ -275,6 +275,10 @@ export interface Group {
   pad: number;
   along: number;
   across: number;
+  // How far a tile reaches past `across` toward the middle of the table (a
+  // riichi table's 加槓: its fourth lies beside the called one) - the next
+  // column of melds starts past it.
+  inExtra?: number;
   // A concealed kong a peek has seen: its face, and whether its top tile is
   // turned up to show it now.
   glass?: { face: string; open: boolean; key: string };
@@ -294,7 +298,9 @@ export const meldGroup = (m: GameMeld, hide: boolean, inRow: boolean, em: number
   const slots = raw.map((s, j) => (safe && j === claimedAt && !m.concealed ? { ...s, safe: true } : s));
   // (Long as its tiles laid end to end: a sideways one longer.)
   const long = slots.reduce((n, s, j) => (s.pos !== undefined ? Math.max(n, s.pos + (s.turn ? SIDE_ALONG : 1) / 2) : Math.max(n, j + 1)), 0);
-  return { slots, em, pad: 0.04 * em, along: long * 0.72 * em + 0.08 * em, across: 1.08 * em };
+  // (A 加槓's fourth reaches in past the row by its shift: its far edge past the called tile's.)
+  const reach = Math.max(0, ...slots.map((s) => (s.shift !== undefined && s.shift < 0 ? -s.shift : 0)));
+  return { slots, em, pad: 0.04 * em, along: long * 0.72 * em + 0.08 * em, across: 1.08 * em, ...(reach ? { inExtra: reach * em } : {}) };
 };
 // Bonus tiles four fifths the size, in a group padded as a meld (by the meld's em).
 // More than four: two rows, touching - the seasons and the flowers - a full
@@ -623,7 +629,9 @@ export function layoutTable(view: GLTableView, d: Dims): Layout {
     const alone = flowers ? columns(room) : headed;
     const flowersOwn = !!flowers && alone.length < headed.length;
     const cols = flowersOwn ? alone : headed;
-    const colW = (c: Group[]) => Math.max(...c.map((g) => g.across));
+    // (A column as deep as its deepest meld, a 加槓's fourth reaching in counted.)
+    const colIn = (c: Group[]) => Math.max(0, ...c.map((g) => g.inExtra ?? 0));
+    const colW = (c: Group[]) => Math.max(...c.map((g) => g.across)) + colIn(c);
     const colLen = (c: Group[]) => sum(c.map((g) => g.along)) + gap * (c.length - 1);
     // 換牌: what they've taken this round lies among their melds as one
     // more item - on down the last column if it fits, else a column of its
@@ -645,7 +653,7 @@ export function layoutTable(view: GLTableView, d: Dims): Layout {
     const extra = Math.max(0, Wg * 0.5 - 0.9 * rem);
     const seatGap = 0.3 * T + extra;
     const meldIn = w.down ? 0 : 0.45 * T + extra;
-    return { w, Wg, p, slot, faces, win, drew, edgeW, edgeH, flowers, flowersOwn, cols, colW, meldsW, meldsH, sideW, sideH, sideTop, seatGap, meldIn, row, rowLen, span, gap, width: edgeW + seatGap + sideW };
+    return { w, Wg, p, slot, faces, win, drew, edgeW, edgeH, flowers, flowersOwn, cols, colW, colIn, meldsW, meldsH, sideW, sideH, sideTop, seatGap, meldIn, row, rowLen, span, gap, width: edgeW + seatGap + sideW };
   };
   const L = side("left");
   const R = side("right");
@@ -802,7 +810,7 @@ export function layoutTable(view: GLTableView, d: Dims): Layout {
     }
     // Bonus tiles out a row, under the melds, from the right.
     if (topOut && tFlowers) {
-      const y = sideY + tSideH / 2 + 0.15 * T + tFlowers.across / 2;
+      const y = sideY + tSideH / 2 + Math.max(0, ...tMelds.map((g) => g.inExtra ?? 0)) + 0.15 * T + tFlowers.across / 2;
       const x1 = sideX1 - tFlowers.pad;
       placeGroup(tFlowers, (k) => [x1 - 0.72 * tFlowers.em * (k + 0.5), y], 0, LIT, felt, feltQuads, true, -1);
     }
@@ -917,9 +925,11 @@ export function layoutTable(view: GLTableView, d: Dims): Layout {
     let after = { x: sideMid, y };
     for (const col of S.cols) {
       const cw = S.colW(col);
+      // (Its melds on the column's owner side; a 加槓's fourth reaches in.)
+      const reach = S.colIn(col);
       let gy = y;
       for (const g of col) {
-        run(g, colX + (dir * cw) / 2, gy);
+        run(g, colX + (dir * (cw - reach)) / 2, gy);
         gy += dir * (g.along + 0.15 * T);
       }
       after = { x: colX + (dir * cw) / 2, y: gy };

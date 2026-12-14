@@ -16,12 +16,16 @@ export interface StyleSituationProps<S> {
   kongs?: number;
   /** The style's table rules (JP: how many red fives there are). */
   rules?: unknown;
+  /** The seat's wind, 1 (東, the dealer) to 4: HK's 天糊 is the dealer's, 地糊 another seat's. Unset: not known. */
+  seatWind?: number;
 }
 
 export interface StyleRulesSheetProps<R> {
   rules: R;
   onChange: (r: R) => void;
   onClose: () => void;
+  /** Opened from a Play or online table's setup: Play's own look. */
+  inPlay?: boolean;
 }
 
 export interface StyleUi<R = unknown, S = unknown> {

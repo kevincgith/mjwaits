@@ -448,7 +448,9 @@ export function WinSheet({
   const unit = STYLE_LABEL[styleOf(state.style)].unit;
   // The keypad stops at the style's limit (HK 爆棚) as well as 封頂.
   const maxWin = engine.maxWin(styleRules);
-  const keyMax = maxWin === null ? state.settings.scoreCap : state.settings.scoreCap == null ? maxWin : Math.min(maxWin, state.settings.scoreCap);
+  // (Not in a match - JP's 飜 keypad has no 封頂, and its 設定 row is hidden there.)
+  const cap = match ? null : state.settings.scoreCap;
+  const keyMax = maxWin === null ? cap : cap == null ? maxWin : Math.min(maxWin, cap);
   const underMin = entries.some((e) => Number(e.tai) > 0 && Number(e.tai) < minWin);
   // (A field left empty isn't a 0番 win, even where 起糊 is 0.)
   const complete = fromValid && entries.every((e) => e.tai !== "" && Number(e.tai) >= minWin);
@@ -784,6 +786,9 @@ export function ZhaHuSheet({
       entries: [{ seat, tai: "" }],
       zhaHu: others.map((s2, i) => ({ player: state.seats[s2], amount: Number(amounts[i] || 0) })),
     });
+  // (The style's amounts the same to each, "N each"; else - a JP chombo by a
+  // non-dealer, 4000 to the dealer and 2000 to the others - what it comes to.)
+  const chomboSub = styled ? eachOrAll(others.map((s2) => styled[s2]), fmt) : `${fmt(each)} each`;
   return (
     <Sheet
       title={
@@ -836,7 +841,7 @@ export function ZhaHuSheet({
           onPick={pick}
           onSelfLongPress={onWin}
           tagFor={(s2) => (s2 !== seat ? { text: "收", tone: "win" } : undefined)}
-          center={{ label: "詐胡", sub: `${fmt(styled ? Math.max(...others.map((s2) => styled[s2])) : each)} each`, on: true, tone: "lose" }}
+          center={{ label: "詐胡", sub: chomboSub, on: true, tone: "lose" }}
         />
       </div>
       <div className="sc-tai-row">
@@ -1764,7 +1769,8 @@ export function SeatsSheet({
               seat: finalDealer,
               streak,
               resetRound: round === "reset",
-              ...(honbaChanged ? { honba } : {}),
+              // (On a reset too - it'd zero them - so the 本場 shown is the 本場 kept.)
+              ...(honbaChanged || (isMatch && round === "reset") ? { honba } : {}),
               ...(round === "set" ? { round: custom } : round === "keep" ? { round: { wind: state.roundWind, hand: hereHand } } : {}),
             }
           : null,
@@ -2548,7 +2554,7 @@ export function SettleSheet({
     >
       <div className="sc-row sc-row-boxed">
         <span>
-          倍數<span className="sc-help"> · {scores ? "$ per point of final score (uma / oka in)" : "$ per farn"}</span>
+          倍數<span className="sc-help"> · {scores ? "$ per point of final score (uma / oka in)" : enginePays(state.style) ? "$ per point (番 → points table)" : "$ per farn"}</span>
         </span>
         <input className="sc-input sc-input-short" inputMode="decimal" value={multiplier} onChange={(e) => setMultiplier(e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"))} aria-label="Multiplier" aria-invalid={!multiplierOk} />
       </div>
@@ -2604,6 +2610,11 @@ export function SettleSheet({
       </div>
     </Sheet>
   );
+}
+
+/** "N each" when every amount is the same; else what they come to, "N in all". */
+export function eachOrAll(amounts: number[], fmt: (n: number) => string): string {
+  return amounts.every((n) => n === amounts[0]) ? `${fmt(amounts[0] ?? 0)} each` : `${fmt(amounts.reduce((a, n) => a + n, 0))} in all`;
 }
 
 export const SETTING_GROUPS: { title: string; rows: { key: keyof ScoreSettings; label: string; help?: string; kind: "number" | "bool" | "nullable" | "round"; needs?: keyof ScoreSettings }[] }[] = [
@@ -2675,7 +2686,8 @@ export function SettingsSheet({ settings, onSave, onClose, style }: { settings: 
   const tablePicks = ["presetFlower", "presetGrass", "presetBoth", "presetKong", "presetChase", "presetChaseBig", "presetSnake", "presetTriple", "presetSevenOne", "presetOneSeven", "presetEightImmortals"] as const;
   const hidden = new Set<keyof ScoreSettings>([
     ...(enginePays(style) ? [...ENGINE_PAYS_UNUSED, ...tablePicks] : []),
-    ...(matchOf({ style }) ? (["highScore", "bonusPresets", "presetWrongCall"] as const) : []),
+    // (A match style - JP: its keypad takes 飜 with no 封頂, and a match ends before 北圈北局's 執位.)
+    ...(matchOf({ style }) ? (["highScore", "bonusPresets", "presetWrongCall", "scoreCap", "seatReminder"] as const) : []),
   ]);
   const set = <K extends keyof ScoreSettings>(key: K, value: ScoreSettings[K]) => setS((prev) => ({ ...prev, [key]: value }));
   return (

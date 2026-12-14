@@ -3038,10 +3038,20 @@ function Calculator({
     commitHand([...handRef.current, ...withIds([tile])]);
   };
 
+  // (JP and HK have no jokers - one in, the tab would drop the style's
+  // engine for HKTW's joker search.)
+  const noJokersHere = (tiles: Tile[]): string | null =>
+    !engine.builtIn && tiles.some((t) => t.suit === "j") ? `${engine.label.name} has no jokers` : null;
+
   const onTextChange = (value: string) => {
     setText(value);
     try {
       const parsed = withIds(parseHand(value));
+      const joker = noJokersHere(parsed);
+      if (joker) {
+        setError(joker);
+        return;
+      }
       // (A style's own hand size: 14 tiles at most in JP and HK.)
       if (parsed.length > COMPLETE_SIZE) {
         setError(`A ${engine.label.name} hand has at most ${COMPLETE_SIZE} tiles`);
@@ -3162,7 +3172,8 @@ function Calculator({
     if (!initialHand) return;
     try {
       const tiles = parseHand(initialHand);
-      if (tiles.length <= COMPLETE_SIZE) {
+      if (noJokersHere(tiles)) setError(`This link's hand has jokers - ${noJokersHere(tiles)}`);
+      else if (tiles.length <= COMPLETE_SIZE) {
         commitHand(withIds(tiles));
         if (initialStyle && initialStyle !== style) setError(`Shared from ${STYLE_LABEL[initialStyle].name} - read here as ${engine.label.name}, so its waits can differ`);
       } else setError(`This link's hand has ${tiles.length} tiles - a ${engine.label.name} hand has at most ${COMPLETE_SIZE}`);
@@ -3214,7 +3225,15 @@ function Calculator({
       window.scrollTo(0, 0);
       return;
     }
+    const joker = noJokersHere(tiles);
+    if (joker) {
+      setError(`That hand has jokers - ${joker}`);
+      window.scrollTo(0, 0);
+      return;
+    }
     commitHand(withIds(tiles));
+    // (Read here in this style: its summary was the other's.)
+    if ((r.style ?? DEFAULT_STYLE) !== style) setError(`Saved in ${STYLE_LABEL[r.style ?? DEFAULT_STYLE].name} - read here as ${engine.label.name}, so its waits can differ`);
     window.scrollTo(0, 0);
   };
 
@@ -9039,7 +9058,7 @@ function ScoringPanel({
             <WindPicker label="Seat wind" zh="門風" value={seatWind} onChange={setSeatWind} />
           </div>
 
-          {StyleSituation && <StyleSituation value={styleSituation} onChange={setStyleSituation} concealed={!hasDeclaredMeld} closed={declaredMelds.every((m) => m.concealed)} kongs={kongCount} rules={situationRules} />}
+          {StyleSituation && <StyleSituation value={styleSituation} onChange={setStyleSituation} concealed={!hasDeclaredMeld} closed={declaredMelds.every((m) => m.concealed)} kongs={kongCount} rules={situationRules} seatWind={seatWind} />}
           {!otherStyle && (
           <div className="scoring-context chip-grid">
             {/* 莊 and its 連莊 streak as one stepper, first in the grid and
