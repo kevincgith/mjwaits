@@ -208,6 +208,22 @@ export function keyedJpPoints(han: number, fu: number, rules: JpRules): number {
   return jpBasicPoints(han, fu, capped, rules).basic;
 }
 
+// JP with 數え役滿 off: the keypad's 13 is still 役滿 (as Scoring keys one), so
+// a counted 13+ 飜 - a 三倍滿 at this table - has to go in as 12. Said when 13+
+// is keyed there; null otherwise.
+export function keyedJpKazoeNote(han: number[], rules: JpRules): string | null {
+  return !rules.kazoe && han.some((h) => h >= 13) ? "13 = 役滿. Counted 13+ 飜 is 三倍滿 at this table: key 12." : null;
+}
+
+// How many winners off one discard the 食胡 sheet keys: one at HK 截糊 / JP
+// first in turn (頭跳), the table's rule; two where three (JP 三家和) is an
+// abortive draw, keyed on the 流局 sheet; else three.
+export function keyedWinnersMax(state: Pick<ReplayState, "style" | "styleRules">): number {
+  const engine = engineFor(state.style);
+  if (enginePays(state.style) && engine.play(engine.rulesOf(state.styleRules)).multiWin === false) return 1;
+  return matchOf(state)?.tripleWinDraws ? 2 : 3;
+}
+
 // A saved JP win's 符, back from its points (30 when none fits).
 export function keyedJpFu(han: number, points: number | undefined, rules: JpRules): number {
   if (points === undefined) return 30;
@@ -394,9 +410,8 @@ export function WinSheet({
   const toggleExtra = (s: number) => {
     if (s === from) return;
     const has = entries.some((e) => e.seat === s);
-    // (HK 截糊: one winner off a discard - the first in turn after it.)
-    if (!has && oneWinner) return;
-    if (!has && entries.length >= 3) return;
+    // (HK 截糊 / JP first in turn: one winner off a discard - the first in turn after it.)
+    if (!has && entries.length >= keyedWinnersMax(state)) return;
     const next = has ? entries.filter((e) => e.seat !== s) : [...entries, { seat: s, tai: "" }];
     setEntries(next);
     setFocus(has ? 0 : next.length - 1);
@@ -439,8 +454,9 @@ export function WinSheet({
   // A match style (JP): each win's 符 too, its points from 飜 and 符; the
   // リーチ sticks on the table (the pot) go to the first winner.
   const match = matchOf(state) !== null;
-  // HK at 截糊 (the table's rule): no 雙響 / 三響 to key.
-  const oneWinner = !match && enginePays(state.style) && engine.play(styleRules).multiWin === false;
+  const oneWinner = keyedWinnersMax(state) === 1;
+  const tripleDraws = keyedWinnersMax(state) === 2;
+  const kazoeNote = match ? keyedJpKazoeNote(entries.map((e) => Number(e.tai || 0)), styleRules as JpRules) : null;
   const pointsOf = (e: DraftEntry) => keyedJpPoints(Number(e.tai || 0), e.fu ?? 30, styleRules as JpRules);
   const winners: WinnerEntry[] = entries.map((e) => ({ seat: e.seat, tai: Number(e.tai || 0), ...(match ? { points: pointsOf(e) } : {}), ...notesOf(e) }));
   const fromValid = from === null ? multi === 1 : from >= 0;
@@ -548,7 +564,7 @@ export function WinSheet({
       <div className="sc-field">
         <div className="sc-field-head">
           <span className="sc-label">Who dealt in?</span>
-          <span className="sc-help">{oneWinner ? (onZhaHu ? "Hold: 詐胡 · Double-tap: 胡 · 截糊: one winner" : "Double-tap: 胡 · 截糊: one winner") : onZhaHu ? "Hold: 多響 · 詐胡 · Double-tap: 胡" : "Hold: 多響 · Double-tap: 胡"}</span>
+          <span className="sc-help">{oneWinner ? `${onZhaHu ? "Hold: 詐胡 · " : ""}Double-tap: 胡 · ${match ? "First in turn" : "截糊"}: one winner` : onZhaHu ? "Hold: 多響 · 詐胡 · Double-tap: 胡" : "Hold: 多響 · Double-tap: 胡"}</span>
         </div>
         <TablePicker
           store={store}
@@ -676,6 +692,8 @@ export function WinSheet({
           if (v && from === -1 && multi === 1) setFrom(null);
         }}
       />
+      {kazoeNote && <p className="sc-help">{kazoeNote}</p>}
+      {tripleDraws && multi === 2 && <p className="sc-help">三家和 is an abortive draw: key it on the 流局 sheet (Abort).</p>}
       {baoAsk && (
         <div className="sc-field">
           <div className="sc-field-head">
@@ -2477,7 +2495,8 @@ export function SettleSheet({
   const m = multiplierOk ? Number(multiplier) : 0;
   // (A match style - JP - settles its final scores, ウマ / オカ in, at $ a point.)
   const scores = useMemo(() => matchSettleScores(state), [state]);
-  const nets = scores ?? state.totals;
+  // (Never a match's raw points as dollars, even with nothing scored yet.)
+  const nets = matchOf(state) ? (scores ?? {}) : state.totals;
   const payments = settle(nets, m);
   const [confirm, setConfirm] = useState(false);
   const [copied, setCopied] = useState(false);

@@ -1381,9 +1381,11 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
         };
       }
       // Throwing when it could have won on its own draw is passing up that win.
+      // (A win it really turned down only where the 自摸 was there to call -
+      // JP's フリテン marks any complete shape, 役 or not.)
       if (canWin(p, undefined, s)) {
         passUp(p, s);
-        p.declinedWin = true;
+        if (canSelfDraw(state, seat)) p.declinedWin = true;
       }
       p.hand = removeTiles(p.hand, [thrown]);
       p.discards.push(thrown);
@@ -1438,7 +1440,7 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
       // the replacement. Off any other hand, 過水 lifts, as with a throw.
       if (isWinningHand(p, undefined, s)) {
         passUp(p, s);
-        if (canWin(p, undefined, s)) p.declinedWin = true;
+        if (canSelfDraw(state, seat)) p.declinedWin = true;
       } else delete p.overWater;
       if (move.kind === "concealedKong") {
         // 搶槓 of a concealed kong, where the style allows it (HK: 十三么 only).

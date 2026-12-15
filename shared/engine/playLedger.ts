@@ -111,7 +111,18 @@ export function playEvents(before: GameState | null, after: GameState, seats: st
       const winners = [{ winner: r.winner, score: r.score, styleScore: r.styleScore } as { winner: number; score: typeof r.score; styleScore?: typeof r.styleScore; bao?: number }, ...(r.alsoWon ?? [])].map((w) => {
         const view = winScoreView(w);
         // (Unscored: what the table paid it - the least win, 0 at HKTW's.)
-        return { seat: w.winner, tai: view?.total ?? leastWin(after), ...(view ? { patterns: view.patterns } : {}), ...(w.styleScore?.points !== undefined ? { points: w.styleScore.points } : {}), ...(w.bao !== undefined ? { bao: w.bao } : {}) };
+        // (JP: the Ledger keys 13 飜 as 役滿, so - as the Scoring tab records it - a
+        // 三倍滿 of 13+ counted 飜 goes in as 12, which pays the same, and a 數え役滿
+        // (13+ 飜, no yakuman line) as 13, one 役滿 however many; else reopening the
+        // entry would read 14 as a 役滿.)
+        const st = w.styleScore;
+        const tai =
+          view && st?.limitName === "三倍滿"
+            ? Math.min(view.total, 12)
+            : view && st?.limitName === "役滿" && !st.lines.some((l) => l.value === "limit")
+              ? Math.min(view.total, 13)
+              : (view?.total ?? leastWin(after));
+        return { seat: w.winner, tai, ...(view ? { patterns: view.patterns } : {}), ...(w.styleScore?.points !== undefined ? { points: w.styleScore.points } : {}), ...(w.bao !== undefined ? { bao: w.bao } : {}) };
       });
       // 莊 the dealer paid on top of another player's 自摸.
       const dealerExtra = (r.pairs ?? []).reduce((n, p) => n + p.dealer, 0);

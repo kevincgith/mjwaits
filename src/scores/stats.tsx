@@ -1543,7 +1543,7 @@ export function HistoryCard({
           const st = replayCached(g);
           // (A JP game by its final scores, as 結帳 settles it.)
           const scores = matchSettleScores(st);
-          const nets = scores ?? st.totals;
+          const nets = matchOf(st) ? (scores ?? {}) : st.totals;
           const ranked = st.players.filter((p) => st.hands.some((h) => h.seatsAfter.includes(p))).sort((a, b) => (nets[b] ?? 0) - (nets[a] ?? 0));
           return (
             <div key={g.id} className={`sc-game${g.id === current ? " is-current" : ""}`}>

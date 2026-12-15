@@ -103,4 +103,11 @@ describe("a JP game's shared snapshot", () => {
     expect(snap.pays).toEqual(settle(scores, 1).map((p) => [p.from, p.to, p.amount]));
     expect(decodeSnapshot(encodeSnapshot(snap))).toEqual(snap);
   });
+  it("a 詐胡 alone settles its final scores, not its 8000 points as dollars", async () => {
+    const { newGame, withEvent, DEFAULT_SETTINGS } = await import("@mjwaits/shared/engine/ledger");
+    const g = withEvent(newGame(["A", "B", "C", "D"], 0, DEFAULT_SETTINGS, "jp"), { t: "zhaHu", at: 1, seat: 1, pays: [], styled: true });
+    const snap = snapshotOf({ active: g, history: [], roster: [], settings: DEFAULT_SETTINGS } as never, g);
+    expect(snap.scored).toBe(true);
+    expect(Math.max(...snap.pays.map((p) => p[2]))).toBeLessThan(100);
+  });
 });
