@@ -1,7 +1,7 @@
 // 神之手 Golden Hand (fun mode) over whole hands: the same bots play every
 // seat, with and without seat 0's luck - the lucky seat should win far more,
 // and bigger. Then seat 0 aiming for its destiny hand, as a player would.
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyTurnMove, dealHand, forbiddenDiscards, HUMAN, meldsNeeded, resolveClaims, SEATS, type GameState } from "@mjwaits/shared/engine/game";
 import { BOT_PROFILES, botClaimFor, botTurnMoveFor, seededRng } from "@mjwaits/shared/engine/bots";
 import { DESTINY_KINDS, destinyCalls, destinyDiscard, destinyName, luckyDeal, pickDestiny, type DestinyKind, type FunLevel } from "@mjwaits/shared/engine/luck";
@@ -69,6 +69,16 @@ function aim(kind: DestinyKind, hands: number) {
 }
 
 describe("神之手, whole hands", () => {
+  // The lucky seat's own draws (game.ts drawInto -> luckyDraw) take
+  // Math.random, not the seeded rng passed in here - pin it too, or a run
+  // now and then wins no hand of some destiny and the test flakes.
+  beforeEach(() => {
+    vi.spyOn(Math, "random").mockImplementation(seededRng(23));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("the lucky seat wins more often, with bigger hands", () => {
     const plain = run(undefined, 150);
     const blessed = run("blessed", 150);

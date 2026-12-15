@@ -1448,8 +1448,15 @@ describe("a second chance", () => {
       const tt = t as unknown as { load(): { game: GameState; decisions: unknown; step: number; botAt: number | null; deadline: number | null }; save(): void };
       const rt = tt.load();
       const g = rt.game;
-      g.players[1].hand = parseHand(hands[0]);
-      g.players[2].hand = parseHand(hands[1]);
+      // The whole table, not just the two hands: the bots may have moved
+      // between the start and now (seat 0 throws, seat 3 碰s it), and a meld
+      // or a passed call left over would change what each seat may claim.
+      g.players.forEach((p, i) => {
+        p.hand = parseHand(i === 1 ? hands[0] : i === 2 ? hands[1] : QUIET);
+        p.melds = [];
+        p.discards = i === 0 ? [{ suit: "m", rank: 5 }] : [];
+        for (const k of ["riichi", "overWater", "declinedWin", "passedWin", "passedWins", "passedPung", "passedPungs", "threw"] as const) delete p[k];
+      });
       g.phase = { kind: "claims", from: 0, tile: { suit: "m", rank: 5 } };
       rt.decisions = [null, "waiting", "waiting", null];
       rt.botAt = null;
@@ -1460,6 +1467,8 @@ describe("a second chance", () => {
     return { code, host, other, ...opened };
   }
   const WINS = "46m111222333t456b77z";
+  // Seats 0 and 3 (bots): nothing on the 5萬.
+  const QUIET = "1379m1357t1357b1234z";
   const NONE = "1379m1357t1357b123z";
 
   it("doesn't tell anyone else that a discard is waiting on someone's answer", async () => {
