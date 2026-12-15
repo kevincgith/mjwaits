@@ -34,7 +34,8 @@ import {
   withoutTable,
   withTable,
 } from "./lib/onlineTable";
-import { matchStandings, replay, type ScoreGame } from "@mjwaits/shared/engine/ledger";
+import { replay, type ScoreGame } from "@mjwaits/shared/engine/ledger";
+import { endedStandings } from "./lib/endedStandings";
 import { TableVoice, type VoiceView } from "./lib/tableVoice";
 import { playLoud } from "./lib/sound";
 import { loadObserve, observedView, saveObserve, type Observe } from "./lib/observer";
@@ -1100,17 +1101,7 @@ function Ended({
   host: boolean;
   onRematch: () => void;
 }) {
-  // A match style (JP): the match's standings - its points, place and final
-  // score (ウマ / オカ, ties to the seat nearer the first dealer) - not the
-  // table's totals, which run on across matches.
-  // (Ended just after a match finished and the next was dealt: that finished
-  // match, not the new one with nothing played.)
-  const standings = useMemo(() => {
-    if (!scores) return null;
-    const st = replay(scores);
-    if (st.matchHands === 0 && st.lastMatch) return matchStandings({ ...st, totals: st.lastMatch, matchBase: undefined, pot: 0 });
-    return matchStandings(st);
-  }, [scores]);
+  const standings = useMemo(() => (scores ? endedStandings(replay(scores)) : null), [scores]);
   const order = standings ? standings.map((st) => st.seat) : [0, 1, 2, 3].sort((a, b) => table.totals[b] - table.totals[a]);
   const scoreOf = (seat: number) => {
     const st = standings?.find((x) => x.seat === seat);

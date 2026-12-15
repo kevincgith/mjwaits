@@ -247,9 +247,27 @@ describe("ledger - a JP substitute takes over the seat", () => {
     // E sits 4th on 13400: (13400 - 30000) / 1000 - 30 uma, less D's -11.6 it came in with.
     expect(scores.E).toBe(-35);
   });
-  it("a game with no hands has no scores to settle", async () => {
+  it("a game with no hands has no scores to settle - nothing, not its raw points", async () => {
     const { matchSettleScores } = await import("./ledger");
-    expect(matchSettleScores(replay(newGame(seats, 0, DEFAULT_SETTINGS, "jp")))).toBeNull();
+    expect(matchSettleScores(replay(newGame(seats, 0, DEFAULT_SETTINGS, "jp")))).toEqual({});
+  });
+  it("a 詐胡 before the first hand is scored, not settled as raw points", async () => {
+    const { matchSettleScores, settle } = await import("./ledger");
+    const g = withEvent(newGame(seats, 0, DEFAULT_SETTINGS, "jp"), { t: "zhaHu", at: 1, seat: 1, pays: [], styled: true });
+    const scores = matchSettleScores(replay(g))!;
+    expect(scores.B).toBeLessThan(0);
+    expect(Math.round(Object.values(scores).reduce((a, b) => a + b, 0) * 10) / 10).toBe(0);
+    // Final scores (thousands, uma in): nowhere near the 8000 points the chombo cost.
+    expect(Math.max(...settle(scores, 1).map((p) => p.amount))).toBeLessThan(100);
+  });
+  it("one who leaves after a 詐胡 but before the first hand keeps their own net", async () => {
+    const { matchSettleScores } = await import("./ledger");
+    let g = withEvent(newGame(seats, 0, DEFAULT_SETTINGS, "jp"), { t: "zhaHu", at: 1, seat: 1, pays: [], styled: true });
+    g = withEvent(g, { t: "swap", at: 2, seats: ["A", "E", "C", "D"] });
+    g = withEvent(g, { t: "draw", at: 3, tenpai: [] });
+    const scores = matchSettleScores(replay(g))!;
+    expect(scores.B).toBe(-8);
+    expect(Math.round(Object.values(scores).reduce((a, b) => a + b, 0) * 10) / 10).toBe(0);
   });
   it("keeps each hand's net within its own match, for the Stats", () => {
     let g = newGame(seats, 0, DEFAULT_SETTINGS, "jp");

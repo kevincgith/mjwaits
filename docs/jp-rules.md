@@ -215,7 +215,8 @@ table bonus), so saved games and the protocol are unchanged.
   points (25000 plus its net) and its place with the ウマ / オカ score were the game to end now
   (the sticks on the table to the top); the status shows 本場 and 供託 in place of 東 / 圈.
   Play's and online records start each new match's points over (the dealer event's
-  `newMatch`), and the online 終局 page ranks a JP table by the match's standings.
+  `newMatch`), and the online 終局 page ranks a JP table as 結帳 settles it - each seat's final
+  scores summed over every finished match and the one in play - with the match's own points beside.
 - Play's 聽 numbers: never the face-down 裏ドラ; a wait with no 役 (undeclared) reads 無役;
   face-up dora indicators count as seen in every "left" count (bots' too); the waits card
   marks 振聽 when a wait is in your pond (the tile being thrown included).

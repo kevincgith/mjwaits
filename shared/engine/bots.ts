@@ -592,7 +592,8 @@ export function shortOfLeastWin(s: GameState, seat: number, rest: Tile[], p: Pla
   if (playFeatures(s).riichiRules && p.melds.every((m) => m.concealed) && !p.riichi) return 0;
   let selfDrawOnly = false;
   for (const w of waits) {
-    const won = { ...s, players: s.players.map((pl, i) => (i === seat ? { ...pl, hand: [...rest, w] } : pl)) };
+    // (Scored as `p` holds it: a call being weighed has its meld here, not yet at the table.)
+    const won = { ...s, players: s.players.map((pl, i) => (i === seat ? { ...p, hand: [...rest, w] } : pl)) };
     try {
       if (styleScoreWin(won, seat, (seat + 1) % SEATS, w, null)?.isWin) return 0;
       if (styleScoreWin(won, seat, null, w, null)?.isWin) selfDrawOnly = true;

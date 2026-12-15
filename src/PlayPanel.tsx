@@ -144,6 +144,7 @@ import { MYSTERY_BOT, REACTIONS, type Reaction, type TableClientMessage, type Ta
 import type { VoiceView } from "./lib/tableVoice";
 import { TableChat, type OnlineChat } from "./TableChat";
 import { BLANK, seatState, takenFaces } from "./lib/seatState";
+import { FLOWER_BONUSES, waitingHand } from "./lib/playHelpers";
 import { holdStatusBar, STATUS_TABLE } from "./lib/gameMode";
 import { keepCurrent, PLAY_SAVE_KEY } from "./lib/playSaved";
 import { replayCached, withEvents, type Lah, type ScoreEvent, type ScoreGame } from "@mjwaits/shared/engine/ledger";
@@ -2798,8 +2799,11 @@ export function PlayPanel({
     const fresh = newBonuses(all, talkedBonuses.current.seen);
     talkedBonuses.current.seen = all.map(bonusKey);
     for (const b of fresh) {
-      const mine: keyof Speech | null = b.name === "追" ? "chased" : b.name === "嗌錯" || b.name === "暗槓" ? null : "flowers";
-      const seen: keyof Speech | null = b.name === "追" ? "chaseSeen" : b.name === "嗌錯" ? "wrongCallSeen" : b.name === "暗槓" ? null : "flowersSeen";
+      // (Only real flowers get the flower lines: 立直's stick is a bonus too,
+      // at tables with no flowers - its word is said as it's declared.)
+      const flower = FLOWER_BONUSES.has(b.name);
+      const mine: keyof Speech | null = b.name === "追" ? "chased" : flower ? "flowers" : null;
+      const seen: keyof Speech | null = b.name === "追" ? "chaseSeen" : b.name === "嗌錯" ? "wrongCallSeen" : flower ? "flowersSeen" : null;
       // (Not by the discards made: a phone may see the bonus and the next discard at once.)
       const rand = talkRand(`bonus|${tableSeat(b.seat)}|${b.name}|${all.indexOf(b)}`);
       if (mine && bots[b.seat] && rand() < 0.3 + chattiness(b.seat) * 0.5) {
@@ -3078,6 +3082,8 @@ export function PlayPanel({
   }, [rechoose, game]);
 
   const me = game.players[HUMAN];
+  // Your hand as its waits are read (振聽 in the bar): see waitingHand.
+  const myWaitingHand = waitingHand(me.hand, game.phase, HUMAN);
   // 換牌: the swapping before the first draw (see PlaySwap). The dealer's two
   // dice tumble first (swapRolling), one then the other; then you pick the
   // tiles to give from your hand (swapHand, places in it) and, on your take,
@@ -5331,7 +5337,7 @@ export function PlayPanel({
                 ? me.riichi.passed
                   ? "立直 · 振聽 Furiten - you passed a win: none off a discard this hand (自摸 still wins)"
                   : // (Furiten only when a wait really is in the pond - on a turn, the hand before its draw.)
-                    furiten(me.hand.length % 3 === 1 ? me : { ...me, hand: me.hand.slice(0, -1) }, game)
+                    myWaitingHand && furiten({ ...me, hand: myWaitingHand }, game)
                     ? "立直 · 振聽 Furiten - a wait is in your pond: 自摸 only"
                     : "立直 - your hand is locked"
                 : me.riichi.passed
@@ -5339,7 +5345,7 @@ export function PlayPanel({
                   : `${riichiWord} - your hand is locked`}
             </span>
           )}
-          {furitenBar && !me.riichi && !over && seated && furiten(me.hand.length % 3 === 1 ? me : { ...me, hand: me.hand.slice(0, -1) }, game) && handWaits(game, me.hand.length % 3 === 1 ? me.hand : me.hand.slice(0, -1), meldsNeeded(me, game)).length > 0 && (
+          {furitenBar && !me.riichi && !over && seated && myWaitingHand && furiten({ ...me, hand: myWaitingHand }, game) && handWaits(game, myWaitingHand, meldsNeeded(me, game)).length > 0 && (
             <span className="play-bar-prompt">{me.overWater ? "振聽 Furiten - you passed a win: none off a discard till your next discard" : "振聽 Furiten - a wait is in your pond: 自摸 only"}</span>
           )}
           {me.overWater && !me.riichi && !over && !furitenBar && <span className="play-bar-prompt">過水 - no win till you throw or kong a tile that doesn't win</span>}

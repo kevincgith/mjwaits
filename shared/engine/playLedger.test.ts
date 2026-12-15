@@ -195,3 +195,21 @@ describe("a winner whose hand couldn't be scored", () => {
     expect(playEvents(s, over, ["You", "A", "B", "C"], 1)).toMatchObject([{ t: "win", winners: [{ seat: 1, tai: 0 }] }]);
   });
 });
+
+describe("a JP limit hand in the record", () => {
+  // 14 counted 飜: a 三倍滿 with 數え役滿 off, a 數え役滿 with it on.
+  const over = (limitName: string, lines: { id: string; zh: string; en: string; count: number; value: number | "limit" }[]) => {
+    const s = newGame({ style: "jp" });
+    const styleScore = { total: 14, limit: true, limitName, isWin: true, lines, fu: 30, points: limitName === "三倍滿" ? 6000 : 8000 };
+    const won: GameState = { ...s, phase: { kind: "over", result: { winner: 1, from: 2, tile: null, score: null, styleScore, scoreError: null, deltas: [0, 0, 0, 0], pairs: [] } } };
+    return playEvents(s, won, ["You", "A", "B", "C"], 1);
+  };
+  const counted = [{ id: "dora", zh: "寶牌", en: "Dora", count: 14, value: 1 }];
+  it("a 三倍滿 of 13+ 飜 goes in as 12, which the Ledger pays the same", () => {
+    expect(over("三倍滿", counted)).toMatchObject([{ t: "win", winners: [{ seat: 1, tai: 12, points: 6000 }] }]);
+  });
+  it("a 數え役滿 goes in as 13, one 役滿; a real 役滿 keeps its total", () => {
+    expect(over("役滿", counted)).toMatchObject([{ t: "win", winners: [{ seat: 1, tai: 13 }] }]);
+    expect(over("役滿", [{ id: "kokushi", zh: "國士無雙", en: "Thirteen orphans", count: 1, value: "limit" }])).toMatchObject([{ t: "win", winners: [{ seat: 1, tai: 14 }] }]);
+  });
+});

@@ -3,7 +3,7 @@
 // and the settle-up. There's no server - it's the scores as they were when
 // shared, and a newer link replaces it.
 
-import { matchSettleScores, replay, settle, type ScoreGame, type ScoreStore } from "@mjwaits/shared/engine/ledger";
+import { matchOf, matchSettleScores, replay, settle, type ScoreGame, type ScoreStore } from "@mjwaits/shared/engine/ledger";
 import { checkGame } from "@mjwaits/shared/protocol/game";
 import { array, bool, int, num, object, optional, record, str, type Schema } from "@mjwaits/shared/protocol/schema";
 
@@ -41,6 +41,8 @@ export function snapshotOf(store: ScoreStore, game: ScoreGame, now = Date.now())
   const state = replay(game);
   // (JP: as 結帳 settles it - each match's final scores.)
   const scores = matchSettleScores(state);
+  // (Never a match's raw points as dollars, even with nothing scored yet.)
+  const nets = matchOf(state) ? (scores ?? {}) : state.totals;
   const tally = (player: string) => {
     const won = state.hands.filter((h) => h.winners.some((w) => w.player === player));
     return {
@@ -62,10 +64,10 @@ export function snapshotOf(store: ScoreStore, game: ScoreGame, now = Date.now())
     east: state.east,
     circle: state.circle,
     dealer: state.seats[state.dealer],
-    players: names.map((n) => ({ n, t: (scores ?? state.totals)[n] ?? 0, c: colour(n), ...tally(n) })),
-    pays: settle(scores ?? state.totals, 1).map((p) => [p.from, p.to, p.amount]),
+    players: names.map((n) => ({ n, t: nets[n] ?? 0, c: colour(n), ...tally(n) })),
+    pays: settle(nets, 1).map((p) => [p.from, p.to, p.amount]),
     ended: game.endedAt !== undefined,
-    ...(scores ? { scored: true } : {}),
+    ...(scores && Object.keys(scores).length ? { scored: true } : {}),
   };
 }
 

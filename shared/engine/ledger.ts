@@ -936,17 +936,25 @@ export function replay(game: ScoreGame): ReplayState {
 // pays the biggest winner, repeatedly - with every amount × `multiplier`.
 // A match style's game as 結帳 settles it: each player's final scores (JP:
 // thousands, with ウマ / オカ) - every finished match's and the one in play's,
-// if it has a hand. Null for any other game (settled on its totals).
+// if it has started. Null for any other game (settled on its totals); a match
+// game with nothing to score yet is {} - never null, or its raw points (a 詐胡's
+// 8000) would be settled as dollars.
 export function matchSettleScores(state: ReplayState): Record<string, number> | null {
   if (!matchOf(state)) return null;
   const now = matchStarted(state) ? matchStandings(state) : null;
-  if (!now && !state.matchScores) return null;
   return creditMatch(state, now ?? [], { ...(state.matchScores ?? {}) });
 }
 
-// Whether the match in play has had a hand (a win or a draw).
-function matchStarted(state: Pick<ReplayState, "hands" | "matchHands">): boolean {
-  return state.matchHands === undefined ? state.hands.length > 0 : state.matchHands > 0;
+// Whether the match in play has started: had a hand (a win or a draw), or moved
+// any points without one (a keyed 詐胡 before the first hand) - else a match whose
+// only event was a chombo would score nothing.
+function matchStarted(state: Pick<ReplayState, "hands" | "matchHands" | "totals" | "matchBase" | "matchCarry">): boolean {
+  const hands = state.matchHands === undefined ? state.hands.length > 0 : state.matchHands > 0;
+  return (
+    hands ||
+    Object.entries(state.totals).some(([p, n]) => n !== (state.matchBase?.[p] ?? 0)) ||
+    Object.values(state.matchCarry ?? {}).some((n) => n !== 0)
+  );
 }
 
 // Adds a match's final scores to `sums`, less any points a substitute came in with.
