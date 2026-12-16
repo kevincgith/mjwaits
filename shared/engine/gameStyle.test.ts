@@ -18,6 +18,7 @@ import {
   playFeatures,
   resolveClaims,
   riichiDiscards,
+  shortWin,
   styleScoreWin,
   tileCensus,
   waitValues,
@@ -97,6 +98,25 @@ describe("HK at Play's table", () => {
     // At 4番起糊 the same hand isn't enough.
     const four = { ...three, styleRules: { ...COUNTS_CONCEALED, minFan: 4 } };
     expect(claimOptions(four, 1).map((c) => c.kind)).not.toContain("win");
+  });
+
+  it("shows a win under 起糊 greyed, with its 番 (shortWin) - off a discard and a 自摸", () => {
+    const three = onDiscard(hk(), 1, "123456m789t234b5b", 3, { suit: "b", rank: 5 });
+    expect(barredClaims(three, 1)).toEqual([]);
+    expect(shortWin(three, 1)).toBeNull();
+    const four = { ...three, styleRules: { ...COUNTS_CONCEALED, minFan: 4 } };
+    expect(barredClaims(four, 1)).toEqual([{ kind: "win" }]);
+    expect(shortWin(four, 1)?.total).toBe(3);
+    // Not the discarder's own tile, nor anyone else's turn.
+    expect(shortWin(four, 3)).toBeNull();
+    // A 自摸 (+1番) short of 5番起糊.
+    const drew: GameState = { ...four, styleRules: { ...COUNTS_CONCEALED, minFan: 5 }, phase: { kind: "turn", seat: 1, drawn: { suit: "b", rank: 5 }, replacement: null } };
+    drew.players[1] = { ...drew.players[1], hand: parseHand("123456m789t234b55b") };
+    expect(canSelfDraw(drew, 1)).toBe(false);
+    expect(shortWin(drew, 1)?.total).toBe(4);
+    // HKTW: every win's worth it - nothing short.
+    const tw = onDiscard(newGame(), 1, "123456m789t234b5b1z1z1z2z", 3, { suit: "b", rank: 5 });
+    expect(shortWin(tw, 1)).toBeNull();
   });
 
   it("scores and pays a win off a discard by HK's rules (全銃)", () => {

@@ -4,7 +4,7 @@
 
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DEFAULT_STYLE, STYLE_LABEL, engineFor, styleOf, type MjStyle } from "@mjwaits/shared/engine/styles/index";
-import { ENGINE_PAYS_UNUSED, enginePays, firstWinner, matchDrawPayments, matchNagashiOn, matchOf, matchSettleScores } from "@mjwaits/shared/engine/ledger";
+import { ENGINE_PAYS_UNUSED, enginePays, firstWinner, matchDrawPayments, matchNagashiOn, matchOf, matchOverWhy, matchSettleScores } from "@mjwaits/shared/engine/ledger";
 import { jpBasicPoints } from "@mjwaits/shared/engine/styles/jpScoring";
 import type { JpRules } from "@mjwaits/shared/engine/styles/jpRules";
 import { DEFAULT_SETTINGS, SEATS, nameProblem, previewFanXue, previewWin, multiWinTai, half, roundLabel, settle, type PatternNote, type ReplayState, type ScoreEvent, type ScoreGame, type ScoreSettings, type ScoreStore, type WinnerEntry, bonusPresets, type BonusPreset, evenShares, zhaHuDefaults, zhaHuKicks } from "@mjwaits/shared/engine/ledger";
@@ -222,6 +222,22 @@ export function keyedWinnersMax(state: Pick<ReplayState, "style" | "styleRules">
   const engine = engineFor(state.style);
   if (enginePays(state.style) && engine.play(engine.rulesOf(state.styleRules)).multiWin === false) return 1;
   return matchOf(state)?.tripleWinDraws ? 2 : 3;
+}
+
+// Why a 符 step can't go with this win, or null if it can: 20符 is a 平和
+// 自摸 (平和 + 門前自摸, so 2飜 at least) and 25符 a 七對子 (2飜 at least).
+// `han` null: not keyed yet; `selfDraw` undefined: nobody picked yet - each
+// leaves its own check open.
+export function keyedJpFuBar(fu: number, han: number | null, selfDraw: boolean | undefined): string | null {
+  if (fu === 20 && (selfDraw === false || (han !== null && han < 2))) return "20符 is 平和自摸 only, 2飜 or more - 平和 off a discard is 30符";
+  if (fu === 25 && han !== null && han < 2) return "25符 is 七對子, 2飜 or more";
+  return null;
+}
+
+// A 符 that no longer fits the 飜 / win type picked: moved to 30, the
+// default (and what a 平和 off a discard or a 1飜 hand is).
+export function keyedJpFuFix(fu: number | undefined, han: number | null, selfDraw: boolean | undefined): number | undefined {
+  return fu !== undefined && keyedJpFuBar(fu, han, selfDraw) ? 30 : fu;
 }
 
 // A saved JP win's 符, back from its points (30 when none fits).
@@ -458,6 +474,16 @@ export function WinSheet({
   const tripleDraws = keyedWinnersMax(state) === 2;
   const kazoeNote = match ? keyedJpKazoeNote(entries.map((e) => Number(e.tai || 0)), styleRules as JpRules) : null;
   const pointsOf = (e: DraftEntry) => keyedJpPoints(Number(e.tai || 0), e.fu ?? 30, styleRules as JpRules);
+  // (JP: the 飜 keyed - null till then - and 自摸 or not - undefined till
+  // someone's picked - that bar a 符 step; a pick they now bar moves to 30.)
+  const hanOf = (e: DraftEntry) => (e.tai ? Number(e.tai) : null);
+  const selfDrawn = from === null ? true : from >= 0 ? false : undefined;
+  useEffect(() => {
+    if (!match) return;
+    if (entries.some((e) => keyedJpFuFix(e.fu, hanOf(e), selfDrawn) !== e.fu))
+      setEntries((prev) => prev.map((e) => ({ ...e, fu: keyedJpFuFix(e.fu, hanOf(e), selfDrawn) })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [match, selfDrawn, entries.map((e) => `${e.tai}/${e.fu}`).join()]);
   const winners: WinnerEntry[] = entries.map((e) => ({ seat: e.seat, tai: Number(e.tai || 0), ...(match ? { points: pointsOf(e) } : {}), ...notesOf(e) }));
   const fromValid = from === null ? multi === 1 : from >= 0;
   const minWin = engine.minWin(styleRules);
@@ -661,18 +687,28 @@ export function WinSheet({
         <div className="sc-field sc-fu-row">
           <span className="sc-label sc-label-fixed">Fu</span>
           <div className="sc-fu-steps" role="group" aria-label={`${seats[entries[focus].seat]}'s fu`}>
-            {FU_STEPS.map((f) => (
-              <button
-                key={f}
-                type="button"
-                className={`sc-fu${(entries[focus].fu ?? 30) === f ? " is-on" : ""}`}
-                aria-pressed={(entries[focus].fu ?? 30) === f}
-                onClick={() => setEntries((prev) => prev.map((e, i) => (i === focus ? { ...e, fu: f } : e)))}
-              >
-                {f}
-              </button>
-            ))}
+            {FU_STEPS.map((f) => {
+              const bar = keyedJpFuBar(f, hanOf(entries[focus]), selfDrawn);
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  className={`sc-fu${(entries[focus].fu ?? 30) === f ? " is-on" : ""}`}
+                  aria-pressed={(entries[focus].fu ?? 30) === f}
+                  disabled={bar !== null}
+                  title={bar ?? undefined}
+                  onClick={() => setEntries((prev) => prev.map((e, i) => (i === focus ? { ...e, fu: f } : e)))}
+                >
+                  {f}
+                </button>
+              );
+            })}
           </div>
+          {(() => {
+            // (The greyed steps' reasons, in a line - a title alone isn't seen on a phone.)
+            const bars = FU_STEPS.flatMap((f) => keyedJpFuBar(f, hanOf(entries[focus]), selfDrawn) ?? []);
+            return bars.length > 0 && <span className="sc-help">{bars.join(" · ")}</span>;
+          })()}
           {(state.pot > 0 || (entries.length > 1 && (state.honba ?? 0) > 0)) && (
             <span className="sc-help">
               {/* (A ダブロン: the sticks and 本場 to the first winner after the discarder.) */}
@@ -1300,6 +1336,33 @@ export const SEAT_DIP = 0.08;
 // A match style's 局 within its round (東一局…).
 const NUMBERS = ["一", "二", "三", "四"];
 
+// 座位's dealer event: who deals, their 連莊 / 本場 and the 風局 chosen. A
+// match style's New match instead starts the points over from the drafted
+// dealer at 東一局, no 本場 - ledger.ts settles the match just played (uma /
+// oka in), as Play's next match does.
+export function seatsDealerEvent(o: {
+  at: number;
+  seat: number;
+  streak: number;
+  round: "keep" | "reset" | "set";
+  custom: { wind: number; hand: number };
+  here: { wind: number; hand: number };
+  honba: number;
+  sendHonba: boolean;
+  newMatch: boolean;
+}): ScoreEvent {
+  if (o.newMatch) return { t: "dealer", at: o.at, seat: o.seat, streak: 0, resetRound: true, newMatch: true };
+  return {
+    t: "dealer",
+    at: o.at,
+    seat: o.seat,
+    streak: o.streak,
+    resetRound: o.round === "reset",
+    ...(o.sendHonba ? { honba: o.honba } : {}),
+    ...(o.round === "set" ? { round: o.custom } : o.round === "keep" ? { round: o.here } : {}),
+  };
+}
+
 export function SeatsSheet({
   store,
   state,
@@ -1369,6 +1432,10 @@ export function SeatsSheet({
   // A match style (JP) counts 本場, not 連莊: set here for a match keyed from partway through.
   const isMatch = matchOf(state) !== null;
   const [honba, setHonba] = useState(state.honba ?? 0);
+  // A match style: start the next match - the points over, this one settled.
+  // (Keyed by hand, nothing deals it as Play does; the board says when one's over.)
+  const [newMatch, setNewMatch] = useState(false);
+  const matchOver = isMatch ? matchOverWhy(state) : null;
   // 風局: keep the round going, reset to 東圈東局 from the dealer, or set any
   // 風 and 局. Keep until a new 莊 is picked - that's usually 執位, so it then
   // flips to Reset, unless it was chosen by hand.
@@ -1690,7 +1757,8 @@ export function SeatsSheet({
         if (name !== dealerName) {
           badgeFrom.current = diamondRef.current?.querySelector(".sc-zhuang")?.getBoundingClientRect() ?? null;
           setDealerName(name);
-          setStreak(name === startDealer ? state.streak : 0);
+          // (A new match starts the new dealer at 連0, whoever it is.)
+          setStreak(name === startDealer && !newMatch ? state.streak : 0);
           if (!roundTouched.current) setRound(name !== startDealer ? "reset" : "keep");
         }
       }, 500);
@@ -1766,7 +1834,7 @@ export function SeatsSheet({
   const dealerChanged = dealer !== state.dealer || streak !== state.streak || honbaChanged;
   // Keep means the round as it stands, whichever seat 莊 now sits in.
   const hereHand = (state.dealer - state.roundStartDealer + SEATS) % SEATS;
-  const anything = seatsChanged || dealerChanged || reset || added.length > 0 || removed.length > 0;
+  const anything = seatsChanged || dealerChanged || reset || newMatch || added.length > 0 || removed.length > 0;
   // 起莊 as the drafted round would leave it, for the gold corner.
   const qiSeat = (dealer - (round === "reset" ? 0 : round === "set" ? custom.hand : hereHand) + SEATS) % SEATS;
   const submit = () => {
@@ -1780,17 +1848,19 @@ export function SeatsSheet({
       newNames: added,
       removedNames: removed,
       dealer:
-        finalDealer !== state.dealer || streak !== state.streak || reset || honbaChanged
-          ? {
-              t: "dealer",
+        finalDealer !== state.dealer || streak !== state.streak || reset || honbaChanged || newMatch
+          ? seatsDealerEvent({
               at: Date.now(),
               seat: finalDealer,
               streak,
-              resetRound: round === "reset",
+              round,
+              custom,
+              here: { wind: state.roundWind, hand: hereHand },
+              honba,
               // (On a reset too - it'd zero them - so the 本場 shown is the 本場 kept.)
-              ...(honbaChanged || (isMatch && round === "reset") ? { honba } : {}),
-              ...(round === "set" ? { round: custom } : round === "keep" ? { round: { wind: state.roundWind, hand: hereHand } } : {}),
-            }
+              sendHonba: honbaChanged || (isMatch && round === "reset"),
+              newMatch,
+            })
           : null,
     });
   };
@@ -1911,7 +1981,7 @@ export function SeatsSheet({
         {isMatch ? (
           <div className="sc-row">
             <span>本場</span>
-            <Stepper value={honba} onChange={setHonba} label="本場" />
+            <Stepper value={honba} onChange={setHonba} label="本場" disabled={newMatch} />
           </div>
         ) : (
           <div className="sc-row">
@@ -1926,6 +1996,8 @@ export function SeatsSheet({
             onChange={(v) => {
               roundTouched.current = true;
               setRound(v);
+              // (A new match starts at 東一局: Keep or Set is this match going on.)
+              if (v !== "reset") setNewMatch(false);
             }}
             options={[
               { value: "keep", label: <RoundOption verb="Keep" label={state.label} /> },
@@ -1942,6 +2014,29 @@ export function SeatsSheet({
             </div>
           )}
         </div>
+        {isMatch && (
+          <label className="sc-row">
+            <span className="sc-row-main sc-row-stack">
+              新一場 New match
+              <span className="sc-help">{matchOver ? `Match over: ${matchOver}. ` : ""}Points back to the start from 東一局; this match is settled, uma / oka in</span>
+            </span>
+            <Toggle
+              checked={newMatch}
+              onChange={(v) => {
+                setNewMatch(v);
+                if (v) {
+                  // (Shown as it'll be: 東一局 from the drafted dealer, 連0, no 本場 -
+                  // and set by hand, so moving the dealer after leaves it at Reset.)
+                  roundTouched.current = true;
+                  setRound("reset");
+                  setStreak(0);
+                  setHonba(0);
+                }
+              }}
+              label="New match"
+            />
+          </label>
+        )}
       </div>
       <div className="sc-field">
         <div className="sc-field-head">

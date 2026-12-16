@@ -3,7 +3,8 @@
 // teaches. A move that isn't it is refused with a reason, never played.
 // Pure: Play asks it, and the lesson test plays every lesson through it.
 
-import { canSelfDraw, claimOptions, furiten, HUMAN, isWinningHand, kongOptions, riichiDiscards, type Claim, type GameState, type TurnMove } from "@mjwaits/shared/engine/game";
+import { canSelfDraw, claimOptions, furiten, gameStyle, HUMAN, isWinningHand, kongOptions, leastWin, playFeatures, riichiDiscards, type Claim, type GameState, type TurnMove } from "@mjwaits/shared/engine/game";
+import { STYLE_LABEL, type StyleScore } from "@mjwaits/shared/engine/styles/index";
 import { tileKey, type Tile } from "@mjwaits/shared/engine/mahjong";
 import { tiles, type Rig } from "./rig";
 
@@ -139,8 +140,23 @@ export function stepReady(step: Step, g: GameState): boolean {
 export function missedWinWhy(g: GameState): string {
   const me = g.players[HUMAN];
   if (furiten(me, g)) return "振聽 Furiten - a wait is in your own discards: no win off a discard (自摸 still wins)";
+  return noYakuWhy(me.melds.some((m) => !m.concealed));
+}
+
+/** Why a complete hand with no 役 can't win (`open`: something called; `selfDraw`: drawn, not off a discard). */
+export const noYakuWhy = (open: boolean, selfDraw = false): string =>
   // (Open, no 自摸 or 立直 can bring a 役 - the hand can't win at all as it stands.)
-  return me.melds.some((m) => !m.concealed) ? "無役 - no 役: open, 自摸 won't give one - the 役 must be in the hand" : "無役 - no 役 for a win off a discard";
+  open ? "無役 - no 役: open, 自摸 won't give one - the 役 must be in the hand" : selfDraw ? "無役 - no 役 in this hand" : "無役 - no 役 for a win off a discard";
+
+/**
+ * Why a win your hand is complete for isn't there to call (shortWin's
+ * `score`): JP's no 役, else under the table's least win (HK's 起糊).
+ * At Play's table too, outside the lessons.
+ */
+export function shortWinWhy(g: GameState, score: StyleScore, selfDraw: boolean): string {
+  if (playFeatures(g).riichiRules) return noYakuWhy(g.players[HUMAN].melds.some((m) => !m.concealed), selfDraw);
+  const unit = STYLE_LABEL[gameStyle(g)].unit;
+  return `未夠 ${leastWin(g)}${unit}起糊 - this win is only ${score.total}${unit}`;
 }
 
 /** Does the step wait on the learner with the table stopped (reading, a quiz, a tap on the table, Finish)? */

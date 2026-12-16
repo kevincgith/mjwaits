@@ -42,6 +42,7 @@ import {
   furiten,
   playFeatures,
   selfDrawBarred,
+  shortWin,
   kongOptions,
   liveTilesLeft,
   meldsNeeded,
@@ -164,7 +165,7 @@ import { learnedClaim, learnedTurnMove, type LearnedBot } from "./lib/ml/policy"
 import { seatColours } from "./lib/seatColours";
 import { claimDecisionAction, encodeObservation, legalActions, turnMoveAction } from "./lib/ml/encode";
 import { countRecorded, exportRecorded, finishHand, recordDecision } from "./lib/ml/recorder";
-import { countsAsMiss, cueFor, gateClaim, gatePick, gateTurn, holdsTable, lessonBotTurn, litKinds, MISSES_TO_REVEAL, quizKey, quizOrder, revealFor, ringIds, type PickTarget, missedWinWhy, offeredClaims, say as coachSay, stepReady, stepsFor, turnButtons, type LessonPlay, type Step } from "./learn/coach";
+import { countsAsMiss, cueFor, gateClaim, gatePick, gateTurn, holdsTable, lessonBotTurn, litKinds, MISSES_TO_REVEAL, quizKey, quizOrder, revealFor, ringIds, type PickTarget, missedWinWhy, shortWinWhy, offeredClaims, say as coachSay, stepReady, stepsFor, turnButtons, type LessonPlay, type Step } from "./learn/coach";
 import { dealLesson, tiles as lessonTiles } from "./learn/rig";
 
 const WIND_CHARS = ["", "東", "南", "西", "北"];
@@ -2383,6 +2384,10 @@ export function PlayPanel({
   // New game wipes the running totals, so it takes a second tap.
   const [confirmNew, setConfirmNew] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  // Online, at a match's end: the host's End table, also a second tap
+  // (disarmed by the next deal).
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  useEffect(() => setConfirmEnd(false), [game.phase.kind]);
   // The settings as they were when the setup page was opened mid-game (Back restores them).
   const setupFrom = useRef<{ opponents: string[]; randomOpponents: boolean; multiWin: boolean; fanXue: boolean; baoZimo: boolean; secondChanceOn: boolean; peekingOn: boolean; jackpot: number; swapRules: SwapRules; record: boolean; funLevel: FunLevel | null; playStyle: MjStyle } | null>(null);
   // A game started from here (so Back from the setup page returns to it).
@@ -2922,6 +2927,9 @@ export function PlayPanel({
   const lessonMissed = !!lesson && !!step && step.at === "missedWin" && stepUp;
   const barredCalls = game.phase.kind === "claims" && seated && !autoplay ? (lesson && step?.act.kind !== "play" ? (lessonMissed ? [{ kind: "win" } as Claim] : []) : barredClaims(game, HUMAN)) : [];
   const claimTile = game.phase.kind === "claims" ? game.phase.tile : null;
+  // A greyed 胡 for a win too short to call - JP's no 役, HK's under 起糊 (shortWin) - says so.
+  const claimShort = !lessonMissed && barredCalls.some((c) => c.kind === "win") ? shortWin(game, HUMAN) : null;
+  const barredCallWhy = (c: Claim) => (lessonMissed ? missedWinWhy(game) : c.kind === "win" && claimShort ? shortWinWhy(game, claimShort, false) : barredWhy(c, me, gameFeats, claimTile));
 
 
   // Learned bots decide their claims through the network (async); a resolve
@@ -3882,6 +3890,8 @@ export function PlayPanel({
   const canNine = myTurn && !lesson && canAbortNine(game, HUMAN);
   // (A hand played out in a lesson shows it too, as a missed win off a discard is.)
   const selfDrawGrey = myTurn && !autoplay && (!lesson || step?.act.kind === "play") && selfDrawBarred(me, game);
+  // A complete hand whose 自摸 is too short to call (JP's no 役, HK's under 起糊): greyed too, saying so.
+  const selfDrawShort = myTurn && !autoplay && (!lesson || step?.act.kind === "play") && !canSelfDraw && !selfDrawGrey ? shortWin(game, HUMAN) : null;
   const myKongs = myTurn && liveTilesLeft(game) > 0 && (!lesson || turnButtons(step, game).kong) ? kongOptions(me, game.phase, game) : [];
 
 
@@ -5154,6 +5164,11 @@ export function PlayPanel({
                       自摸
                     </button>
                   )}
+                  {selfDrawShort && (
+                    <button type="button" className="play-call is-win is-long is-barred" disabled title={shortWinWhy(game, selfDrawShort, true)} aria-label={`自摸 - ${shortWinWhy(game, selfDrawShort, true)}`}>
+                      自摸
+                    </button>
+                  )}
                   {riichiArmed && (
                     <button
                       type="button"
@@ -5214,7 +5229,7 @@ export function PlayPanel({
                     </button>
                   ))}
                   {barredCalls.filter((c) => c.kind !== "chow").map((c) => (
-                    <button key={`barred-${c.kind}`} type="button" className={`play-call is-barred${c.kind === "win" ? " is-win" : ""}`} disabled title={lessonMissed ? missedWinWhy(game) : barredWhy(c, me, gameFeats, claimTile)} aria-label={`${claimLabel(c)} - ${lessonMissed ? missedWinWhy(game) : barredWhy(c, me, gameFeats, claimTile)}`}>
+                    <button key={`barred-${c.kind}`} type="button" className={`play-call is-barred${c.kind === "win" ? " is-win" : ""}`} disabled title={barredCallWhy(c)} aria-label={`${claimLabel(c)} - ${barredCallWhy(c)}`}>
                       {claimLabel(c)}
                     </button>
                   ))}
@@ -5346,7 +5361,14 @@ export function PlayPanel({
             </span>
           )}
           {furitenBar && !me.riichi && !over && seated && myWaitingHand && furiten({ ...me, hand: myWaitingHand }, game) && handWaits(game, myWaitingHand, meldsNeeded(me, game)).length > 0 && (
-            <span className="play-bar-prompt">{me.overWater ? "振聽 Furiten - you passed a win: none off a discard till your next discard" : "振聽 Furiten - a wait is in your pond: 自摸 only"}</span>
+            <span className="play-bar-prompt">
+              {/* (A wait in the pond outlasts a pass: said first.) */}
+              {me.overWater && !furiten({ ...me, hand: myWaitingHand, overWater: undefined }, game)
+                ? me.overWaterShort
+                  ? "振聽 Furiten - a tile that completes your hand went by (no 役): none off a discard till your next discard"
+                  : "振聽 Furiten - you passed a win: none off a discard till your next discard"
+                : "振聽 Furiten - a wait is in your pond: 自摸 only"}
+            </span>
           )}
           {me.overWater && !me.riichi && !over && !furitenBar && <span className="play-bar-prompt">過水 - no win till you throw or kong a tile that doesn't win</span>}
           {me.passedWin && !over && <span className="play-bar-prompt">過水 - no win on that tile again till your next draw</span>}
@@ -5708,6 +5730,12 @@ export function PlayPanel({
                 ) : seated && (
                   <button type="button" className="play-next" disabled={meReady} onClick={nextHandWithSurrenders}>
                     {meReady ? "Ready ✓" : result.gameEnd ? "New match" : "Next hand"}
+                  </button>
+                )}
+                {/* The match over online: the host may end the table here instead (no new match till everyone here says so). */}
+                {online?.host && result.gameEnd && online.table.phase === "playing" && (
+                  <button type="button" className={`play-view-table${confirmEnd ? " is-armed" : ""}`} onClick={() => (confirmEnd ? online.send({ t: "end" }) : setConfirmEnd(true))}>
+                    {confirmEnd ? "Tap again to end" : "End table (終局)"}
                   </button>
                 )}
               </div>

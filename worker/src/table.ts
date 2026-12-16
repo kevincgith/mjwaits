@@ -210,6 +210,9 @@ const DRAW_SHOW_MS = 1700;
 const AUTOPLAY_NEXT_MS = 4500;
 // Between hands, the least time the table waits for someone not yet ready (see readyBy).
 const READY_MIN_S = 30;
+// At a match's end, how long everyone else here, all ready, waits on a host
+// who's here but hasn't said (their phone left open, say) - see readyBy.
+const MATCH_HOST_WAIT_S = 5 * 60;
 
 // crypto.getRandomValues as a number in [0, 1), for the wall, the dice and the bots.
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
@@ -354,6 +357,12 @@ export class Table extends Hub<TableMessage> {
     if (g.phase.kind === "claims") return this.rt.decisions?.[seat] === "waiting";
     if (g.phase.kind === "swap") return g.phase.stage === "give" ? !(g.phase.piles as unknown[])[seat] : g.phase.taker === seat;
     return false;
+  }
+
+  // The hand just ended a match (JP's 最終排名): the next one waits on people, not a timer.
+  private matchOver(): boolean {
+    const ph = this.rt.game?.phase;
+    return ph?.kind === "over" && !!ph.result.gameEnd;
   }
 
   // Bots, and people being played for, act on their own.
@@ -1352,7 +1361,13 @@ export class Table extends Hub<TableMessage> {
           this.record(before, rt.game);
         }
       }
-      const waiting = humans.filter((h) => online.has(h.id) && !this.actsAlone(h.seat) && !rt.ready.includes(h.seat));
+      // A match over (JP): no new one till everyone here has said so - 自動
+      // or not, and no hold running out on them. (Only those here: someone
+      // gone doesn't keep the table waiting. The host may end it instead -
+      // and a host who's the only one left not saying is waited on only so
+      // long: see readyBy.)
+      const matchOver = this.matchOver();
+      const waiting = humans.filter((h) => online.has(h.id) && (matchOver || !this.actsAlone(h.seat)) && !rt.ready.includes(h.seat));
       if (waiting.length && now < this.readyBy()) {
         rt.botAt = null;
         return;
@@ -1402,11 +1417,20 @@ export class Table extends Hub<TableMessage> {
 
   // Between hands, how long the table waits for someone who's here but
   // hasn't said they're ready: the hold (as for a dropped player), at least
-  // READY_MIN_S - time to read the result.
+  // READY_MIN_S - time to read the result. (At a match's end no time runs
+  // out on anyone - see advance - but the host: once everyone else here is
+  // ready, a host who still hasn't said - nor ended the table - is waited on
+  // MATCH_HOST_WAIT_S from the result, so their phone left open can't hold
+  // the rest for good.)
   private readyBy(): number {
     const rt = this.rt;
     if (rt.game?.phase.kind !== "over" || rt.overAt === undefined) return Infinity;
-    return rt.overAt + Math.max(rt.settings.hold, READY_MIN_S) * 1000;
+    if (!this.matchOver()) return rt.overAt + Math.max(rt.settings.hold, READY_MIN_S) * 1000;
+    const online = this.online();
+    const here = rt.seats.flatMap((s, i) => (s?.kind === "human" && online.has(s.id) ? [{ seat: i, id: s.id }] : []));
+    const others = here.filter((h) => !this.isHost(h.id));
+    const hostOnly = others.length > 0 && others.every((h) => rt.ready.includes(h.seat)) && here.some((h) => this.isHost(h.id) && !rt.ready.includes(h.seat));
+    return hostOnly ? rt.overAt + MATCH_HOST_WAIT_S * 1000 : Infinity;
   }
 
   // The next moment something is due, after `now` - when the table has just
@@ -1498,7 +1522,10 @@ export class Table extends Hub<TableMessage> {
               : this.actsAlone(g.phase.taker)
                 ? []
                 : [g.phase.taker]
-            : rt.seats.flatMap((s, i) => (s?.kind === "human" && !this.actsAlone(i) && !rt.ready.includes(i) ? [i] : []));
+            : this.matchOver()
+              ? // (A match over: everyone here, 自動 too - see advance.)
+                rt.seats.flatMap((s, i) => (s?.kind === "human" && online.has(s.id) && !rt.ready.includes(i) ? [i] : []))
+              : rt.seats.flatMap((s, i) => (s?.kind === "human" && !this.actsAlone(i) && !rt.ready.includes(i) ? [i] : []));
     let options: YourOptions | null = null;
     if (g && seat !== null && rt.phase === "playing" && waitingOn.includes(seat)) {
       const p = g.players[seat];

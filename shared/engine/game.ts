@@ -114,6 +114,10 @@ export interface Player {
   // complete hand, or off a discard that would have won - is that win
   // passed up, and the replacement can't win.
   overWater?: boolean;
+  // (フリテン) The overWater above came only off tiles that completed the
+  // hand with no win worth calling (JP's no 役) - none was offered: its bar
+  // says so. Goes with overWater.
+  overWaterShort?: boolean;
   // Turned down a win it could have called this hand (a 和 offered, a 自摸
   // there): what the result card's thoughts say - not the フリテン bookkeeping
   // above, which marks any tile it would complete, 役 or not.
@@ -486,6 +490,7 @@ function cloneState(s: GameState): GameState {
       discards: p.discards.slice(),
       ...(p.riichi ? { riichi: { ...p.riichi } } : {}),
       ...(p.overWater ? { overWater: true } : {}),
+      ...(p.overWaterShort ? { overWaterShort: true } : {}),
       ...(p.passedWin ? { passedWin: { ...p.passedWin } } : {}),
       ...(p.passedWins ? { passedWins: p.passedWins.map((t) => ({ ...t })) } : {}),
       // (The bars on a claim back and a passed pung, kept - dropped here,
@@ -935,6 +940,36 @@ export function winWorthIt(s: GameState, seat: number, from: number | null, tile
   }
 }
 
+// A win `seat` has the shape for and may take now - off the discard on the
+// table, or a 自摸 on its turn - but that isn't worth one at this table
+// (winWorthIt: JP's no 役, HK's under 起糊): its score, for the greyed
+// button's reason. Null otherwise; never where every win's worth it (HKTW).
+export function shortWin(s: GameState, seat: number): StyleScore | null {
+  if (!scoredByStyle(s)) return null;
+  const p = s.players[seat];
+  let score: StyleScore | null = null;
+  try {
+    if (s.phase.kind === "claims") {
+      const { from, tile } = s.phase;
+      if (seat === from || (s.phase.concealedKong && !robsConcealedKong(s, seat, from, tile)) || !canWin(p, tile, s)) return null;
+      const t = cloneState(s);
+      t.players[seat].hand.push(tile);
+      score = styleScoreWin(t, seat, from, tile, null, !!s.phase.robKong);
+    } else if (s.phase.kind === "turn" && s.phase.seat === seat && !s.phase.owed && !justClaimed(s.phase) && canWin(p, undefined, s)) {
+      score = styleScoreWin(s, seat, null, s.phase.drawn ?? p.hand[p.hand.length - 1], s.phase.chain ?? null, false);
+    }
+  } catch {
+    return null;
+  }
+  return score && !score.isWin ? score : null;
+}
+
+// 過水 lifted (and what it came off).
+function liftOverWater(p: Player) {
+  delete p.overWater;
+  delete p.overWaterShort;
+}
+
 // Passing up a win: 叮, for good; otherwise 過水 - where the style bars one.
 // `tile`: the discard passed up (none for a 自摸 passed).
 function passUp(p: Player, t?: TableStyle, tile?: Tile) {
@@ -1093,13 +1128,13 @@ export function claimOptions(s: GameState, seat: number): Claim[] {
 
 // The calls `seat` would have on this discard but for having passed one up
 // (過水, a 叮 hand's passed win, a passed pung) or for no claim back - shown
-// greyed, not taken.
+// greyed, not taken. A win too short to call (shortWin) is shown greyed too.
 export function barredClaims(s: GameState, seat: number): Claim[] {
   if (s.phase.kind !== "claims" || seat === s.phase.from) return [];
   const { tile } = s.phase;
   const p = s.players[seat];
   const out: Claim[] = [];
-  if (!canWin(p, tile, s) && isWinningHand(p, tile, s)) out.push({ kind: "win" });
+  if ((!canWin(p, tile, s) && isWinningHand(p, tile, s)) || shortWin(s, seat)) out.push({ kind: "win" });
   if (liveTilesLeft(s) === 0 || p.riichi || s.phase.robKong) return out;
   const from = s.phase.from;
   if (hasPassedPung(p, tile) || (p.threw && sameTile(p.threw, tile))) {
@@ -1121,7 +1156,8 @@ export function barredClaims(s: GameState, seat: number): Claim[] {
   return out;
 }
 
-// On your turn: a 自摸 you'd have but for having passed a win up.
+// On your turn: a 自摸 you'd have but for having passed a win up. (One
+// too short to call: shortWin.)
 export const selfDrawBarred = (p: Player, t?: TableStyle) => !canWin(p, undefined, t) && isWinningHand(p, undefined, t);
 
 // ---- 叮 ----------------------------------------------------------------------
@@ -1223,9 +1259,11 @@ function endInDraw(s: GameState): GameState {
 const isTerminalOrHonour = (t: Tile) => t.suit === "z" || t.rank === 1 || t.rank === 9;
 
 // Ready at a 流局 (a match style's tenpai payments): some tile would complete
-// the hand that isn't all four in it already.
+// the hand that isn't all four its own already - in hand or in its melds
+// (a punged 5萬 with the fourth held as the wait isn't tenpai).
 function isReady(s: GameState, p: Player): boolean {
-  return handWaits(s, p.hand, meldsNeeded(p, s)).some((w) => tileCount(p.hand, w) < 4);
+  const own = (w: Tile) => tileCount(p.hand, w) + p.melds.reduce((n, m) => n + tileCount(m.tiles, w), 0);
+  return handWaits(s, p.hand, meldsNeeded(p, s)).some((w) => own(w) < 4);
 }
 
 // リーチ (PlayFeatures.riichiRules): `seat`'s declaring tile has passed with
@@ -1393,7 +1431,7 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
       p.threw = { ...thrown };
       // 過水 lifts with a throw that wouldn't have completed the hand (a
       // passed win's フリテン, with any throw).
-      if (p.overWater && (playFeatures(s).passedWinBar === "furiten" || !isWinningHand(p, thrown, s))) delete p.overWater;
+      if (p.overWater && (playFeatures(s).passedWinBar === "furiten" || !isWinningHand(p, thrown, s))) liftOverWater(p);
       // An open kong's new dora indicator turns with its maker's discard.
       if (s.dora?.pending) {
         turnPendingDora(s);
@@ -1441,7 +1479,7 @@ export function applyTurnMove(state: GameState, move: TurnMove): GameState {
       if (isWinningHand(p, undefined, s)) {
         passUp(p, s);
         if (canSelfDraw(state, seat)) p.declinedWin = true;
-      } else delete p.overWater;
+      } else liftOverWater(p);
       if (move.kind === "concealedKong") {
         // 搶槓 of a concealed kong, where the style allows it (HK: 十三么 only).
         if (s.players.some((pl, i) => i !== seat && canWin(pl, move.tile, s) && robsConcealedKong(s, i, seat, move.tile))) {
@@ -1737,8 +1775,18 @@ export function resolveClaims(state: GameState, decisions: (Claim | null)[]): Ga
   // that win. (フリテン: anyone it completes, 役 or not.)
   s.players.forEach((pl, seat) => {
     const couldWin = feats.passedWinBar === "furiten" && !offConcealedKong ? isWinningHand(state.players[seat], tile, s) : claimOptions(state, seat).some((c) => c.kind === "win");
-    if (seat !== from && decisions[seat]?.kind !== "win" && couldWin) passUp(pl, s, tile);
-    if (seat !== from && decisions[seat]?.kind !== "win" && claimOptions(state, seat).some((c) => c.kind === "win")) pl.declinedWin = true;
+    const offered = claimOptions(state, seat).some((c) => c.kind === "win");
+    if (seat !== from && decisions[seat]?.kind !== "win" && couldWin) {
+      // (A tile that completed the hand with no win offered for want of a
+      // 役 - shortWin - is フリテン all the same; said so, unless a real win
+      // was passed already. Not one withheld as the hand was フリテン already.)
+      const wasOver = !!pl.overWater;
+      const short = !offered && !!shortWin(state, seat);
+      passUp(pl, s, tile);
+      if (offered) delete pl.overWaterShort;
+      else if (pl.overWater && !wasOver && short) pl.overWaterShort = true;
+    }
+    if (seat !== from && decisions[seat]?.kind !== "win" && offered) pl.declinedWin = true;
     // And anyone who could have punged it and didn't, till their next draw.
     const d = decisions[seat]?.kind;
     if (seat !== from && d !== "pung" && d !== "kong" && d !== "win" && claimOptions(state, seat).some((c) => c.kind === "pung")) {
@@ -1811,7 +1859,7 @@ export function resolveClaims(state: GameState, decisions: (Claim | null)[]): Ga
   // too: one they could have won on, kept for a kong, is a win passed up
   // (passUp above; under 過水 already, it stays) - any other lifts 過水, and
   // the replacement may win.
-  if (p.overWater && !isWinningHand(state.players[best], tile, s)) delete p.overWater;
+  if (p.overWater && !isWinningHand(state.players[best], tile, s)) liftOverWater(p);
   const { rest, taken } = takeTiles(p.hand, [tile, tile, tile]);
   p.hand = rest;
   p.melds.push({ kind: "kong", tiles: [tile, ...taken], concealed: false, from });
@@ -2049,7 +2097,9 @@ function finishStyleWins(s: GameState, seats: number[], from: number | null, til
   const kongDraw = from === null && (chain?.kongRun ?? chain?.kongs ?? 0) > 0;
   const baoBarred = kongDraw && feats.baoOnKongDraw === false;
   const baoOf = (seat: number) => {
-    const found = (from === null || feats.baoOnDiscard) && !bonusWin && !baoBarred ? engine.bao(s.players[seat].melds) : null;
+    // (Only for a line the hand was scored with - see StyleEngine.bao.)
+    const score = scored.find((w) => w.winner === seat)?.styleScore;
+    const found = (from === null || feats.baoOnDiscard) && !bonusWin && !baoBarred ? engine.bao(s.players[seat].melds, score) : null;
     return found && found.seat !== seat ? found : null;
   };
   const found = baoOf(seats[0]);

@@ -216,6 +216,108 @@ describe("between hands", () => {
     expect((await step(start + 5_000)).hand).toBe(1); // still waiting
     expect((await step(first.overAt + Math.max(first.hold, 30) * 1000 + 1)).hand).toBe(2);
   });
+
+  // A JP table with Kevin (host, seat 0) and Amy (seat 1) here, bots in the
+  // rest, its hand ended as the match's last (最終排名) at `now`.
+  async function matchOver() {
+    const code = await createTable();
+    const { p: host } = await join(code, "Kevin");
+    const { p: amy } = await join(code, "Amy");
+    host.send({ t: "sit", seat: 0 });
+    amy.send({ t: "sit", seat: 1 });
+    host.send({ t: "setBot", seat: 2, bot: "wall" });
+    host.send({ t: "setBot", seat: 3, bot: "wall" });
+    host.send({ t: "setup", settings: { multiWin: false, timer: 0, hold: 10, firstDealer: 0, style: "jp" } });
+    await host.table((s) => s.seats.every(Boolean) && s.settings.style === "jp");
+    host.send({ t: "start" });
+    await host.table((s) => s.phase === "playing");
+    type Rt = { game: { phase: unknown; match?: unknown }; overAt?: number; last: unknown; hand: number; phase: string; ready: number[]; chosen?: number[] };
+    type T = { load(): Rt; save(): void; onAlarm(now: number): number | null };
+    const at = Date.now();
+    await runInDurableObject(stubFor(code), (t: Table) => {
+      const tt = t as unknown as T;
+      const rt = tt.load();
+      expect(rt.game.match).toBeDefined();
+      const gameEnd = [0, 1, 2, 3].map((seat) => ({ seat, points: 25000, place: seat + 1, score: 0 }));
+      rt.game.phase = { kind: "over", result: { winner: null, from: null, tile: null, score: null, scoreError: null, deltas: [0, 0, 0, 0], tenpai: [false, false, false, false], gameEnd } };
+      rt.overAt = at;
+      rt.last = { kind: "draw" };
+      tt.save();
+    });
+    // The table as the alarm leaves it at `now`.
+    const alarm = (now: number) =>
+      runInDurableObject(stubFor(code), (t: Table) => {
+        const tt = t as unknown as T;
+        const due = tt.onAlarm(now);
+        const rt = tt.load();
+        return { hand: rt.hand, phase: rt.phase, ready: rt.ready, due };
+      });
+    return { code, host, amy, at, alarm };
+  }
+
+  it("at a match's end, deals no new match till everyone here says so - not when the hold's passed, nor on 自動", async () => {
+    const { host, amy, at, alarm } = await matchOver();
+    // Amy on 自動 (the shortcut that deals on a few seconds after the result).
+    amy.send({ t: "autoplay", on: true });
+    await host.table((s) => s.auto.includes(1));
+    const late = at + 10 * 60_000; // (well past the hold, READY_MIN_S and 自動's beat)
+    expect(await alarm(at + 15_000)).toMatchObject({ hand: 1, phase: "playing" });
+    const first = await alarm(late);
+    expect(first).toMatchObject({ hand: 1, phase: "playing" });
+    expect(first.due).toBeNull(); // (nothing timed: the alarm isn't set for it)
+    // Waiting on both - Amy on 自動 too. ("Still watching": only to be sent the table.)
+    host.send({ t: "here" });
+    expect((await host.table((s) => s.view?.phase.kind === "over")).waitingOn).toEqual([0, 1]);
+    host.send({ t: "ready" });
+    const one = await amy.table((s) => s.ready.includes(0));
+    expect(one.waitingOn).toEqual([1]);
+    expect(await alarm(late)).toMatchObject({ hand: 1 });
+    amy.send({ t: "ready" });
+    await host.table((s) => s.ready.includes(1) || s.hand === 2);
+    expect((await alarm(late)).hand).toBe(2);
+  });
+
+  it("at a match's end, doesn't wait on someone who's gone", async () => {
+    const { host, amy, at, alarm } = await matchOver();
+    amy.ws.close(1000, "bye");
+    await host.table((s) => s.seats[1]?.kind === "human" && !s.seats[1].connected);
+    host.send({ t: "ready" });
+    await host.table((s) => s.ready.includes(0) || s.hand === 2);
+    expect((await alarm(at + 60_000)).hand).toBe(2);
+  });
+
+  it("at a match's end, waits on a host who's here but hasn't said only so long, once everyone else is ready", async () => {
+    const { host, amy, at, alarm } = await matchOver();
+    host.send({ t: "here" });
+    amy.send({ t: "ready" });
+    await host.table((s) => s.ready.includes(1));
+    const wait = at + 5 * 60_000; // (MATCH_HOST_WAIT_S from the result)
+    const before = await alarm(wait - 1);
+    expect(before).toMatchObject({ hand: 1, phase: "playing" });
+    expect(before.due).toBe(wait); // (the alarm's set for it)
+    expect((await alarm(wait)).hand).toBe(2);
+  });
+
+  it("at a match's end, runs no such timer on anyone but the host", async () => {
+    const { host, at, alarm } = await matchOver();
+    host.send({ t: "here" });
+    await host.table((s) => s.view?.phase.kind === "over");
+    // (Only Amy's yet to say, not the host: no timer - she's waited on for good.)
+    host.send({ t: "ready" });
+    await host.table((s) => s.ready.includes(0));
+    const r = await alarm(at + 60 * 60_000);
+    expect(r).toMatchObject({ hand: 1, phase: "playing" });
+    expect(r.due).toBeNull();
+  });
+
+  it("at a match's end, lets the host end the table instead", async () => {
+    const { host, amy, at, alarm } = await matchOver();
+    amy.send({ t: "end" });
+    expect((await amy.error()).code).toBeDefined(); // (only the host)
+    host.send({ t: "end" });
+    await host.table((s) => s.phase === "ended");
+    expect(await alarm(at + 10 * 60_000)).toMatchObject({ hand: 1, phase: "ended" });
+  });
 });
 
 describe("the lobby", () => {

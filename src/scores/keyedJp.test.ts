@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_JP_RULES } from "@mjwaits/shared/engine/styles/jpRules";
-import { keyedJpFu, keyedJpKazoeNote, keyedJpPoints, keyedWinnersMax } from "./sheets";
+import { keyedJpFu, keyedJpFuBar, keyedJpFuFix, keyedJpKazoeNote, keyedJpPoints, keyedWinnersMax, seatsDealerEvent } from "./sheets";
 
 describe("a JP win keyed by han and fu", () => {
   it("pays under the table's rules", () => {
@@ -67,5 +67,62 @@ describe("the 食胡 sheet's JP table rules", () => {
     expect(keyedWinnersMax({ style: "hk", styleRules: { multiWin: "first" } })).toBe(1);
     expect(keyedWinnersMax({ style: "hk", styleRules: { multiWin: "all" } })).toBe(3);
     expect(keyedWinnersMax({ style: "hktw", styleRules: undefined })).toBe(3);
+  });
+});
+
+describe("the 食胡 sheet's 符 steps", () => {
+  it("takes 20符 only on a 自摸 of 2飜 or more, and 25符 only at 2飜 or more", () => {
+    // 平和 off a discard is 30符: 20 is barred on a 食胡 at any 飜.
+    expect(keyedJpFuBar(20, 1, false)).toMatch(/30符/);
+    expect(keyedJpFuBar(20, 3, false)).not.toBeNull();
+    // 平和自摸 has 門前自摸 too: 2飜 at least.
+    expect(keyedJpFuBar(20, 1, true)).not.toBeNull();
+    expect(keyedJpFuBar(20, 2, true)).toBeNull();
+    // 七對子 is 2飜 itself, 食胡 or 自摸.
+    expect(keyedJpFuBar(25, 1, false)).toMatch(/七對子/);
+    expect(keyedJpFuBar(25, 1, true)).not.toBeNull();
+    expect(keyedJpFuBar(25, 2, false)).toBeNull();
+    // 30 and up go with anything.
+    expect(keyedJpFuBar(30, 1, false)).toBeNull();
+    // Nothing keyed / nobody picked yet: that check waits.
+    expect(keyedJpFuBar(20, null, undefined)).toBeNull();
+    expect(keyedJpFuBar(20, null, false)).not.toBeNull();
+    expect(keyedJpFuBar(25, null, false)).toBeNull();
+    expect(keyedJpFuBar(20, 1, undefined)).not.toBeNull();
+    // No kana in the reasons.
+    expect(`${keyedJpFuBar(20, 1, false)}${keyedJpFuBar(25, 1, true)}`).not.toMatch(/[぀-ヿ]/);
+  });
+
+  it("moves a pick the 飜 / win type now bars to 30, and leaves the rest", () => {
+    // 20符 picked on a 2飜 自摸, then turned into a 食胡: 30.
+    expect(keyedJpFuFix(20, 2, true)).toBe(20);
+    expect(keyedJpFuFix(20, 2, false)).toBe(30);
+    // 25符 on 2飜, then the 飜 keyed down to 1: 30.
+    expect(keyedJpFuFix(25, 1, true)).toBe(30);
+    expect(keyedJpFuFix(40, 1, false)).toBe(40);
+    expect(keyedJpFuFix(undefined, 1, false)).toBeUndefined();
+    // A 1飜 食胡 keyed as 20符 would charge 700; moved to 30: 960, the 1000 it is once rounded up.
+    expect(keyedJpPoints(1, keyedJpFuFix(20, 1, false)!, DEFAULT_JP_RULES) * 4).toBe(960);
+  });
+});
+
+describe("the 座位 sheet's dealer event", () => {
+  const base = { at: 1, seat: 2, streak: 1, custom: { wind: 1, hand: 3 }, here: { wind: 0, hand: 2 }, honba: 2, sendHonba: true, newMatch: false };
+
+  it("New match: back to 東一局 from the drafted dealer, 連0, no 本場, newMatch set - whatever else was drafted", () => {
+    for (const round of ["keep", "reset", "set"] as const)
+      expect(seatsDealerEvent({ ...base, round, newMatch: true })).toEqual({ t: "dealer", at: 1, seat: 2, streak: 0, resetRound: true, newMatch: true });
+  });
+
+  it("otherwise the 風局 as chosen, with the 本場 when it's sent, and no newMatch", async () => {
+    expect(seatsDealerEvent({ ...base, round: "keep" })).toEqual({ t: "dealer", at: 1, seat: 2, streak: 1, resetRound: false, honba: 2, round: { wind: 0, hand: 2 } });
+    expect(seatsDealerEvent({ ...base, round: "set", sendHonba: false })).toEqual({ t: "dealer", at: 1, seat: 2, streak: 1, resetRound: false, round: { wind: 1, hand: 3 } });
+    expect(seatsDealerEvent({ ...base, round: "reset" })).toEqual({ t: "dealer", at: 1, seat: 2, streak: 1, resetRound: true, honba: 2 });
+    // A keyed match's New match in the ledger: its points start over (see ledgerStyle.test.ts).
+    const { newGame, replay, withEvent, matchStandings, DEFAULT_SETTINGS } = await import("@mjwaits/shared/engine/ledger");
+    let g = newGame(["A", "B", "C", "D"], 0, DEFAULT_SETTINGS, "jp");
+    g = withEvent(g, { t: "draw", at: 1, tenpai: [2] });
+    g = withEvent(g, seatsDealerEvent({ ...base, round: "keep", newMatch: true }));
+    expect(matchStandings(replay(g))!.map((x) => x.points)).toEqual([25000, 25000, 25000, 25000]);
   });
 });
