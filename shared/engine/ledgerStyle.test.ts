@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, deleteEvent, matchStandings, newGame, replay, withEvent, zhaHuDefaults, type ScoreGame } from "./ledger";
+import { DEFAULT_SETTINGS, deleteEvent, matchOverWhy, matchStandings, newGame, replay, withEvent, zhaHuDefaults, type ScoreGame } from "./ledger";
 import { checkGame } from "../protocol/game";
+import { DEFAULT_JP_RULES } from "./styles/jpRules";
 
 const seats = ["A", "B", "C", "D"];
 const win = (game: ScoreGame, seat: number, tai: number, from: number | null, bao?: number) =>
@@ -305,5 +306,123 @@ describe("ledger - JP odds and ends", () => {
     const r = replay(deleteEvent(g, 1));
     expect(r.pot).toBe(0);
     expect(r.totals.D).toBe(2000);
+  });
+});
+
+describe("ledger - a JP match keyed by hand: over, and the next one started", () => {
+  const rules = (patch: Partial<typeof DEFAULT_JP_RULES>) => ({ ...DEFAULT_JP_RULES, ...patch });
+  // Hands where nobody's ready: the deal passes each time, a 局 a hand.
+  const draws = (g: ScoreGame, n: number) => {
+    for (let i = 0; i < n; i++) g = withEvent(g, { t: "draw", at: 10 + i, tenpai: [] });
+    return g;
+  };
+
+  it("an East-only match is over once 東四局 is played, not before", () => {
+    const g = newGame(seats, 0, DEFAULT_SETTINGS, "jp", rules({ rounds: "east" }));
+    expect(matchOverWhy(replay(g))).toBeNull();
+    expect(matchOverWhy(replay(draws(g, 3)))).toBeNull();
+    const done = replay(draws(g, 4));
+    expect(done.label).toBe("南一局");
+    expect(matchOverWhy(done)).toBe("東四局 played");
+  });
+
+  it("East + South runs to 南四局; the dealer staying on 南四局 isn't over", () => {
+    const g = newGame(seats, 0, DEFAULT_SETTINGS, "jp", rules({ rounds: "south" }));
+    expect(matchOverWhy(replay(draws(g, 4)))).toBeNull();
+    const last = draws(g, 7);
+    // 南四局's dealer (D) ready: they keep the deal - still 南四局.
+    expect(matchOverWhy(replay(withEvent(last, { t: "draw", at: 50, tenpai: [3] })))).toBeNull();
+    expect(matchOverWhy(replay(draws(g, 8)))).toBe("南四局 played");
+  });
+
+  it("with 西入, it plays on till someone's at the return points, or 西四局", () => {
+    const g = newGame(seats, 0, DEFAULT_SETTINGS, "jp", rules({ westRound: true }));
+    // Everyone level on 25000 after 南四局: 西入.
+    expect(matchOverWhy(replay(draws(g, 8)))).toBeNull();
+    expect(matchOverWhy(replay(draws(g, 12)))).toBe("西四局 played");
+    // In 西: B to 30000 or more ends it.
+    let west = draws(g, 8);
+    for (let i = 0; i < 2; i++) west = withEvent(west, { t: "draw", at: 60 + i, tenpai: [1] });
+    expect(matchOverWhy(replay(west))).toBe("B at 30000+ after 南四局");
+  });
+
+  it("in 西, the dealer keeping the deal plays on with someone at the mark - unless the dealer's on top there (アガリ止め on)", () => {
+    // B ahead after 南四局 (28000 to A's 24000), nobody at 30000: 西入, A deals.
+    let g = withEvent(newGame(seats, 0, DEFAULT_SETTINGS, "jp", rules({ westRound: true })), { t: "draw", at: 1, tenpai: [1] });
+    g = draws(g, 7);
+    expect(replay(g).label).toBe("西一局");
+    expect(matchOverWhy(replay(g))).toBeNull();
+    // A and B ready twice: A keeps the deal, B goes to 31000 - Play plays on.
+    for (let i = 0; i < 2; i++) g = withEvent(g, { t: "draw", at: 60 + i, tenpai: [0, 1] });
+    const kept = replay(g);
+    expect([kept.streak, kept.totals.B]).toEqual([2, 6000]);
+    expect(matchOverWhy(kept)).toBeNull();
+    // The deal passing with B still there ends it.
+    expect(matchOverWhy(replay(withEvent(g, { t: "draw", at: 70, tenpai: [1] })))).toBe("B at 30000+ after 南四局");
+    // The dealer on top at the mark stops it - where アガリ止め is on.
+    const level = (agariyame: boolean) => {
+      let w = draws(newGame(seats, 0, DEFAULT_SETTINGS, "jp", rules({ westRound: true, agariyame })), 8);
+      for (let i = 0; i < 4; i++) w = withEvent(w, { t: "draw", at: 60 + i, tenpai: [0, 1] });
+      return replay(w);
+    };
+    expect(level(true).totals.A).toBe(6000);
+    expect(matchOverWhy(level(true))).toBe("A at 30000+ after 南四局");
+    expect(matchOverWhy(level(false))).toBeNull();
+  });
+
+  it("飛: a seat below 0 ends it where bust is on, and not where it's off", () => {
+    // C deals into B's yakuman: 25000 - 32000.
+    const yakuman = (g: ScoreGame) => withEvent(g, { t: "win", at: 1, winners: [{ seat: 1, tai: 13, points: 8000 }], from: 2, source: "quick" });
+    expect(matchOverWhy(replay(yakuman(newGame(seats, 0, DEFAULT_SETTINGS, "jp", rules({ bust: true })))))).toBe("C below 0 (飛)");
+    expect(matchOverWhy(replay(yakuman(newGame(seats, 0, DEFAULT_SETTINGS, "jp", rules({ bust: false })))))).toBeNull();
+    // Not a match style: never.
+    expect(matchOverWhy(replay(newGame(seats, 0, DEFAULT_SETTINGS)))).toBeNull();
+  });
+
+  it("座位's New match: points from the start again, the finished match settled once, the notice gone", async () => {
+    const { matchSettleScores } = await import("./ledger");
+    let g = newGame(seats, 0, DEFAULT_SETTINGS, "jp", rules({ rounds: "east" }));
+    g = withEvent(g, { t: "draw", at: 1, tenpai: [2] });
+    g = draws(g, 4);
+    const first = replay(g);
+    expect(matchOverWhy(first)).not.toBeNull();
+    const firstScores = matchSettleScores(first)!;
+    // (As the 座位 sheet sends it: src/scores/keyedJp.test.ts.)
+    g = withEvent(g, { t: "dealer", at: 99, seat: 0, streak: 0, resetRound: true, newMatch: true });
+    const next = replay(g);
+    expect(matchStandings(next)!.map((x) => x.points)).toEqual([25000, 25000, 25000, 25000]);
+    expect([next.label, next.honba]).toEqual(["東一局", 0]);
+    expect(matchOverWhy(next)).toBeNull();
+    expect(next.matchScores).toEqual(firstScores);
+    // The second match's own hands: its uma / oka added to the first's, not over a combined total.
+    g = withEvent(g, { t: "draw", at: 200, tenpai: [2] });
+    expect(matchSettleScores(replay(g))!.C).toBeCloseTo(2 * firstScores.C, 5);
+    expect(checkGame(g).ok).toBe(true);
+  });
+
+  it("New match with a riichi stick still out: it goes to the top player once, not on to the next match's first win", async () => {
+    const { matchSettleScores } = await import("./ledger");
+    let g = newGame(seats, 0, DEFAULT_SETTINGS, "jp", rules({ rounds: "east" }));
+    // C ready (28000), then A's stick in and a 流局 more each to 東四局's end.
+    g = withEvent(g, { t: "draw", at: 1, tenpai: [2] });
+    g = withEvent(g, { t: "jackpotIn", at: 2, shares: [{ player: "A", amount: 1000 }] });
+    g = draws(g, 3);
+    const first = replay(g);
+    expect(first.pot).toBe(1000);
+    const firstScores = matchSettleScores(first)!;
+    g = withEvent(g, { t: "dealer", at: 99, seat: 0, streak: 0, resetRound: true, newMatch: true });
+    const next = replay(g);
+    // In C's points, and so the finished match's scores as they read before.
+    expect([next.pot, next.totals.C]).toEqual([0, 4000]);
+    expect(next.lastMatch?.C).toBe(4000);
+    expect(next.matchScores).toEqual(firstScores);
+    expect(matchStandings(next)!.map((x) => x.points)).toEqual([25000, 25000, 25000, 25000]);
+    // The next match's first win takes no stick: its points still add up to 100000.
+    g = withEvent(g, { t: "win", at: 100, winners: [{ seat: 1, tai: 1, points: 240 }], from: 2, source: "quick" });
+    const after = replay(g);
+    expect(after.hands.at(-1)!.jackpotWon).toBeNull();
+    expect(matchStandings(after)!.reduce((a, x) => a + x.points, 0)).toBe(100000);
+    expect(Object.values(after.totals).reduce((a, n) => a + n, 0)).toBe(0);
+    expect(checkGame(g).ok).toBe(true);
   });
 });

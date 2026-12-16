@@ -8422,6 +8422,11 @@ html.playing body {
   color: var(--text);
 }
 
+/* The host's End table at a match's end, armed: a second tap ends it. */
+.play-view-table.is-armed {
+  color: var(--danger-text-1);
+}
+
 .play-next,
 .play-show-result {
   background: linear-gradient(#f0c766, var(--play-gold-deep));
@@ -9501,6 +9506,12 @@ html.playing body {
   color: var(--text-muted);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
+}
+
+/* A match keyed by hand that's over (JP: 飛, or its last round played). */
+.sc-status-over {
+  color: var(--sc-neg);
+  font-weight: 700;
 }
 
 .sc-status-wrap {
@@ -17295,6 +17306,10 @@ button.sc-stat:active {
   background: var(--accent, #2a6);
   border-color: transparent;
   color: #fff;
+}
+/* (A 符 this 飜 / win type can't have - 20 off a discard, 20 / 25 at 1飜.) */
+.sc-fu:disabled {
+  opacity: 0.35;
 }
 .sc-riichi-row {
   display: flex;

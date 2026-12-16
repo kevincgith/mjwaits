@@ -3,7 +3,7 @@
 
 import { DEFAULT_STYLE, STYLE_LABEL } from "@mjwaits/shared/engine/styles/index";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CHIP_POT, ENGINE_PAYS_UNUSED, enginePays, matchOf, matchStandings } from "@mjwaits/shared/engine/ledger";
+import { CHIP_POT, ENGINE_PAYS_UNUSED, enginePays, matchOf, matchOverWhy, matchStandings } from "@mjwaits/shared/engine/ledger";
 import { DEFAULT_SETTINGS, SEATS, drawKeepsDealer, previewWin, canRedo, redoEvent, replay, deleteEvent, replaceEvent, undoEvent, stepAt, handAt, withEvent, withEvents, zhaHuDefaults, type HandResult, type ReplayState, type ScoreEvent, type ScoreGame, type ScoreStore, chipMoves, playTimes } from "@mjwaits/shared/engine/ledger";
 import { changeKind, provisionalEast, sameEvent } from "../lib/scoreViews";
 import { WIND_CHARS, SEAT_AREAS, facing, FIT_MIN, FIT_GAP, type RecordRequest, type ScoreHandRequest, type SeatingResult, fmt, signed, tone, colorOf, Icons, Monogram, Sheet, withRoster } from "./shared";
@@ -699,6 +699,9 @@ export function Board({
 
   const last = state.hands[state.hands.length - 1];
   const standings = matchStandings(state);
+  // A match style keyed by hand: the match over (飛, or its last round played) -
+  // 座位's New match starts the next.
+  const matchOver = standings ? matchOverWhy(state) : null;
   // This game's 胡 / 摸 / 銃 per player, for the line at the foot of each card.
   const counts = useMemo(() => {
     const m = new Map<string, { wins: number; selfDraws: number; dealIns: number }>();
@@ -824,6 +827,11 @@ export function Board({
           {/* A game in a style other than HKTW says so - its 番 aren't 台. */}
           {game.style && game.style !== DEFAULT_STYLE && <span className="sc-status-style">{STYLE_LABEL[game.style].zh}</span>}
           <span className="sc-status-round">{state.label}</span>
+          {matchOver && (
+            <span className="sc-status-meta sc-status-over" title={`Match over: ${matchOver}. 座位 → New match starts the next`}>
+              Match over · {matchOver}
+            </span>
+          )}
           <span className="sc-status-meta sc-status-wrap">
             <span>{standings ? `Hand ${state.hands.length + 1}` : `局${state.hands.length + 1}`}</span>
             {/* A match (JP) counts 本場 and the sticks on the table, not 東 / 圈. */}

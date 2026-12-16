@@ -476,8 +476,10 @@ function settle(t: Tally, ctx: JpContext, all: Tile[], closed: boolean, rules: J
   const byOrder = (a: JpLine, b: JpLine) => (order.get(a.id as JpYakuId) ?? 99) - (order.get(b.id as JpYakuId) ?? 99);
   if (t.yakuman.size) {
     let lines: JpLine[] = [...t.yakuman].map(([id, n]) => ({ id, han: 13 * n }));
-    // One yakuman at most, where the table doesn't add them up: the biggest.
-    if (!rules.multiYakuman) lines = [lines.reduce((a, b) => (b.han > a.han ? b : a))];
+    // One yakuman at most, where the table doesn't add them up: the biggest -
+    // on a tie a 包 one (大三元 / 大四喜), so the line shown is the one 包 is for.
+    const liable = (l: JpLine) => l.id === "daisangen" || l.id === "daisuushii";
+    if (!rules.multiYakuman) lines = [lines.reduce((a, b) => (b.han > a.han || (b.han === a.han && liable(b) && !liable(a)) ? b : a))];
     lines.sort(byOrder);
     const yakuman = lines.reduce((n, l) => n + l.han / 13, 0);
     const { basic, limit } = jpBasicPoints(0, 0, yakuman, rules);

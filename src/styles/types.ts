@@ -16,7 +16,7 @@ export interface StyleSituationProps<S> {
   kongs?: number;
   /** The style's table rules (JP: how many red fives there are). */
   rules?: unknown;
-  /** The seat's wind, 1 (東, the dealer) to 4: HK's 天糊 is the dealer's, 地糊 another seat's. Unset: not known. */
+  /** The seat's wind, 1 (東, the dealer) to 4: HK's 天糊 / JP's 天和 is the dealer's, 地糊 / 地和 another seat's. Unset: not known. */
   seatWind?: number;
 }
 

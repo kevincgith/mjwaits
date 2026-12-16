@@ -26,6 +26,7 @@ export interface SeatView {
   discards: Tile[];
   riichi?: Player["riichi"]; // `passed` your own only (it tells you held a win)
   overWater?: boolean; // your own only, likewise
+  overWaterShort?: boolean; // likewise
   declinedWin?: boolean; // likewise
   passedWin?: Tile; // your own only, likewise
   passedWins?: Tile[]; // likewise
@@ -193,6 +194,7 @@ export function viewFor(s: GameState, you: number, shown: (seat: number) => bool
       // A passed-up win says the hand was ready: only to whoever sees the hand.
       ...(p.riichi ? { riichi: open ? { ...p.riichi } : { state: p.riichi.state, discard: p.riichi.discard, ippatsu: p.riichi.ippatsu, ...(p.riichi.ponds ? { ponds: p.riichi.ponds } : {}), ...(p.riichi.melds ? { melds: p.riichi.melds } : {}) } } : {}),
       ...(open && p.overWater ? { overWater: true } : {}),
+      ...(open && p.overWaterShort ? { overWaterShort: true } : {}),
       ...(open && p.declinedWin ? { declinedWin: true } : {}),
       ...(open && p.passedWin ? { passedWin: { ...p.passedWin } } : {}),
       ...(open && p.passedWins ? { passedWins: p.passedWins.map((t) => ({ ...t })) } : {}),

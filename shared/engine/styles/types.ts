@@ -315,8 +315,9 @@ export type StyleEngine<R = unknown, X extends object = object> = StyleEngineBas
         /**
          * 包: who pays everyone's share of a 自摸 by a hand with these
          * melds (in the order they were made); null when no one does.
+         * With the hand's `score`, only a 包 for a line it was scored with.
          */
-        bao(melds: readonly BaoMeld[]): Bao | null;
+        bao(melds: readonly BaoMeld[], score?: StyleScore | null): Bao | null;
         /** 詐糊: each seat's change when `offender` calls a win that isn't (sums to 0). */
         falseWin(offender: number, rules: R, seats: number, dealer?: number): number[];
         /**

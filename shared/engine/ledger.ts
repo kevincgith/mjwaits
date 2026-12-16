@@ -891,7 +891,17 @@ export function replay(game: ScoreGame): ReplayState {
         if (ev.honba !== undefined) state.honba = ev.honba;
         if (ev.newMatch) {
           // (Scored before the next match's start resets the 起莊 seat, below.)
-          const done = matchStarted(state) ? matchStandings(state) : null;
+          let done = matchStarted(state) ? matchStandings(state) : null;
+          // The sticks still on the table go to the top player, in the points, as
+          // Play's last hand pays them - not carried into the next match for its
+          // first win to take again.
+          const top = done?.find((st) => st.place === 1);
+          if (top && state.pot > 0) {
+            pay(CHIP_POT, state.seats[top.seat], state.pot);
+            state.pot = 0;
+            for (const [p, d] of Object.entries(deltas)) add(state.totals, p, d);
+            done = matchStandings(state);
+          }
           if (done) state.matchScores = creditMatch(state, done, state.matchScores ?? {});
           state.matchCarry = undefined;
           const base = state.matchBase ?? {};
@@ -943,6 +953,39 @@ export function matchSettleScores(state: ReplayState): Record<string, number> | 
   if (!matchOf(state)) return null;
   const now = matchStarted(state) ? matchStandings(state) : null;
   return creditMatch(state, now ?? [], { ...(state.matchScores ?? {}) });
+}
+
+// A match style's match over, as far as the ledger can tell - for a game keyed
+// by hand, where nothing deals the next match: a seat below 0 where 飛び ends
+// it, or the hands past the match's last round (with 西入, past it with
+// someone at the mark, or past the extra round too). Why, or null while it
+// plays on. (アガリ止め - the dealer on top stopping the last hand - isn't
+// knowable here: the label just stays on it.)
+export function matchOverWhy(state: ReplayState): string | null {
+  const match = matchOf(state);
+  if (!match || !matchStarted(state)) return null;
+  const standings = matchStandings(state);
+  if (!standings) return null;
+  if (match.bust) {
+    const below = standings.filter((st) => st.points < 0).map((st) => state.seats[st.seat]);
+    if (below.length) return `${below.join(", ")} below 0 (飛)`;
+  }
+  const lastHand = `${WIND_CHARS[match.rounds - 1]}四局`;
+  if (state.roundWind < match.rounds) return null;
+  if (match.extendTo === undefined) return `${lastHand} played`;
+  const extendTo = match.extendTo;
+  if (state.roundWind > match.rounds) return `${WIND_CHARS[match.rounds]}四局 played`;
+  // In the extra round the dealer keeping the deal comes first, as Play's
+  // settleMatch has it: it plays on, someone at the mark or not - unless the
+  // dealer is the one on top, at the mark, where the dealer stops it. (A deal
+  // kept on an abortive draw reads as kept on tenpai: the ledger doesn't say which.)
+  if (state.streak > 0) {
+    const dealerTop = standings.find((st) => st.place === 1);
+    const stops = match.dealerStopsLast && dealerTop?.seat === state.dealer && dealerTop.points >= extendTo;
+    return stops ? `${state.seats[state.dealer]} at ${extendTo}+ after ${lastHand}` : null;
+  }
+  const reached = standings.filter((st) => st.points >= extendTo).map((st) => state.seats[st.seat]);
+  return reached.length ? `${reached.join(", ")} at ${extendTo}+ after ${lastHand}` : null;
 }
 
 // Whether the match in play has started: had a hand (a win or a draw), or moved

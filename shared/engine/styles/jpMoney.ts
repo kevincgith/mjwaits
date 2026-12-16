@@ -4,7 +4,7 @@
 // Everything is in points (25000 each at the start); each payment is
 // rounded up to 100 on its own, as a JP table pays.
 
-import type { Bao, BaoMeld } from "./types";
+import type { Bao, BaoMeld, StyleScore } from "./types";
 import { DEFAULT_JP_RULES, type JpRules } from "./jpRules";
 
 const up100 = (n: number) => Math.ceil(n / 100) * 100;
@@ -123,16 +123,19 @@ export function jpChombo(offender: number, dealer: number, seats = 4): number[] 
 /**
  * 包 (責任払い): the seat that gave a 大三元's third dragon set or a
  * 大四喜's fourth wind set, by the winner's melds in the order they were
- * made; null when there's none (a concealed set doesn't count).
+ * made; null when there's none (a concealed set doesn't count). With the
+ * hand's `score`, only for a yakuman it was scored with (one yakuman at a
+ * table that doesn't add them up: see jpScoring's settle).
  */
-export function jpPao(melds: readonly BaoMeld[]): Bao | null {
+export function jpPao(melds: readonly BaoMeld[], score?: StyleScore | null): Bao | null {
   const sets = melds.filter((m) => m.kind !== "run" && m.tiles[0]?.suit === "z");
   const dragons = sets.filter((m) => m.tiles[0].rank >= 5);
   const winds = sets.filter((m) => m.tiles[0].rank <= 4);
   // The later of the two, if both.
   const found: { at: number; bao: Bao }[] = [];
-  if (dragons.length === 3 && dragons[2].from !== null && !dragons[2].concealed) found.push({ at: melds.indexOf(dragons[2]), bao: { seat: dragons[2].from, rule: "大三元包" } });
-  if (winds.length === 4 && winds[3].from !== null && !winds[3].concealed) found.push({ at: melds.indexOf(winds[3]), bao: { seat: winds[3].from, rule: "大四喜包" } });
+  const scored = (id: string) => !score || score.lines.some((l) => l.id === id);
+  if (dragons.length === 3 && dragons[2].from !== null && !dragons[2].concealed && scored("daisangen")) found.push({ at: melds.indexOf(dragons[2]), bao: { seat: dragons[2].from, rule: "大三元包" } });
+  if (winds.length === 4 && winds[3].from !== null && !winds[3].concealed && scored("daisuushii")) found.push({ at: melds.indexOf(winds[3]), bao: { seat: winds[3].from, rule: "大四喜包" } });
   return found.length ? found.reduce((a, b) => (b.at > a.at ? b : a)).bao : null;
 }
 

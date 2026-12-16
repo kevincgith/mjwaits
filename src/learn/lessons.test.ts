@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyTurnMove, HUMAN, resolveClaims, riichiForcedDiscard, SEATS, type GameState } from "@mjwaits/shared/engine/game";
-import { countsAsMiss, gatePick, gateTurn, lessonBotTurn, missedWinWhy, quizKey, quizOrder, say, stepsFor } from "./coach";
+import { applyTurnMove, HUMAN, newGame, resolveClaims, riichiForcedDiscard, SEATS, type GameState } from "@mjwaits/shared/engine/game";
+import { countsAsMiss, gatePick, gateTurn, lessonBotTurn, missedWinWhy, quizKey, quizOrder, say, shortWinWhy, stepsFor } from "./coach";
 import type { Tile } from "@mjwaits/shared/engine/mahjong";
 import { LESSONS } from "./lessons";
 import { dealLesson, riggedWall, tiles } from "./rig";
@@ -195,6 +195,17 @@ describe("入門 lessons", () => {
     const kong = { kind: "kong" as const, tiles: tiles("1111z"), concealed: true, from: null };
     const closed: GameState = { ...g, players: g.players.map((p, s) => (s === HUMAN ? { ...p, melds: [kong] } : p)) };
     expect(missedWinWhy(closed)).toMatch(/^無役 - no 役 for a win off a discard/);
+  });
+
+  it("at the table, a win too short to call says why: 無役 in JP, 未夠 N番起糊 in HK", () => {
+    const g: GameState = dealLesson(LESSONS.find((l) => l.id === "yaku")!.rig);
+    const short = { total: 0, limit: false, isWin: false, lines: [] };
+    expect(shortWinWhy(g, short, false)).toMatch(/^無役 - no 役 for a win off a discard/);
+    const pung = { kind: "triplet" as const, tiles: tiles("555t"), concealed: false, from: 2 };
+    const open: GameState = { ...g, players: g.players.map((p, s) => (s === HUMAN ? { ...p, melds: [pung] } : p)) };
+    expect(shortWinWhy(open, short, true)).toMatch(/^無役 - no 役: open, 自摸 won't give one/);
+    const hk = newGame({ style: "hk", styleRules: { minFan: 4 } });
+    expect(shortWinWhy(hk, { ...short, total: 3 }, false)).toBe("未夠 4番起糊 - this win is only 3番");
   });
 
   it("a rigged wall is a whole set: 136 tiles, three red fives", () => {

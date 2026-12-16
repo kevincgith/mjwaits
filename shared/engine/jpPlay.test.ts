@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyTurnMove,
+  barredClaims,
   canSelfDraw,
   claimOptions,
   furiten,
@@ -14,6 +15,7 @@ import {
   nextHand,
   resolveClaims,
   riichiDiscards,
+  shortWin,
   tileCensus,
   type Claim,
   type GameState,
@@ -96,6 +98,41 @@ describe("JP at Play's table", () => {
     expect(claimOptions(tan, 2).some((c) => c.kind === "win")).toBe(true);
   });
 
+  it("a no-役 win shows greyed (shortWin); the tile passing is フリテン, said as no win offered", () => {
+    const s = onDiscard(table({ 2: "234m678t89m55z" }), 1, "7m");
+    s.players[2].melds = [{ kind: "run", tiles: parseHand("456b"), concealed: false, from: 1 }];
+    s.players[2].discards = [t("1z")];
+    expect(barredClaims(s, 2)).toEqual([{ kind: "win" }]);
+    expect(shortWin(s, 2)?.isWin).toBe(false);
+    const after = resolveClaims(s, none());
+    expect(after.players[2].overWater).toBe(true);
+    expect(after.players[2].overWaterShort).toBe(true);
+    expect(furiten(after.players[2], after)).toBe(true);
+    // Its own discard lifts both.
+    const own = applyTurnMove(onTurn(after, 2, "7z"), { kind: "discard", tile: t("7z") });
+    expect(own.players[2].overWater).toBeUndefined();
+    expect(own.players[2].overWaterShort).toBeUndefined();
+    // A real win passed: the bar says you passed one.
+    const plain = onDiscard(table({ 2: "234567m234t45b55t" }), 1, "3b");
+    plain.players[2].discards = [t("1z")];
+    expect(resolveClaims(plain, none()).players[2].overWaterShort).toBeUndefined();
+    // Nor a 役 hand already フリテン (a wait in its pond): no win offered, but not for want of a 役.
+    const pond = onDiscard(table({ 2: "234567m234t45b55t" }), 1, "3b");
+    pond.players[2].discards = [t("6b")];
+    expect(claimOptions(pond, 2).some((c) => c.kind === "win")).toBe(false);
+    expect(shortWin(pond, 2)).toBeNull();
+    const pondAfter = resolveClaims(pond, none());
+    expect(pondAfter.players[2].overWater).toBe(true);
+    expect(pondAfter.players[2].overWaterShort).toBeUndefined();
+    // And a 自摸 with no 役 (open, nothing else) greys too.
+    const drew = onTurn(table({ 2: "234m678t89m55z" }), 2, "7m");
+    drew.players[2].melds = [{ kind: "run", tiles: parseHand("456b"), concealed: false, from: 1 }];
+    expect(canSelfDraw(drew, 2)).toBe(false);
+    expect(shortWin(drew, 2)?.isWin).toBe(false);
+    // A win with a 役 isn't short.
+    expect(shortWin(onDiscard(table({ 2: "234567m234t45b55t" }), 1, "3b"), 2)).toBeNull();
+  });
+
   it("フリテン: no win off a discard with a wait in your own pond - a self-draw is fine", () => {
     const s = onDiscard(table({ 2: "234567m234t45b55t" }), 1, "3b");
     expect(claimOptions(s, 2).some((c) => c.kind === "win")).toBe(true);
@@ -166,6 +203,25 @@ describe("JP at Play's table", () => {
     const next = nextHand(drew);
     expect(next.dealer).toBe(0);
     expect(next.match?.honba).toBe(1);
+  });
+
+  it("at a 流局, a wait on a tile all four its own - one in hand, three punged - isn't tenpai", () => {
+    // Seat 1 has punged 5萬 and holds the fourth as its 単騎: it can never come.
+    const s = table({ 0: "234678m234t45b55t", 1: "234t678t234b5m", 2: "1357m1357t1357b2z", 3: "2468m2468t2468b3z" });
+    s.players[1].melds = [{ kind: "triplet", tiles: parseHand("555m"), concealed: false, from: 0 }];
+    s.wall = s.wall.slice(0, 4);
+    const drew = resolveClaims(onDiscard(s, 3, "6m"), none());
+    if (drew.phase.kind !== "over") throw new Error("not over");
+    expect(drew.phase.result.tenpai).toEqual([true, false, false, false]);
+    // Paid as noten: the dealer alone is ready.
+    expect(drew.phase.result.deltas).toEqual([3000, -1000, -1000, -1000]);
+    // Nor a wait to declare リーチ on: with 5萬 a concealed kong, keeping the
+    // fourth as a 単騎 (throwing 7z) isn't offered; throwing it is.
+    const kept = onTurn(table({ 1: "234t678t234b5m" }), 1, "7z");
+    kept.players[1].melds = [{ kind: "kong", tiles: parseHand("5555m"), concealed: true, from: null }];
+    const offered = riichiDiscards(kept, 1);
+    expect(offered.some((x) => x.suit === "z" && x.rank === 7)).toBe(false);
+    expect(offered.some((x) => x.suit === "m" && x.rank === 5)).toBe(true);
   });
 
   it("ends the match after the last hand of the South round, with standings; then starts over", () => {
@@ -335,6 +391,22 @@ describe("JP at Play's table", () => {
     if (won.phase.kind !== "over") throw new Error("not over");
     // 役満 ron, non-dealer: 32000 - half from the discarder, half from 包.
     expect(won.phase.result.deltas).toEqual([-16000, 0, 32000, -16000]);
+  });
+
+  it("包 with yakuman not added up: 大三元 + 字一色 shows the 大三元 that 包 is charged for", () => {
+    const s = onTurn(table({ 2: "111z2z" }, { styleRules: { multiYakuman: false } }), 2, "2z");
+    s.players[2].melds = [
+      { kind: "triplet", tiles: parseHand("555z"), concealed: false, from: 1 },
+      { kind: "triplet", tiles: parseHand("666z"), concealed: false, from: 1 },
+      { kind: "triplet", tiles: parseHand("777z"), concealed: false, from: 3 },
+    ];
+    const won = applyTurnMove(s, { kind: "selfDraw" });
+    if (won.phase.kind !== "over") throw new Error("not over");
+    const r = won.phase.result;
+    expect(r.styleScore?.lines.map((l) => l.id)).toEqual(["daisangen"]);
+    expect(r.baoRule).toBe("大三元包");
+    // 役満 ツモ, non-dealer: the 包 seat pays all 32000.
+    expect(r.deltas).toEqual([0, 0, 32000, -32000]);
   });
 
   it("包 in a ダブロン: each winner's own - the Ledger's record pays as the table did", () => {

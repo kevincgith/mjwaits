@@ -129,14 +129,17 @@ describe("viewFor", () => {
   it("tells only the seat itself (or anyone, its hand shown) that it passed up a win; its first turn and the turn's chain, everyone", () => {
     const s = structuredClone(states.find((x) => x.phase.kind === "turn")!);
     s.players[1].overWater = true;
+    s.players[1].overWaterShort = true;
     s.players[2].riichi = { state: "riichi", discard: 0, ippatsu: true, passed: true };
     s.players[2].played = true;
     if (s.phase.kind === "turn") s.phase.chain = { kongs: 1, flowers: 2 };
     const theirs = viewFor(s, 1);
     expect(theirs.players[1].overWater).toBe(true);
+    expect(theirs.players[1].overWaterShort).toBe(true);
     expect(viewFor(s, 2).players[2].riichi).toEqual({ state: "riichi", discard: 0, ippatsu: true, passed: true });
     const other = viewFor(s, 0);
     expect(other.players[1]).not.toHaveProperty("overWater");
+    expect(other.players[1]).not.toHaveProperty("overWaterShort");
     expect(other.players[2].riichi).toEqual({ state: "riichi", discard: 0, ippatsu: true });
     expect(other.players[2].played).toBe(true);
     expect(other.phase).toMatchObject({ kind: "turn", chain: { kongs: 1, flowers: 2 } });

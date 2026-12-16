@@ -46,11 +46,28 @@ function Count({ label, value, max, onChange, disabled = false }: { label: strin
 }
 
 /**
+ * A 天和 / 地和 the seat can't have: 天和 is the dealer's (東), 地和 another
+ * seat's. Unknown seat: neither is wrong.
+ */
+export function wrongHeavenly(heavenly: JpSituation["heavenly"], seatWind: number | undefined): boolean {
+  if (seatWind === undefined) return false;
+  return (heavenly === "heaven" && seatWind !== 1) || (heavenly === "earth" && seatWind === 1);
+}
+
+/**
  * The JP situation chips. They keep each other consistent: リーチ and 一発
  * need a concealed hand; 嶺上, 海底 and 天和 / 地和 are ツモ; 搶槓 isn't.
  */
-function JpSituationChips({ value, onChange, concealed, closed = concealed, kongs, rules }: StyleSituationProps<JpSituation>) {
+function JpSituationChips({ value, onChange, concealed, closed = concealed, kongs, rules, seatWind }: StyleSituationProps<JpSituation>) {
   const set = (patch: Partial<JpSituation>) => onChange({ ...value, ...patch });
+  // (天和 is the dealer's - 東 - and 地和 another seat's; the engine picks by
+  // seat whatever was pressed, so a seat changed takes the wrong one off.)
+  const notDealer = seatWind !== undefined && seatWind !== 1;
+  const dealer = seatWind === 1;
+  useEffect(() => {
+    if (wrongHeavenly(value.heavenly, seatWind)) onChange({ ...value, heavenly: "none" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seatWind, value.heavenly]);
   // (Fewer red fives at this table - none - and the count comes down with them.)
   const reds = ((rules as Partial<JpRules> | undefined) ?? DEFAULT_JP_RULES).redFives ?? DEFAULT_JP_RULES.redFives;
   useEffect(() => {
@@ -83,8 +100,20 @@ function JpSituationChips({ value, onChange, concealed, closed = concealed, kong
         {chip(value.lastTile, value.selfDraw ? "海底撈月" : "河底撈魚", value.selfDraw ? "海底撈月 Haitei - won on the wall's last tile" : "河底撈魚 Houtei - won off the last discard", () =>
           set(value.lastTile ? { lastTile: false } : { lastTile: true, kongDraw: false, robKong: false }),
         )}
-        {chip(value.heavenly === "heaven", "天和", concealed ? "天和 Tenhou - the dealer won on the deal" : "Needs a hand with nothing called", () => set(value.heavenly === "heaven" ? { heavenly: "none" } : { heavenly: "heaven", selfDraw: true, robKong: false }), !concealed)}
-        {chip(value.heavenly === "earth", "地和", concealed ? "地和 Chiihou - a non-dealer won on its first draw, no call before it" : "Needs a hand with nothing called", () => set(value.heavenly === "earth" ? { heavenly: "none" } : { heavenly: "earth", selfDraw: true, robKong: false }), !concealed)}
+        {chip(
+          value.heavenly === "heaven",
+          "天和",
+          notDealer ? "天和 is the dealer's (東) - won on the deal" : concealed ? "天和 Tenhou - the dealer won on the deal" : "Needs a hand with nothing called",
+          () => set(value.heavenly === "heaven" ? { heavenly: "none" } : { heavenly: "heaven", selfDraw: true, robKong: false }),
+          !concealed || (notDealer && value.heavenly !== "heaven"),
+        )}
+        {chip(
+          value.heavenly === "earth",
+          "地和",
+          dealer ? "地和 is another seat's - the dealer's first-draw win is 天和" : concealed ? "地和 Chiihou - a non-dealer won on its first draw, no call before it" : "Needs a hand with nothing called",
+          () => set(value.heavenly === "earth" ? { heavenly: "none" } : { heavenly: "earth", selfDraw: true, robKong: false }),
+          !concealed || (dealer && value.heavenly !== "earth"),
+        )}
       </div>
       <div className="scoring-context jp-dora-row">
         <Count label="寶牌 Dora" value={value.doraCount ?? 0} max={20} onChange={(doraCount) => set({ doraCount })} />

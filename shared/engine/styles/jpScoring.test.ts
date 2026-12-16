@@ -166,6 +166,11 @@ describe("JP scoring - yakuman", () => {
     expect(score("(555z)666z777z111z22z", { winningTile: tile("2z") }, { multiYakuman: false })?.basic).toBe(8000);
   });
 
+  it("one yakuman only: on a tie the 包 one (大三元 / 大四喜) is the line kept", () => {
+    expect(lines(score("(555z)666z777z111z22z", { winningTile: tile("2z") }, { multiYakuman: false }))).toEqual(["daisangen:13"]);
+    expect(lines(score("(111z)222z333z444z55z", { winningTile: tile("5z") }, { multiYakuman: false, doubleYakuman: false }))).toEqual(["daisuushii:13"]);
+  });
+
   it("数え役満 at 13飜, or 三倍満 where the table doesn't count it", () => {
     expect(jpBasicPoints(13, 30, 0).limit).toBe("yakuman");
     expect(jpBasicPoints(13, 30, 0, { ...DEFAULT_JP_RULES, kazoe: false }).limit).toBe("sanbaiman");
@@ -209,6 +214,10 @@ describe("JP points", () => {
     ];
     expect(jpPao(melds)).toEqual({ seat: 3, rule: "大三元包" });
     expect(jpPao(melds.slice(0, 2))).toBeNull();
+    // Only for a yakuman the hand was scored with.
+    const line = (id: string) => ({ id, zh: "", en: "", count: 1, value: "limit" as const, limitValue: 13 });
+    expect(jpPao(melds, { total: 13, limit: true, isWin: true, lines: [line("daisangen")] })).toEqual({ seat: 3, rule: "大三元包" });
+    expect(jpPao(melds, { total: 13, limit: true, isWin: true, lines: [line("tsuuiisou")] })).toBeNull();
   });
 
   it("tenpai payments at a 流局, chombo", () => {
