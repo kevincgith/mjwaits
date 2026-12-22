@@ -277,7 +277,7 @@ describe("your give on the WebGL table", () => {
     const v = take("right", 1);
     const tiles = [1, 2, 3].map((rank) => ({ suit: "m" as const, rank }));
     const mine = { slots: tiles, standing: true, picked: [], pickable: false };
-    const view = { ...v, piles: { bottom: mine }, flights: [], rows: {}, mine: { ...v.mine, given: { key: 7, tiles, from: [0, 1, 2], count: 16 } } };
+    const view = { ...v, piles: { bottom: mine }, flights: [], rows: {}, mine: { ...v.mine, given: { key: 7, tiles, from: [0, 1, 2], nth: [0, 0, 0], count: 16 } } };
     const out = layoutTable(view, DIMS).felt;
     const pile = out.pieces.filter((p) => p.face.startsWith("m"));
     const shadows = out.quads.filter((q) => q.kind === "shadow" && q.anim?.key.startsWith("give:"));
@@ -294,7 +294,7 @@ describe("your give on the WebGL table", () => {
     const v = take("right", 1);
     const tiles = [1, 2, 3].map((rank) => ({ suit: "m" as const, rank }));
     const mine = { slots: tiles, standing: true, picked: [], pickable: false, taken: [true, false, false] };
-    const view = { ...v, piles: { bottom: mine }, flights: [], rows: {}, mine: { ...v.mine, given: { key: 7, tiles, from: [0, 1, 2], count: 16 } } };
+    const view = { ...v, piles: { bottom: mine }, flights: [], rows: {}, mine: { ...v.mine, given: { key: 7, tiles, from: [0, 1, 2], nth: [0, 0, 0], count: 16 } } };
     const out = layoutTable(view, DIMS);
     const keys = [...out.felt.pieces, ...out.hand.pieces].flatMap((p) => [p.anim?.key, p.fly?.key]).filter((k) => k?.startsWith("give:"));
     expect(keys.some((k) => k!.startsWith("give:7:0"))).toBe(false);
@@ -320,7 +320,7 @@ describe("your row in 換牌", () => {
     const b = layoutTable(before, DIMS).hand;
     const gave = [2, 5, 9];
     const tiles = before.mine.tiles.filter((_, i) => !gave.includes(i));
-    const after = { ...before, mine: { ...before.mine, tiles, given: { key: 1, tiles: gave.map((i) => before.mine.tiles[i].tile), from: gave, count: 16 } } };
+    const after = { ...before, mine: { ...before.mine, tiles, given: { key: 1, tiles: gave.map((i) => before.mine.tiles[i].tile), from: gave, nth: gave.map(() => 0), count: 16 } } };
     // (No width remembered from before: worked out from the hand alone.)
     const a = layoutTable(after, DIMS).hand;
     expect(a.width).toBeCloseTo(b.width, 6);

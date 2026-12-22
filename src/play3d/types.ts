@@ -107,8 +107,9 @@ export interface GLMine {
   // are new, there at once (never slid from where the last hand's stood).
   deal?: string;
   // Your give, just made: the tiles you gave and where they stood in your
-  // hand (of `count` tiles) - each flies down to your pile.
-  given: { key: number; tiles: Tile[]; from: number[]; count: number } | null;
+  // hand (of `count` tiles) - each flies down to your pile. (`nth`: which of
+  // its kind each was there - so the ones left are known for themselves.)
+  given: { key: number; tiles: Tile[]; from: number[]; nth: number[]; count: number } | null;
 }
 
 // 換牌: a seat's pile where its discards go - each place a tile face down
