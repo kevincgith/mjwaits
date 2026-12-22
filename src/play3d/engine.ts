@@ -464,6 +464,7 @@ class Space {
   private starts = new Map<string, number>();
   private eases = new Map<string, { from: THREE.Matrix4; to: Mat; start: number; dur: number; curve: (t: number) => number; lift: number; over: number }>();
   private shown = new Map<string, THREE.Matrix4>();
+  private renamed: string | null = null; // the last `was` taken up
   // Tints fading (Piece.fade): from, to, when it began, how long - and
   // whether its end's been written (frames can skip past it: a page in the
   // background, a slow one).
@@ -482,6 +483,20 @@ class Space {
       keys.add(a.key);
       if (!this.starts.has(a.key)) this.starts.set(a.key, now);
     };
+    // Known by another key till now (Piece.ease's `was`): it's still where
+    // that one showed, its move with it. (All read before any's written: one's
+    // old key is another's new one.)
+    const renames = this.pieces.flatMap((p) => (p.ease?.was && p.ease.was.once !== this.renamed ? [{ to: p.ease.key, ...p.ease.was }] : []));
+    if (renames.length) {
+      this.renamed = renames[0].once;
+      const had = renames.map((r) => ({ to: r.to, shown: this.shown.get(r.key), ease: this.eases.get(r.key) }));
+      for (const h of had) {
+        if (!h.shown) continue;
+        this.shown.set(h.to, h.shown);
+        if (h.ease) this.eases.set(h.to, h.ease);
+        else this.eases.delete(h.to);
+      }
+    }
     // Moved: eased from where it shows now to its new place. (`fresh`: the
     // moves just begun that would go over the others - see `over`.)
     const fresh: { key: string; x0: number; x1: number; dy: number; over: number; wait: number }[] = [];

@@ -3389,7 +3389,8 @@ export function PlayPanel({
     // Online, once per give (the table's state, with your pile, comes back).
     if (online && swapSent.current?.step === online.table.step) return;
     const order = [...picked].sort((a, b) => a - b);
-    setGlGiven({ key: Date.now(), tiles: order.map((i) => handTiles[i]), from: order, count: handTiles.length });
+    const nth = order.map((i) => handTiles.slice(0, i).filter((t) => sameTile(t, handTiles[i])).length);
+    setGlGiven({ key: Date.now(), tiles: order.map((i) => handTiles[i]), from: order, nth, count: handTiles.length });
     if (online) {
       const rid = online.send({ t: "give", step: online.table.step, tiles: order.map((i) => handTiles[i]) as WireTiles });
       // Not sent: the next tap tries again.

@@ -97,7 +97,9 @@ export interface Piece {
   // it slides; joining the row from above, it goes straight in once the
   // others have made room. See engine's easing.)
   // (`overDelay`: a further wait, only if it goes over.)
-  ease?: { key: string; dur: number; curve: (t: number) => number; delay?: number; lift?: number; over?: number; overDelay?: number };
+  // (`was`: the key it was known by until now - what it's moved from, and
+  // taken up once, when `once` is new: see engine's set.)
+  ease?: { key: string; dur: number; curve: (t: number) => number; delay?: number; lift?: number; over?: number; overDelay?: number; was?: { key: string; once: string } };
   // Its tint faded to a new one over `dur` seconds, not snapped (by `key`) -
   // from `from` when it first shows, if given.
   fade?: { key: string; dur: number; from?: number };
@@ -1540,10 +1542,24 @@ function layoutHand(view: GLTableView, d: Dims, spots: Partial<Record<GLSide, Sp
   // it slides from where it was to where it's gone - a tile from your row
   // too - and a fresh deal's are all new, there at once.
   const seen = new Map<string, number>();
+  const idOf = (face: string, n: number) => `id:${mine.deal ?? ""}:${face}#${n}`;
   const ident = (face: string) => {
     const n = seen.get(face) ?? 0;
     seen.set(face, n + 1);
-    return `id:${mine.deal ?? ""}:${face}#${n}`;
+    return idOf(face, n);
+  };
+  // Just given one of several alike: the ones left count from the first
+  // again - so each says which it was before, and it's the very tile you
+  // picked that leaves the row (not always the last of them).
+  const gave = new Map<string, number[]>();
+  mine.given?.tiles.forEach((t, j) => gave.set(faceOf(t), [...(gave.get(faceOf(t)) ?? []), mine.given!.nth[j]]));
+  const wasOf = (face: string) => {
+    const gone = gave.get(face);
+    if (!gone) return undefined;
+    const n = seen.get(face) ?? 0;
+    let before = n;
+    for (const g of [...gone].sort((a, b) => a - b)) if (g <= before) before++;
+    return before === n ? undefined : { key: idOf(face, before), once: `give:${mine.given!.key}` };
   };
   // Outside 換牌, likewise by what it is - and where, in a hand of so many -
   // so it eases only its own lift and drop: thrown, no other tile takes its
@@ -1617,6 +1633,7 @@ function layoutHand(view: GLTableView, d: Dims, spots: Partial<Record<GLSide, Sp
             // their gaps; then a suit at a time, lifted past the rest - so
             // nothing passes through anything.)
             {
+              was: wasOf(t.tile ? faceOf(t.tile) : BACK),
               key: ident(t.tile ? faceOf(t.tile) : BACK),
               dur: SLIDE_S,
               curve: SLIDE,
