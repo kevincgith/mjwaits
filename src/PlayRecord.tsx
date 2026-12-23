@@ -1,11 +1,14 @@
 // 我的紀錄: your record at the Play table across games (see lib/playRecord).
 
 import { useState } from "react";
+import { PLAY_MENU_WORDS } from "./i18n/playMenu";
+import { useWords } from "./i18n/words";
 import { emptyRecord, saveRecord, type PlayRecord } from "./lib/playRecord";
 
 const pct = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : "–");
 
 export function RecordSheet({ record, onReset, onClose }: { record: PlayRecord; onReset: (r: PlayRecord) => void; onClose: () => void }) {
+  const words = useWords(PLAY_MENU_WORDS);
   const [armed, setArmed] = useState(false);
   const vs = Object.entries(record.vs).sort((a, b) => b[1].hands - a[1].hands);
   const firsts = Object.values(record.firsts).sort((a, b) => b.tai - a.tai || a.at - b.at);
@@ -13,7 +16,7 @@ export function RecordSheet({ record, onReset, onClose }: { record: PlayRecord; 
     <div className="play-sheet-backdrop" onClick={onClose}>
       <div className="play-sheet play-record" role="dialog" aria-label="Your record" onClick={(e) => e.stopPropagation()}>
         <div className="play-sheet-head">
-          <h2>我的紀錄 Your record</h2>
+          <h2>{words.record}</h2>
           <span>{record.hands ? `${record.hands} hands played` : "Play a hand to start your record"}</span>
           <button type="button" className="play-sheet-close" onClick={onClose} aria-label="Close">
             ×

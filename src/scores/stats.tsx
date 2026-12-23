@@ -1294,7 +1294,7 @@ export function PatternsCard({ state, store }: { state: ReplayState; store: Scor
           </ul>
         )
       ) : rows.length === 0 ? (
-        <p className="sc-empty">Use Record to Ledger on the Scoring tab, and the patterns behind each hand show up here.</p>
+        <p className="sc-empty">Use Add to Ledger on the Scoring tab, and the patterns behind each hand show up here.</p>
       ) : (
         <ul className="sc-patterns">
           {rows.map((r) => (

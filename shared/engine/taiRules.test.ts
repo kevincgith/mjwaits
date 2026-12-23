@@ -258,7 +258,7 @@ describe("the changes list, fingerprint and diff", () => {
   it("describes every change in words", () => {
     const texts = describeChanges(custom()).map((c) => c.text);
     expect(texts).toContain("槓 2 each → 3 each");
-    expect(texts).toContain("三元 Dragons: every tier counts (stacks)");
+    expect(texts).toContain("三元: every tier counts (stacks)");
     expect(texts.some((t) => t.startsWith("無花 not on"))).toBe(true);
     expect(describeChanges(DEFAULT_TAI_RULES)).toEqual([]);
   });

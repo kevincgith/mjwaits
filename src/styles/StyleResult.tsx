@@ -1,6 +1,9 @@
 // A scored hand for any style that isn't built in: the total in the
 // style's unit, whether it wins at this table, then each line.
 
+import { SCORING_WORDS } from "../i18n/scoring";
+import { useContext } from "react";
+import { LanguageContext, useWords } from "../i18n/words";
 import type { StyleLabel, StyleScore } from "@mjwaits/shared/engine/styles/index";
 
 export function StyleResult({
@@ -23,23 +26,24 @@ export function StyleResult({
   onJump?: () => void;
 }) {
   const unit = label.unit;
+  const labels = useWords(SCORING_WORDS);
   return (
     <>
       <div className="result-total" ref={resultRef} onClick={onJump}>
         <span className="result-total-label">
-          Total
+          {labels.total}
           {score.limit && <span className="rules-badge">{score.limitName ?? label.limit}</span>}
           {!score.isWin &&
             (onRules ? (
               <button type="button" className="rules-badge is-warning" onClick={(e) => (e.stopPropagation(), onRules())}>
-                {score.notWinReason ?? "Not a win"}
+                {score.notWinReason ?? labels.notWin}
               </button>
             ) : (
-              <span className="rules-badge is-warning">{score.notWinReason ?? "Not a win"}</span>
+              <span className="rules-badge is-warning">{score.notWinReason ?? labels.notWin}</span>
             ))}
           {custom && score.isWin && onRules && (
             <button type="button" className="rules-badge" onClick={(e) => (e.stopPropagation(), onRules())}>
-              Table rules
+              {labels.customRules}
             </button>
           )}
         </span>
@@ -59,6 +63,7 @@ export function StyleResult({
 
 /** A score's lines, one row each (the result card's, and each wait's breakdown). */
 export function StyleLines({ score, label }: { score: StyleScore; label: StyleLabel }) {
+  const language = useContext(LanguageContext); // (in 中文, the Chinese alone)
   return (
     <>
       {score.lines.length === 0 && <div className="hint">No {label.unit}</div>}
@@ -68,7 +73,7 @@ export function StyleLines({ score, label }: { score: StyleScore; label: StyleLa
             <span className="scoring-pattern-name">
               {l.zh}
               {l.count > 1 && <span className="scoring-pattern-times"> ×{l.count}</span>}
-              {l.en && <span className="section-title-en"> {l.en}</span>}
+              {l.en && language === "en" && <span className="section-title-en"> {l.en}</span>}
             </span>
             <span className="scoring-pattern-meta">
               <span className="scoring-pattern-tai">{l.value === "limit" ? label.limit : l.value}</span>

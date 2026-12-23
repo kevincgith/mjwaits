@@ -364,7 +364,7 @@ never changes a payment.)
 - The dealer stays on a dealer win, or on a 流局 with 流局留莊; otherwise the deal moves on, and
   a full lap moves the round wind (執位提示 reminds you to re-seat).
 
-The **Scoring** tab's result gets a **Record to Ledger** button while a game is in progress:
+The **Scoring** tab's result gets a **Add to Ledger** button while a game is in progress:
 it opens the 食胡 sheet with the winner picked by 門風, 自摸 set, and the farn minus any 莊/連莊
 (the ledger adds its own), and keeps the hand's patterns for the stats.
 
@@ -749,7 +749,7 @@ detector (letterboxing, ONNX inference, non-max suppression) is in
 [`src/lib/vision.ts`](src/lib/vision.ts).
 
 A hidden developer sheet opens on three quick taps of the logo (a long-press opens the hidden Play table instead). **Test hands** loads any hand
-from the scoring tests (or a random one). **Tools** has: the tile style; a live layout overlay
+from the scoring tests (or a random one). **Tools** has: a live layout overlay
 (page height, the bottom spacer, space below the footer); loading or copying the Scoring hand as
 notation; the latest calculation timings; Trainer switches to reveal the answers or repeat a
 question; the last scan's raw detections with confidences; device info (viewport, pixel ratio,

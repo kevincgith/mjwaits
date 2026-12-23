@@ -189,7 +189,7 @@ HK pays from the 番 through a points table, not the HKTW base + 台 + 莊 sum.
     points bar), not as nothing; bots at an HK table never say a 叮 line; the Waits tab's
     shanten note names 十三么 (and 七對子 if played); a 17-stack wall's break on 17 / 18 is
     drawn where the count really ends; a 詐糊 left at HK's amount is priced on replay.
-- Hidden behind `?styles=hk` until Kevin has tapped it through.
+- Picked on the Settings page (More → Settings), or per game when one starts.
 
 ### Architecture (how a style plugs in - for JP and later)
 - **Engine** (`shared/engine/styles/`): one `StyleEngine` per style in the registry

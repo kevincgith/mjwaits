@@ -5,9 +5,11 @@
 // hand in the tab; nothing applies until Save.
 
 import qrcode from "qrcode-generator";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { PatternExampleView } from "./PatternExample";
 import { RulesReference } from "./RulesReference";
+import { RULES_WORDS } from "./i18n/rules";
+import { LanguageContext, useWords } from "./i18n/words";
 import { PATTERN_ALIASES } from "./lib/patternGuide";
 import { PATTERN_PARTNERS } from "./lib/patternPartners";
 import { situationLinkRows } from "./lib/situationLinks";
@@ -28,7 +30,6 @@ import {
   diffOf,
   exportFile,
   exportFileName,
-  HOUSE_RULES_NAME,
   newSetId,
   parseImport,
   rulesLink,
@@ -98,8 +99,15 @@ function likelyPartners(id: string): Set<string> {
 
 // A pattern's other names (patternGuide.ts), by its own id or its pair's.
 const aliasesOf = (id: string): string[] => PATTERN_ALIASES[id] ?? PATTERN_ALIASES[pairOf(id)?.id ?? ""] ?? [];
-// Its English name, then "aka …" when it has other names.
-const subName = (en: string, id: string) => [en, aliasesOf(id).length > 0 ? `aka ${aliasesOf(id).join("、")}` : ""].filter(Boolean).join(" · ");
+// The line under a pattern: its English name (in English only), then its
+// other names if it has any.
+function SubName({ en, id }: { en: string; id: string }) {
+  const words = useWords(RULES_WORDS);
+  const language = useContext(LanguageContext);
+  const aliases = aliasesOf(id);
+  const text = [language === "en" ? en : "", aliases.length > 0 ? words.aka.replace("{n}", aliases.join("、")) : ""].filter(Boolean).join(" · ");
+  return text ? <span className="sc-help">{text}</span> : null;
+}
 
 function valueSummary(id: string, rule: PatternRule): string {
   if (!isRuleOn(rule)) return "off";
@@ -180,23 +188,26 @@ export function TaiRulesSheet({
   const [advanced, setAdvanced] = useState(engine === "legacy");
   const importRef = useRef<HTMLInputElement>(null);
 
+  const words = useWords(RULES_WORDS);
+  const language = useContext(LanguageContext);
+
   const selectedSet = sets.find((s) => s.id === selected);
   const draft = useMemo<TaiRules>(
     () => (selected === null ? DEFAULT_TAI_RULES : (drafts[selected] ?? rulesOfSet(selectedSet))),
     [selected, drafts, selectedSet],
   );
-  const name = selectedSet?.name ?? HOUSE_RULES_NAME;
+  const name = selectedSet?.name ?? words.houseRules;
 
-  // Editing the house list starts a new set from it ("My rules"), selected.
+  // Editing the house list starts a new set from it, selected.
   const edit = (update: (prev: TaiRules) => TaiRules) => {
     setConfirmReset(false);
     setConfirmClose(false);
     if (selected === null) {
       const id = newSetId();
-      setSets((prev) => [...prev, { id, name: uniqueName(prev, "My rules"), diff: { v: 1 }, updated: Date.now() }]);
+      setSets((prev) => [...prev, { id, name: uniqueName(prev, words.myRules), diff: { v: 1 }, updated: Date.now() }]);
       setDrafts((prev) => ({ ...prev, [id]: update(structuredClone(DEFAULT_TAI_RULES)) }));
       setSelected(id);
-      setNotice({ text: "Editing a copy of the house rules - it's saved as a new set." });
+      setNotice({ text: words.copyMade });
       return;
     }
     const id = selected;
@@ -256,7 +267,7 @@ export function TaiRulesSheet({
   const finalSets = (): RuleSet[] =>
     sets.map((s) => {
       const rules = drafts[s.id];
-      const named = s.name.trim() ? s.name.trim() : uniqueName(sets, "My rules", s.id);
+      const named = s.name.trim() ? s.name.trim() : uniqueName(sets, words.myRules, s.id);
       return rules ? { ...s, name: named, diff: diffOf(rules), updated: Date.now() } : { ...s, name: named };
     });
   // Anything Save would change: an edited, added, renamed or deleted set, or
@@ -384,29 +395,29 @@ export function TaiRulesSheet({
     );
   };
 
-  const inUseName = activeSet(store)?.name ?? HOUSE_RULES_NAME;
+  const inUseLine = words.inUse.replace("{n}", () => activeSet(store)?.name ?? words.houseRules);
   return (
     <>
       <Sheet
-        title="設定 · 番數規則"
+        title={words.title}
         subtitle={
           incoming
             ? "Shared with you · review, then use"
             : engine === "legacy"
               ? "In use: the original built-in engine"
               : selected === store.active
-                ? `In use: ${inUseName}`
-                : `In use: ${inUseName} · Save to switch`
+                ? inUseLine
+                : `${inUseLine} · ${words.saveToSwitch}`
         }
         onClose={close}
         actions={
           confirmClose ? (
             <>
               <button type="button" className="sc-secondary" onClick={() => setConfirmClose(false)}>
-                Keep editing
+                {words.keepEditing}
               </button>
               <button type="button" className="sc-danger" onClick={onClose}>
-                Discard changes
+                {words.discard}
               </button>
             </>
           ) : (
@@ -422,16 +433,16 @@ export function TaiRulesSheet({
                   setConfirmReset(false);
                 }}
               >
-                {confirmReset ? `Reset ${changed} change${changed === 1 ? "" : "s"}?` : "Reset all"}
+                {confirmReset ? `Reset ${changed} change${changed === 1 ? "" : "s"}?` : words.resetAll}
               </button>
               <button type="button" className="sc-primary" onClick={() => onSave({ v: 1, active: selected, sets: finalSets() }, draftEngine)}>
-                {selected === store.active && !incoming ? "Save" : "Save & use"}
+                {selected === store.active && !incoming ? words.save : words.saveAndUse}
               </button>
             </>
           )
         }
       >
-        {confirmClose && <div className="tr-notice is-warning">These changes aren't saved yet. Keep editing to save them, or discard them.</div>}
+        {confirmClose && <div className="tr-notice is-warning">{words.unsaved}</div>}
         {corrupt && !incoming && <div className="tr-notice">Your saved rule sets couldn't be read, so these are the house rules. A copy of them is kept on this device.</div>}
         {legacy && (
           <div className="tr-notice is-warning">Scoring with the original built-in engine, so rule sets don't apply. Switch back under Advanced, at the bottom.</div>
@@ -439,14 +450,14 @@ export function TaiRulesSheet({
 
         <div className={`tr-rules${legacy ? " is-off" : ""}`} inert={legacy || undefined}>
         <div className="sc-settings-group">
-          <div className="sc-settings-title">Rule set</div>
+          <div className="sc-settings-title">{words.ruleSet}</div>
           <div className="tr-sets">
-            <select className="sc-input tr-set-select" value={selected ?? ""} onChange={(e) => pick(e.target.value || null)} aria-label="Rule set">
-              <option value="">{HOUSE_RULES_NAME}</option>
+            <select className="sc-input tr-set-select" value={selected ?? ""} onChange={(e) => pick(e.target.value || null)} aria-label={words.ruleSet}>
+              <option value="">{words.houseRules}</option>
               {sets.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name || "(no name)"}
-                  {s.id === store.active ? " · in use" : ""}
+                  {s.id === store.active ? ` · ${words.inUseTag}` : ""}
                 </option>
               ))}
             </select>
@@ -455,31 +466,31 @@ export function TaiRulesSheet({
                 className="sc-input tr-set-name"
                 value={selectedSet.name}
                 onChange={(e) => rename(e.target.value)}
-                onBlur={() => !selectedSet.name.trim() && rename(uniqueName(sets, "My rules", selectedSet.id))}
+                onBlur={() => !selectedSet.name.trim() && rename(uniqueName(sets, words.myRules, selectedSet.id))}
                 placeholder="Name this rule set"
                 aria-label="Rule set name"
                 maxLength={60}
               />
             )}
             <div className="tr-set-actions">
-              <button type="button" className="tr-chip" onClick={() => addSet("My rules", structuredClone(DEFAULT_TAI_RULES))}>
-                New
+              <button type="button" className="tr-chip" onClick={() => addSet(words.myRules, structuredClone(DEFAULT_TAI_RULES))}>
+                {words.new}
               </button>
-              <button type="button" className="tr-chip" onClick={() => addSet(`${name} copy`.replace(`${HOUSE_RULES_NAME} copy`, "My rules"), structuredClone(draft))}>
-                Duplicate
+              <button type="button" className="tr-chip" onClick={() => addSet(selected === null ? words.myRules : `${name} copy`, structuredClone(draft))}>
+                {words.duplicate}
               </button>
               {selectedSet &&
                 (confirmDelete ? (
                   <button type="button" className="tr-chip is-danger" onClick={remove}>
-                    Delete "{name}"?
+                    {words.delete} "{name}"?
                   </button>
                 ) : (
                   <button type="button" className="tr-chip" onClick={() => setConfirmDelete(true)}>
-                    Delete
+                    {words.delete}
                   </button>
                 ))}
               <button type="button" className="tr-chip" onClick={() => setSharing(true)}>
-                Share &amp; files…
+                {words.share}
               </button>
               <input
                 ref={importRef}
@@ -500,7 +511,7 @@ export function TaiRulesSheet({
         {/* Only with a hand to score - an empty box is just in the way. */}
         {savedTotal !== null && draftTotal !== null && (
         <div className={`tr-preview${savedTotal !== draftTotal ? " is-changed" : ""}`} aria-live="polite">
-          <span className="tr-preview-label">This hand</span>
+          <span className="tr-preview-label">{words.thisHand}</span>
               <span className="tr-preview-totals">
                 {savedTotal !== draftTotal && (
                   <>
@@ -508,7 +519,7 @@ export function TaiRulesSheet({
                     <span aria-hidden="true">→</span>
                   </>
                 )}
-                <strong>{draftTotal}</strong> farn
+                <strong>{draftTotal}</strong> {words.farn}
               </span>
         </div>
         )}
@@ -516,10 +527,10 @@ export function TaiRulesSheet({
         {(changes.length > 0 || selectedSet) && (
         <div className="sc-settings-group">
           <div className="tr-changes-head">
-            <span className="sc-settings-title">{changes.length > 0 ? "Changes from the house rules" : "No changes from the house rules yet"}</span>
+            <span className="sc-settings-title">{changes.length > 0 ? words.changes : words.noChanges}</span>
             {changes.length > 0 && (
               <button type="button" className="tr-link" onClick={() => setSharing(true)}>
-                Share
+                {words.shareLink}
               </button>
             )}
           </div>
@@ -536,8 +547,8 @@ export function TaiRulesSheet({
                   >
                     {c.text}
                   </button>
-                  <button type="button" className="tr-link" onClick={() => undo(c)} aria-label={`Undo: ${c.text}`}>
-                    Undo
+                  <button type="button" className="tr-link" onClick={() => undo(c)} aria-label={`${words.undo}: ${c.text}`}>
+                    {words.undo}
                   </button>
                 </div>
               ))}
@@ -548,9 +559,9 @@ export function TaiRulesSheet({
 
         <div className="tr-body">
           <div className="tr-filter">
-            <input className="sc-input tr-search" type="search" placeholder="Search 清一色, flush, 一般高…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search patterns" />
+            <input className="sc-input tr-search" type="search" placeholder={words.search} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={words.search} />
             <button type="button" className={`tr-chip${changedOnly ? " is-on" : ""}`} aria-pressed={changedOnly} onClick={() => setChangedOnly((v) => !v)}>
-              Changed
+              {words.changed}
             </button>
           </div>
 
@@ -574,7 +585,7 @@ export function TaiRulesSheet({
                   <span className="tr-family-chevron" aria-hidden="true">
                     {open ? "▾" : "▸"}
                   </span>
-                  <span className="tr-family-label">{g.label}</span>
+                  <span className="tr-family-label">{g[language]}</span>
                   <span className="tr-family-count">
                     {familyChanged > 0 && <span className="tr-dot" aria-label={`${familyChanged} changed`} />}
                     {new Set(g.ids.map(rowKey)).size}
@@ -666,6 +677,7 @@ export function TaiRulesSheet({
 // only the highest rung that fires counts (the house list) or every rung
 // stacks.
 function LadderBlock({ ladder, exclusive, onExclusive, children }: { ladder: Ladder; exclusive: boolean; onExclusive: (v: boolean) => void; children: React.ReactNode }) {
+  const words = useWords(RULES_WORDS);
   // A windows family (連刻) has no stacking switch: giving its longer tiers a
   // value is the switch - see Ladder in taiCatalog.ts.
   const windows = ladder.kind === "windows";
@@ -673,8 +685,8 @@ function LadderBlock({ ladder, exclusive, onExclusive, children }: { ladder: Lad
   const help = windows
     ? "The longest that has a value counts. A longer one worth 0 counts as overlapping shorter ones."
     : exclusive
-      ? "Only the highest that applies counts"
-      : "Every tier that applies counts";
+      ? words.onlyHighest
+      : words.everyTier;
   const head = (
     <>
       <span className="sc-row-main sc-row-stack">
@@ -731,7 +743,7 @@ function PatternRow({
               </span>
             )}
           </span>
-          {(en || aliasesOf(id).length > 0) && <span className="sc-help">{subName(en, id)}</span>}
+          <SubName en={en} id={id} />
         </button>
         <span className="tr-pattern-end">
           {flatOrPer ? (
@@ -798,7 +810,7 @@ function PairRow({
               </span>
             )}
           </span>
-          {(en || aliasesOf(pair.open).length > 0) && <span className="sc-help">{subName(en, pair.open)}</span>}
+          <SubName en={en} id={pair.open} />
         </button>
         <span className="tr-pattern-end">
           <span className="tr-pair-values">
@@ -854,6 +866,8 @@ function PatternDetails({
   onChange: (patch: Partial<PatternRule>) => void;
   onReset: () => void;
 }) {
+  const words = useWords(RULES_WORDS);
+  const language = useContext(LanguageContext);
   const value = PATTERN_CATALOG[id].value;
   const family = PATTERN_CATALOG[id].family;
   const shapes = eligibleShapes(id);
@@ -900,9 +914,9 @@ function PatternDetails({
       )}
 
       <div className="tr-detail">
-        <div className="tr-detail-label">Replaces · when both apply, these don't count</div>
+        <div className="tr-detail-label">{words.cancels}</div>
         <div className="tr-chips">
-          {viaLadder.length === 0 && rule.replaces.length === 0 && <span className="tr-none">Nothing - stacks with everything</span>}
+          {viaLadder.length === 0 && rule.replaces.length === 0 && <span className="tr-none">{words.none}</span>}
           {viaLadder.map((other) => (
             <span key={other} className="tr-chip is-static is-ladder">
               {shortName(other)}
@@ -918,20 +932,20 @@ function PatternDetails({
             </span>
           ))}
           <select className="tr-add" value="" aria-label="Add a pattern this replaces" onChange={(e) => e.target.value && onChange({ replaces: [...rule.replaces, e.target.value] })}>
-            <option value="">+ Add</option>
+            <option value="">{words.add}</option>
             {sameFamily.length > 0 && (
-              <optgroup label="Likely to count together">
+              <optgroup label={words.oftenTogether}>
                 {sameFamily.map((other) => (
                   <option key={other} value={other}>
-                    {NAME_BY_ID.get(other)}
+                    {language === "en" ? NAME_BY_ID.get(other) : shortName(other)}
                   </option>
                 ))}
               </optgroup>
             )}
-            <optgroup label="All other patterns">
+            <optgroup label={words.allOthers}>
               {otherFamilies.map((other) => (
                 <option key={other} value={other}>
-                  {NAME_BY_ID.get(other)}
+                  {language === "en" ? NAME_BY_ID.get(other) : shortName(other)}
                 </option>
               ))}
             </optgroup>
@@ -941,10 +955,10 @@ function PatternDetails({
       </div>
 
       <div className="tr-detail">
-        <div className="tr-detail-label">Replaced by</div>
+        <div className="tr-detail-label">{words.cancelledBy}</div>
         <div className="tr-chips">
           {by.length === 0 ? (
-            <span className="tr-none">Nothing</span>
+            <span className="tr-none">{words.none}</span>
           ) : (
             by.map((other) => (
               <span key={other} className="tr-chip is-static">
@@ -993,7 +1007,7 @@ function PatternDetails({
 
       {changed && (
         <button type="button" className="sc-secondary tr-reset" onClick={onReset}>
-          Reset {shortName(id)} to the house rule
+          {words.resetOne.replace("{n}", shortName(id))}
         </button>
       )}
     </div>
@@ -1126,6 +1140,7 @@ function ShareRulesSheet({
 // onChange takes every change at once ({ id: ignored }) - one edit, so editing
 // the house list starts one new set.
 function ChickenIgnoreBlock({ ignored, onChange }: { ignored: string[]; onChange: (byId: Record<string, boolean>) => void }) {
+  const words = useWords(RULES_WORDS);
   const [fineTune, setFineTune] = useState(false);
   const houseIgnored = new Set(PATTERNS.filter((p) => !CHICKEN_PATTERN_IDS.has(p.id) && !DEFAULT_TAI_RULES.patterns[p.id].blocksChicken).map((p) => p.id));
   const changed = ignored.length !== houseIgnored.size || ignored.some((id) => !houseIgnored.has(id));
@@ -1181,7 +1196,7 @@ function ChickenIgnoreBlock({ ignored, onChange }: { ignored: string[]; onChange
             </span>
           ))}
           <select className="tr-add" value="" aria-label="Add a pattern 大雞/大鴨 ignore" onChange={(e) => e.target.value && set([e.target.value], true)}>
-            <option value="">+ Add</option>
+            <option value="">{words.add}</option>
             {addable.map((id) => (
               <option key={id} value={id}>
                 {NAME_BY_ID.get(id)}
