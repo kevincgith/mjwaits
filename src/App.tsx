@@ -3,6 +3,7 @@ import {
   forwardRef,
   lazy,
   Suspense,
+  useContext,
   useEffect,
   useId,
   useImperativeHandle,
@@ -40,7 +41,6 @@ import {
   bonusTileLabel,
   loadTileStyle,
   saveTileStyle,
-  TILE_STYLES,
   TileStyleContext,
   type TileStyle,
 } from "./tileArt";
@@ -49,10 +49,19 @@ import { OnlineTable, PlayHome, PlayPanel, ScoresPanel, SharedScoresView, TaiRul
 import { Crashed } from "./Crashed";
 import { rewriteAddress, useBackClose } from "./lib/backButton";
 import { OfflineSheet } from "./OfflineSheet";
+import { SettingsSheet } from "./SettingsSheet";
+import { SETTINGS_WORDS } from "./i18n/settings";
+import { RULES_WORDS } from "./i18n/rules";
+import { SCORING_WORDS } from "./i18n/scoring";
+import { SCAN_WORDS } from "./i18n/scan";
+import { SCORING_HELP } from "./i18n/scoringHelp";
+import { TAB_WORDS } from "./i18n/tabs";
+import { LanguageContext, useWords, wordsIn } from "./i18n/words";
+import { loadLanguage, saveLanguage, type Language } from "./lib/language";
 import { STYLE_UI } from "./styles";
 import { PlainSituation, plainSituationLabels } from "./styles/plain";
 import { StyleLines, StyleResult } from "./styles/StyleResult";
-import { enabledStyles, loadAppStyle, loadPlayStyle, loadStyleRules, saveAppStyle, saveStyleRules, showStyle } from "./lib/appStyle";
+import { loadAppStyle, loadPlayStyle, loadStyleRules, saveAppStyle, saveStyleRules } from "./lib/appStyle";
 import { DEFAULT_STYLE, engineFor, STYLE_LABEL, STYLES, styleOf, type AnyStyleEngine, type MjStyle, type StyleLabel, type StyleScore } from "@mjwaits/shared/engine/styles/index";
 import { savedSummary, styleTagline } from "./lib/playSaved";
 import { loadTestHands } from "./lib/lazyParts";
@@ -68,7 +77,6 @@ import { PATTERN_NAME_MAX } from "@mjwaits/shared/protocol/limits";
 import { PATTERN_CATALOG } from "@mjwaits/shared/engine/taiCatalog";
 import {
   activeSet,
-  HOUSE_RULES_NAME,
   loadEngine,
   loadRuleSets,
   readRulesLink,
@@ -2096,6 +2104,7 @@ const HandScanner = forwardRef<
   },
   ref
 ) {
+  const scanWords = useWords(SCAN_WORDS);
   const scanShapeRef = useRef(scanShape);
   scanShapeRef.current = scanShape;
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -2657,11 +2666,11 @@ const HandScanner = forwardRef<
   };
 
   const scanStatusLabel = (p: ScanProgress | null): string => {
-    if (!p) return "Scanning…";
-    if (p.phase === "downloading-model") return "Downloading model…";
-    if (p.phase === "initializing") return "Preparing detector…";
-    if (p.phase === "rechecking") return "Double-checking tiles…";
-    return "Detecting tiles…";
+    if (!p) return scanWords.scanning;
+    if (p.phase === "downloading-model") return scanWords.loading;
+    if (p.phase === "initializing") return scanWords.loading;
+    if (p.phase === "rechecking") return scanWords.checking;
+    return scanWords.scanning;
   };
 
   // Byte-level detail shown alongside the progress bar, e.g. "3.2 / 11.5 MB
@@ -2674,7 +2683,7 @@ const HandScanner = forwardRef<
       const pct = Math.round((p.loaded / p.total) * 100);
       return `${formatMB(p.loaded)} / ${formatMB(p.total)} MB (${pct}%)`;
     }
-    return `${formatMB(p.loaded)} MB downloaded`;
+    return `${formatMB(p.loaded)} MB`;
   };
 
   const confirmScan = () => {
@@ -2739,7 +2748,7 @@ const HandScanner = forwardRef<
           <span className="scan-trigger-group">
             <button type="button" className="icon-label-button" onClick={triggerScan} disabled={busy}>
               <ToolbarIcon kind="camera" />
-              {scanStatus === "loading" ? scanStatusLabel(scanProgress) : scanStatus === "analyzing" ? "Analyzing layout…" : triggerLabel}
+              {scanStatus === "loading" ? scanStatusLabel(scanProgress) : scanStatus === "analyzing" ? scanWords.scanning : triggerLabel}
             </button>
             {scanStatus !== "loading" && scanStatus !== "analyzing" && (
               <button
@@ -2757,7 +2766,7 @@ const HandScanner = forwardRef<
         )}
         {scanStatus === "analyzing" && (
           <div className="scan-progress">
-            <div className="scan-progress-track" role="progressbar" aria-label="Analyzing photo layout…" aria-valuemin={0} aria-valuemax={100}>
+            <div className="scan-progress-track" role="progressbar" aria-label={scanWords.scanning} aria-valuemin={0} aria-valuemax={100}>
               <div className="scan-progress-fill indeterminate" />
             </div>
           </div>
@@ -2821,10 +2830,10 @@ const HandScanner = forwardRef<
           part of the hand," not "one tile's prediction was wrong." */}
       {scanStatus === "auto-applied" && (
         <div className="scan-auto-banner">
-          <span>✅ Hand applied from scan</span>
+          <span>✅ {scanWords.done}</span>
           <div className="scan-auto-banner-actions">
             <button type="button" onClick={() => setScanStatus("cropping")}>
-              Adjust
+              {scanWords.edit}
             </button>
           </div>
         </div>
@@ -2926,14 +2935,14 @@ const HandScanner = forwardRef<
                   <span className="scan-review-check-note"> - the scan wasn't sure of {flagged.length === 1 ? "it" : "them"}</span>
                 </button>
               ) : addsUp ? (
-                <span className="scan-review-status ok">✓ A winning hand</span>
+                <span className="scan-review-status ok">{scanWords.win}</span>
               ) : likelyMiss ? (
                 <button type="button" className="scan-review-check" onClick={() => openDetection(likelyMiss.id)}>
                   A tile may be missing
                   <span className="scan-review-check-note"> - there's room for one at the ?</span>
                 </button>
               ) : addsUp === false && totalRealTiles > 0 ? (
-                <span className="scan-review-status">Not a winning hand yet</span>
+                <span className="scan-review-status">{scanWords.notWin}</span>
               ) : null}
               <span className="scan-review-hint">
                 Tap a tile to correct it. Tap the photo, or +, where one was missed
@@ -2942,16 +2951,16 @@ const HandScanner = forwardRef<
               {holdNote && <span className="scan-review-hint held">{holdNote}</span>}
               {winningGuess && (
                 <span className="scan-review-hint">
-                  {winningId === null ? "Long-press the 食胡 tile to mark it." : "Amber is the 食胡 tile - long-press another to move it."}
+                  {winningId === null ? scanWords.whichWon : scanWords.wrongTile}
                 </span>
               )}
             </div>
             <div className="scan-review-actions">
               <button type="button" onClick={backToRegionSelection}>
-                Select region
+                {scanWords.crop}
               </button>
               <button type="button" onClick={confirmScan} disabled={totalRealTiles === 0 || hasBlockingError}>
-                Use this hand
+                {scanWords.use}
               </button>
             </div>
           </div>
@@ -2977,6 +2986,7 @@ function Calculator({
   style?: MjStyle;
   styleRules?: unknown;
 }) {
+  const labels = useWords(SCORING_WORDS);
   const engine = engineFor(style);
   const COMPLETE_SIZE = engine.shape.completeSize;
   const rules = styleRules ?? engine.defaultRules;
@@ -3103,7 +3113,7 @@ function Calculator({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // Long-press the hand box to be asked whether to clear it.
-  const handClear = useBoxClear("手牌", hand.length === 0, handleReset);
+  const handClear = useBoxClear("clearHand", hand.length === 0, handleReset);
   const removeTile = (id: number) => commitHand(handRef.current.filter((t) => t.id !== id));
   // ⌫: the last tile in (the hand keeps the order they came in - typed
   // ones, the order typed).
@@ -3315,7 +3325,7 @@ function Calculator({
         />
         <button type="button" className="toolbar-button" onClick={() => handScannerRef.current?.trigger()} disabled={scanBusy}>
           <ToolbarIcon kind="camera" />
-          <span className="toolbar-label">Scan</span>
+          <span className="toolbar-label">{labels.scan}</span>
         </button>
         <button
           type="button"
@@ -3325,7 +3335,7 @@ function Calculator({
           title="Choose an existing photo instead of the camera"
         >
           <ToolbarIcon kind="photos" />
-          <span className="toolbar-label">Photos</span>
+          <span className="toolbar-label">{labels.photos}</span>
         </button>
         <span className="toolbar-status">
           {/* Tinted once the hand is ready - waits found, or already a win -
@@ -3388,7 +3398,7 @@ function Calculator({
             aria-expanded={!pickerCollapsed}
             title={pickerCollapsed ? "Show tile picker" : "Hide tile picker"}
           >
-            選牌 <span className="section-title-en">Add tiles</span>
+            {labels.addTiles}
           </button>
           <PickerLayoutToggle />
           <span className="section-head-actions">
@@ -3399,7 +3409,7 @@ function Calculator({
               aria-pressed={sortMode}
               title={sortMode ? "Sort: on — new tiles are kept in order" : "Sort: off — new tiles keep input order"}
             >
-              Sort
+              {labels.sort}
             </button>
             <PickerCollapseToggle collapsed={pickerCollapsed} onToggle={() => setPickerCollapsed((c) => !c)} />
           </span>
@@ -3455,10 +3465,10 @@ function Calculator({
         <>
           <div className="section-head">
             <span className="section-title">
-              聽牌 <span className="section-title-en">Waits</span>
+              {labels.waits}
               {totalRemaining !== null && (
                 <span className="section-meta">
-                  {totalRemaining} tile{totalRemaining === 1 ? "" : "s"} left
+                  {labels.tilesLeft.replace("{n}", String(totalRemaining))}
                 </span>
               )}
             </span>
@@ -3466,7 +3476,7 @@ function Calculator({
           </div>
           <div className={`card${breakdownMode !== "off" ? " breakdown-list" : " wait-tiles"}`}>
             {isUniversalWait(outcome.results.length, hand) && (
-              <span className="waits-label universal-wait">Universal wait — any tile completes this hand.</span>
+              <span className="waits-label universal-wait">{labels.anyTileWins}</span>
             )}
             {breakdownMode !== "off"
               ? outcome.results.map((r) => (
@@ -3504,7 +3514,7 @@ function Calculator({
         <>
           <div className="section-head">
             <span className="section-title">
-              打牌 <span className="section-title-en">Discards</span>
+              {labels.discards}
               <span
                 className="section-meta"
                 title={shantenTitle}
@@ -3554,7 +3564,7 @@ function Calculator({
         <>
           <div className="section-head">
             <span className="section-title">
-              打牌 <span className="section-title-en">Discards</span>
+              {labels.discards}
               {discardChoices.alreadyComplete ? (
                 <span className="section-meta">if you discarded instead of winning</span>
               ) : (
@@ -3598,13 +3608,13 @@ function Calculator({
               aria-expanded={!recentCollapsed}
               title={recentCollapsed ? "Show recent hands" : "Hide recent hands"}
             >
-              最近 <span className="section-title-en">Recent</span>
+              {labels.recent}
               {recentCollapsed && <span className="section-meta">{recentCalc.length}</span>}
             </button>
             <span className="section-head-actions">
               {!recentCollapsed && (
                 <ConfirmTextAction
-                  label="Clear"
+                  label={labels.clear}
                   onConfirm={() => {
                     setRecentCalc([]);
                     saveRecentCalc([]);
@@ -4858,20 +4868,17 @@ const WIND_SHORT: Record<Wind, string> = { 1: "東", 2: "南", 3: "西", 4: "北
 // wind characters - one tap picks.
 function WindPicker({
   label,
-  zh,
   value,
   onChange,
 }: {
   label: string;
-  zh: string;
   value: Wind;
   onChange: (w: Wind) => void;
 }) {
   return (
     <div className="wind-picker" role="group" aria-label={label}>
       <span className="wind-picker-label">
-        <span className="wind-picker-zh">{zh}</span>
-        <span className="wind-picker-en">{label}</span>
+        <span className="wind-picker-zh">{label}</span>
       </span>
       <div className="segmented wind-segmented">
         {([1, 2, 3, 4] as Wind[]).map((w) => (
@@ -5295,9 +5302,11 @@ function findWinningTileInstance(hand: ResolvedHand, declaredCount: number, winn
 // and grey underneath, like the section captions, rather than both wrapping
 // together on one line.
 // A pattern's name: the Chinese, then its English gloss on a line below.
+// (In 中文, the Chinese alone.)
 // `expand` marks a row that opens to show its tiles - a small chevron after
 // the Chinese, turned down while open - so the tai column stays clear.
 function PatternName({ name, expand }: { name: string; expand?: "closed" | "open" }) {
+  const language = useContext(LanguageContext);
   const split = name.indexOf(" (");
   const plain = split === -1 || !name.endsWith(")");
   const hint = expand && (
@@ -5309,7 +5318,7 @@ function PatternName({ name, expand }: { name: string; expand?: "closed" | "open
     <span className="scoring-pattern-name">
       {plain ? name : name.slice(0, split)}
       {hint}
-      {!plain && <span className="scoring-pattern-name-en">{name.slice(split + 2, -1)}</span>}
+      {!plain && language === "en" && <span className="scoring-pattern-name-en">{name.slice(split + 2, -1)}</span>}
     </span>
   );
 }
@@ -5488,13 +5497,14 @@ function HandSections({
       says which is which. */
   labels?: boolean;
 }) {
+  const words = useWords(SCORING_WORDS);
   return (
     <div className="hand-sections">
       {/* Nothing declared (and no bonus tiles): skip the box rather than
           spend a row saying "None". */}
       {(declaredCount > 0 || hand.bonusTiles.length > 0) && (
         <div className="hand-section declared-section">
-          {labels && <span className="hand-section-label">Declared</span>}
+          {labels && <span className="hand-section-label">{words.declared}</span>}
           <div className="hand-display breakdown-groups">
             {hand.bonusTiles.length > 0 && (
               <span className="breakdown-group bonus-tile-group" title="Bonus tiles">
@@ -5522,7 +5532,7 @@ function HandSections({
         </div>
       )}
       <div className="hand-section concealed-section">
-        {labels && <span className="hand-section-label">Concealed</span>}
+        {labels && <span className="hand-section-label">{words.concealed}</span>}
         <div className="hand-display breakdown-groups">
           {concealedDisplayGroups(hand, declaredCount).map(({ tiles, title }, i) => (
             <span
@@ -5549,7 +5559,7 @@ function ScoringBreakdown({
   ctx,
   showHand = true,
   onPressedGroupChange,
-  title = "Patterns",
+  title,
 }: {
   matched: ScoreResult["matched"];
   hand: ResolvedHand;
@@ -5566,6 +5576,7 @@ function ScoringBreakdown({
       itself here rather than in a separate caption. */
   title?: string;
 }) {
+  const labels = useWords(SCORING_WORDS);
   // scoring.ts's Tile (unlike the picker's HandTile) has no id to pin down
   // which physical instance was the 食胡 tile, so this only knows its kind -
   // matching every tile of the same kind would highlight extras whenever
@@ -5623,7 +5634,7 @@ function ScoringBreakdown({
     patternSort === "order"
       ? matched
       : [...matched].sort((a, b) => (patternSort === "tai-desc" ? b.tai - a.tai : a.tai - b.tai));
-  const patternSortLabel: Record<PatternSort, string> = { order: "Sort: order", "tai-desc": "Sort: farn ↓", "tai-asc": "Sort: farn ↑" };
+  const patternSortLabel: Record<PatternSort, string> = { order: labels.sortOrder, "tai-desc": labels.sortMost, "tai-asc": labels.sortLeast };
   const patternSortTitle: Record<PatternSort, string> = {
     order: "Sorted in the order they were checked - tap to sort by farn, highest first",
     "tai-desc": "Sorted by farn, highest first - tap to sort by farn, lowest first",
@@ -5641,7 +5652,7 @@ function ScoringBreakdown({
       )}
       <div className="waits breakdown-list">
         <div className="patterns-header">
-          <span className="waits-label">{title}</span>
+          <span className="waits-label">{title ?? labels.patterns}</span>
           {matched.length > 1 && (
             <button
               type="button"
@@ -5664,7 +5675,7 @@ function ScoringBreakdown({
           </span>
         </div>
         {matched.length === 0 ? (
-          <span className="hint">No patterns matched yet — this is an early version, more get added over time.</span>
+          <span className="hint">{labels.noPatterns}</span>
         ) : (
           displayedMatched.map(({ pattern, tai }) => (
             <PatternRow
@@ -5807,6 +5818,7 @@ function DiscardOptionRow({
   /** Another style's (HK…): its unit, and its waits' own breakdowns. */
   styleLabel?: StyleLabel;
 }) {
+  const labels = useWords(SCORING_WORDS);
   const unitWord = styleLabel?.unit ?? "farn";
   const [expanded, setExpanded] = useState(false);
   // CollapsiblePanel keeps its content mounted, and each wait row carries a
@@ -5845,10 +5857,10 @@ function DiscardOptionRow({
           {/* No "tai" unit, to keep the rows quiet - the title and
               aria-label spell it out. */}
           <span className="discard-option-live" title="Live tiles across these waits">
-            {liveTotal} left
+            {labels.tilesLeft.replace("{n}", String(liveTotal))}
           </span>
           <span className={`projected-wait-tai${short ? " is-short" : ""}`} title={topTai === null ? "Every wait is dead" : short ? `No live wait reaches the table's least win` : `Best ${unitWord} among the live waits`}>
-            {topTai === null ? "dead" : `best ${topTai}`}
+            {topTai === null ? labels.dead : labels.best.replace("{n}", String(topTai))}
           </span>
           <span className={`projected-wait-caret${expanded ? " open" : ""}`} aria-hidden="true">
             ▸
@@ -5884,6 +5896,7 @@ function ProjectedWaitRow({
   ctx: GameContext;
   styleLabel?: StyleLabel;
 }) {
+  const labels = useWords(SCORING_WORDS);
   const [expanded, setExpanded] = useState(false);
   const { wait, result, styleScore, error, live } = projected;
   const total = waitTotal(projected);
@@ -5913,7 +5926,7 @@ function ProjectedWaitRow({
               : "Copies left to draw"
           }
         >
-          {live} left
+          {labels.tilesLeft.replace("{n}", String(live))}
         </span>
         <span className={`projected-wait-tai${short ? " is-short" : ""}`} title={short ? (styleScore?.notWinReason ?? "Not a win") : unitWord === "farn" ? "Farn" : unitWord}>
           {total ?? "—"}
@@ -5927,7 +5940,7 @@ function ProjectedWaitRow({
           <span className="error">{error}</span>
         ) : styleScore && styleLabel ? (
           <div className="style-breakdown">
-            {short && <div className="hint">{styleScore.notWinReason ?? "Not a win"}</div>}
+            {short && <div className="hint">{styleScore.notWinReason ?? labels.notWin}</div>}
             <StyleLines score={styleScore} label={styleLabel} />
           </div>
         ) : result ? (
@@ -6004,6 +6017,7 @@ function useArmedConfirm(disabled?: boolean) {
 }
 
 function ConfirmResetButton({ onConfirm, disabled, title }: { onConfirm: () => void; disabled?: boolean; title: string }) {
+  const labels = useWords(SCORING_WORDS);
   const { armed, buttonRef, press } = useArmedConfirm(disabled);
   return (
     <button
@@ -6016,7 +6030,7 @@ function ConfirmResetButton({ onConfirm, disabled, title }: { onConfirm: () => v
       disabled={disabled}
     >
       <ToolbarIcon kind="reset" />
-      <span className="toolbar-label">{armed ? "Confirm" : "Reset"}</span>
+      <span className="toolbar-label">{armed ? labels.confirm : labels.reset}</span>
     </button>
   );
 }
@@ -6024,6 +6038,7 @@ function ConfirmResetButton({ onConfirm, disabled, title }: { onConfirm: () => v
 // A caption's text action (like 選牌's Clear) with the same two-tap
 // confirmation: the first tap turns it into a red "Confirm" pill.
 function ConfirmTextAction({ label, onConfirm, title }: { label: string; onConfirm: () => void; title: string }) {
+  const labels = useWords(SCORING_WORDS);
   const { armed, buttonRef, press } = useArmedConfirm();
   return (
     <button
@@ -6033,7 +6048,7 @@ function ConfirmTextAction({ label, onConfirm, title }: { label: string; onConfi
       onClick={() => press(onConfirm)}
       title={armed ? "Tap again to confirm" : title}
     >
-      {armed ? "Confirm" : label}
+      {armed ? labels.confirm : label}
     </button>
   );
 }
@@ -6178,7 +6193,8 @@ function useCardOverlap(cardRef: React.RefObject<HTMLDivElement | null>, getTile
 // spare the room. Spread `handlers` on the box and render `prompt` inside
 // it; a box that also has a tap action checks `consumeLongPress()` first,
 // since the click that ends a long-press isn't a tap.
-function useBoxClear(label: string, empty: boolean, onClear: () => void) {
+function useBoxClear(question: "clearConcealed" | "clearDeclared" | "clearHand", empty: boolean, onClear: () => void) {
+  const labels = useWords(SCORING_WORDS);
   const [open, setOpen] = useState(false);
   const press = useRef<{ timer: number | null; x: number; y: number; fired: boolean }>({ timer: null, x: 0, y: 0, fired: false });
   const cancel = () => {
@@ -6213,10 +6229,10 @@ function useBoxClear(label: string, empty: boolean, onClear: () => void) {
     return fired;
   };
   const prompt = open && !empty && (
-    <div className="box-clear-prompt" onClick={(e) => e.stopPropagation()} role="alertdialog" aria-label={`Clear ${label}?`}>
-      <span className="box-clear-question">Clear {label}?</span>
+    <div className="box-clear-prompt" onClick={(e) => e.stopPropagation()} role="alertdialog" aria-label={labels[question]}>
+      <span className="box-clear-question">{labels[question]}</span>
       <button type="button" className="box-clear-cancel" onClick={() => setOpen(false)}>
-        Cancel
+        {labels.cancel}
       </button>
       <button
         type="button"
@@ -6226,29 +6242,17 @@ function useBoxClear(label: string, empty: boolean, onClear: () => void) {
           setOpen(false);
         }}
       >
-        Clear
+        {labels.clear}
       </button>
     </div>
   );
   return { handlers, prompt, consumeLongPress };
 }
 
-// The Scoring tab's gestures in one place (the ? on the 選牌 header) -
-// several are long-presses, which nothing on screen can show.
-const GESTURES: { gesture: string; where: string; does: string }[] = [
-  { gesture: "Tap", where: "a picker tile", does: "Add it to 手牌, or declare the picked meld (上 碰 明槓 暗槓) starting at it" },
-  { gesture: "Long-press", where: "a picker tile", does: "手牌: add it as the 食胡 (winning) tile · 明槓: declare a 暗槓 instead" },
-  { gesture: "Tap", where: "a tile in your hand", does: "Remove it" },
-  { gesture: "Long-press", where: "a tile in 手牌", does: "Mark or unmark it as the 食胡 tile" },
-  { gesture: "Long-press", where: "a declared kong", does: "Flip it between 明槓 and 暗槓" },
-  { gesture: "Tap", where: "an empty part of 門前 / 手牌", does: "Point the picker at that box" },
-  { gesture: "Long-press", where: "an empty part of 門前 / 手牌", does: "Clear just that box" },
-  { gesture: "Tap", where: "⌫", does: "Take back the last tile, meld or bonus tile added" },
-  { gesture: "Long-press", where: "⌫", does: "Clear the box being filled (the outlined one)" },
-  { gesture: "Tap twice", where: "Reset / Clear", does: "The first tap turns it red; the second confirms" },
-];
-
+// The Scoring tab's taps and long-presses in one place (SCORING_HELP).
 function GesturesSheet({ onClose }: { onClose: () => void }) {
+  const language = useContext(LanguageContext);
+  const labels = useWords(SCORING_WORDS);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -6258,20 +6262,20 @@ function GesturesSheet({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet gestures-sheet" role="dialog" aria-modal="true" aria-label="Gestures" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet gestures-sheet" role="dialog" aria-modal="true" aria-label={labels.help} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-header">
-          <span className="sheet-title">Gestures</span>
+          <span className="sheet-title">{labels.help}</span>
           <button type="button" className="sheet-close" onClick={onClose} aria-label="Close">
             ✕
           </button>
         </div>
         <div className="sheet-list">
-          {GESTURES.map((g, i) => (
+          {SCORING_HELP.map((g, i) => (
             <div className="gesture-row" key={i}>
-              <span className="gesture-name">{g.gesture}</span>
+              <span className="gesture-name">{g.gesture[language]}</span>
               <span className="gesture-text">
-                <span className="gesture-where">{g.where}</span>
-                {g.does}
+                <span className="gesture-where">{g.where[language]}</span>
+                {g.does[language]}
               </span>
             </div>
           ))}
@@ -6457,6 +6461,7 @@ function ShareButton({ url, text, className }: { url: () => string; text: string
 // boxes (the same view as the breakdowns), with its total, age and share
 // button in a column beside them. Tap the boxes to load the hand back.
 function RecentHandRow({ entry, onLoad, rulesNow }: { entry: RecentHand; onLoad: () => void; rulesNow: string | null }) {
+  const labels = useWords(SCORING_WORDS);
   // Its total was worked out under other tai rules than the ones in use now.
   const otherRules = (entry.rules ?? null) !== rulesNow;
   const resolved = useMemo(() => {
@@ -6470,7 +6475,7 @@ function RecentHandRow({ entry, onLoad, rulesNow }: { entry: RecentHand; onLoad:
       return null; // Saved by an older version and no longer scores - shown without boxes.
     }
   }, [entry]);
-  const when = timeAgo(entry.at);
+  const when = timeAgo(entry.at, labels);
   return (
     <div className="recent-row">
       <button type="button" className="recent-load" onClick={onLoad} title="Load this hand" aria-label={`Load this ${entry.total}-farn hand`}>
@@ -6489,7 +6494,7 @@ function RecentHandRow({ entry, onLoad, rulesNow }: { entry: RecentHand; onLoad:
         <span className="recent-total">{entry.total}</span>
         {otherRules && (
           <span className="recent-rules" title="Scored under different farn rules than the ones in use now">
-            other rules
+            {labels.differentRules}
           </span>
         )}
         <span className="recent-when">{when}</span>
@@ -6500,17 +6505,18 @@ function RecentHandRow({ entry, onLoad, rulesNow }: { entry: RecentHand; onLoad:
 }
 
 // How long ago, short: "just now", "5m ago", "3h ago", then the date.
-function timeAgo(at: number): string {
+function timeAgo(at: number, words: Record<"justNow" | "minutesAgo" | "hoursAgo", string>): string {
   const minutes = Math.round((Date.now() - at) / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  if (minutes < 1440) return `${Math.round(minutes / 60)}h ago`;
+  if (minutes < 1) return words.justNow;
+  if (minutes < 60) return words.minutesAgo.replace("{n}", String(minutes));
+  if (minutes < 1440) return words.hoursAgo.replace("{n}", String(Math.round(minutes / 60)));
   return new Date(at).toLocaleDateString();
 }
 
 // One row of the Calculator's Recent list: the tiles in a grey box (tap to
 // load them back), with what the Calculator found, how long ago, and share.
 function RecentCalcRow({ entry, onLoad }: { entry: RecentCalcHand; onLoad: () => void }) {
+  const labels = useWords(SCORING_WORDS);
   const tiles = useMemo(() => {
     try {
       return sortTiles(parseHand(entry.hand));
@@ -6535,7 +6541,7 @@ function RecentCalcRow({ entry, onLoad }: { entry: RecentCalcHand; onLoad: () =>
       </button>
       <div className="recent-meta">
         <span className="recent-summary">{entry.summary}</span>
-        <span className="recent-when">{timeAgo(entry.at)}</span>
+        <span className="recent-when">{timeAgo(entry.at, labels)}</span>
         <ShareButton url={() => calcShareUrl(entry.hand, entry.style)} text={`A hand's waits on MJWaits: ${entry.summary}`} className="recent-share" />
       </div>
     </div>
@@ -6781,6 +6787,7 @@ function ScoringPanel({
   styleRules?: unknown;
   onStyleRules?: (rules: unknown) => void;
 }) {
+  const labels = useWords(SCORING_WORDS);
   const engine = engineFor(style);
   const styleUi = STYLE_UI[style];
   // A registry style, scored by its engine and shown by the shared parts.
@@ -7230,8 +7237,8 @@ function ScoringPanel({
   // Long-pressing a filled box (not a tile in it) asks whether to clear
   // just that box - see useBoxClear.
   const [gesturesOpen, setGesturesOpen] = useState(false);
-  const declaredClear = useBoxClear("門前", declaredMelds.length === 0 && bonusTiles.length === 0, () => resetDeclared());
-  const concealedClear = useBoxClear("手牌", concealedTiles.length === 0, () => resetConcealed());
+  const declaredClear = useBoxClear("clearDeclared", declaredMelds.length === 0 && bonusTiles.length === 0, () => resetDeclared());
+  const concealedClear = useBoxClear("clearConcealed", concealedTiles.length === 0, () => resetConcealed());
 
   const focusPicker = (region: "declared" | "concealed") => (e: React.MouseEvent) => {
     // The click that ends a long-press isn't a tap.
@@ -8555,15 +8562,15 @@ function ScoringPanel({
         <div className="for-scores-banner" role="status">
           <span className="for-scores-text">
             <span>
-              <strong>For Ledger:</strong> {forScores.player} {forScores.zhaHu ? "詐胡 - what the hand is worth" : forScores.from === null ? "自摸" : forScores.fromName ? `食 ${forScores.fromName}` : "食胡"}
+              <strong>{labels.forLedger}</strong> {forScores.player} {forScores.zhaHu ? labels.zhaHu : forScores.from === null ? "自摸" : forScores.fromName ? `食 ${forScores.fromName}` : "食胡"}
               {(forScores.draft?.entries.length ?? 1) > 1 && ` · ${forScores.draft!.entries.length === 2 ? "雙響" : "三響"}`}
             </span>
             <span className="for-scores-sub">
-              Winds set: {"東南西北"[forScores.roundWind - 1]}圈 · {"東南西北"[forScores.seatWind - 1]}家
+              {labels.winds} {"東南西北"[forScores.roundWind - 1]}圈 · {"東南西北"[forScores.seatWind - 1]}家
             </span>
           </span>
           <button type="button" className="for-scores-cancel" onClick={onCancelForScores}>
-            Cancel
+            {labels.cancel}
           </button>
         </div>
       )}
@@ -8606,7 +8613,7 @@ function ScoringPanel({
           disabled={scanBusy}
         >
           <ToolbarIcon kind="camera" />
-          <span className="toolbar-label">Scan</span>
+          <span className="toolbar-label">{labels.scan}</span>
         </button>
         {/* The camera sheet 📷 Scan opens (capture="environment") is
             camera-only on iOS Safari - no way back to an existing photo
@@ -8621,17 +8628,17 @@ function ScoringPanel({
           title="Choose an existing photo instead of the camera"
         >
           <ToolbarIcon kind="photos" />
-          <span className="toolbar-label">Photos</span>
+          <span className="toolbar-label">{labels.photos}</span>
         </button>
         {(!otherStyle || StyleRulesSheet) && (
         <button
           type="button"
           className={`toolbar-button toolbar-rules${(otherStyle ? styleRulesCustom : rulesAffectScoring(taiRules.rules)) ? " is-custom" : ""}`}
           onClick={() => (otherStyle ? setStyleRulesOpen(true) : setRulesOpen(true))}
-          title={otherStyle ? `設定 - the ${engine.label.zh} table rules` : `設定 - the farn rules (${taiRules.name})`}
+          title={otherStyle ? `${labels.rules} - the ${engine.label.zh} table rules` : `${labels.rules} - the farn rules (${taiRules.name})`}
         >
           <ToolbarIcon kind="settings" />
-          <span className="toolbar-label">設定</span>
+          <span className="toolbar-label">{labels.rules}</span>
         </button>
         )}
         <span className="toolbar-status">
@@ -8764,7 +8771,7 @@ function ScoringPanel({
         onAbandon={() => {
           if (forScores?.scan && handEmpty) onCancelForScores?.();
         }}
-        regionLabels={["Concealed", "Declared"]}
+        regionLabels={[labels.concealed, labels.declared]}
         regionIssue={scanRegionIssue}
         onConfirm={applyScannedRegions}
         autoApply={isScannedHandWinning}
@@ -8814,7 +8821,7 @@ function ScoringPanel({
             >
               {declaredClear.prompt}
               {declaredMelds.length === 0 && bonusTiles.length === 0 ? (
-                <span className="hand-region-label hand-region-label-inset">門前 Declared</span>
+                <span className="hand-region-label hand-region-label-inset">{labels.declared}</span>
               ) : (
                 <>
                   {bonusTiles.length > 0 && (
@@ -8858,7 +8865,7 @@ function ScoringPanel({
               {concealedClear.prompt}
               {concealedTiles.length === 0 ? (
                 <span className="hand-region-empty">
-                  <span className="hand-region-label hand-region-label-inset">手牌 Concealed</span>
+                  <span className="hand-region-label hand-region-label-inset">{labels.concealed}</span>
                 </span>
               ) : (
                 // While near-complete, the tile that completes the hand isn't in
@@ -8882,7 +8889,7 @@ function ScoringPanel({
                 )
               )}
             </div>
-            {addTo === "hand" && <span className="picker-mode-chip">手牌</span>}
+            {addTo === "hand" && <span className="picker-mode-chip">{labels.concealed}</span>}
           </div>
         </div>
 
@@ -8894,7 +8901,7 @@ function ScoringPanel({
             aria-expanded={!pickerCollapsed}
             title={pickerCollapsed ? "Show tile picker" : "Hide tile picker"}
           >
-            選牌 <span className="section-title-en">Add tiles</span>
+            {labels.addTiles}
           </button>
           <PickerLayoutToggle />
           <span className="section-head-actions">
@@ -8905,13 +8912,13 @@ function ScoringPanel({
               aria-pressed={sortMode}
               title={sortMode ? "Sort: on — new tiles are kept in order" : "Sort: off — new tiles keep input order"}
             >
-              Sort
+              {labels.sort}
             </button>
             {/* Empties both 門前 and 手牌 at once (the situation stays) -
                 shown only when there's something to clear. */}
             {!handEmpty && (
               <ConfirmTextAction
-                label="Clear"
+                label={labels.clear}
                 onConfirm={() => {
                   resetDeclared();
                   resetConcealed();
@@ -8924,7 +8931,7 @@ function ScoringPanel({
               type="button"
               className="help-toggle"
               onClick={() => setGesturesOpen(true)}
-              aria-label="Gestures"
+              aria-label={labels.help}
               title="Taps and long-presses"
             >
               ?
@@ -8944,7 +8951,7 @@ function ScoringPanel({
                 apart. */}
             <div className="add-to-row" ref={addToRowRef}>
               <div className="add-to-group add-to-concealed">
-                <span className="add-to-caption">手牌 Concealed</span>
+                <span className="add-to-caption">{labels.concealed}</span>
                 <div className="segmented" role="group" aria-label="Add to concealed hand">
                   <button
                     type="button"
@@ -8953,12 +8960,12 @@ function ScoringPanel({
                     onClick={() => setAddTo("hand")}
                     title="Tap a tile to add it to the concealed hand"
                   >
-                    手牌
+                    {labels.concealed}
                   </button>
                 </div>
               </div>
               <div className="add-to-group add-to-declared">
-                <span className="add-to-caption">門前 Declared</span>
+                <span className="add-to-caption">{labels.declared}</span>
                 <div className="segmented" role="group" aria-label="Declare a meld">
                   {(["run", "triplet", "exposed-kong", "concealed-kong"] as MeldPickerKind[]).map((k) => (
                     <button
@@ -9009,14 +9016,14 @@ function ScoringPanel({
           aria-expanded={!situationCollapsed}
           title={situationCollapsed ? "Show situation" : "Hide situation"}
         >
-          情況 <span className="section-title-en">Situation</span>
+          {labels.situation}
         </button>
         <span className="section-head-actions">
           {/* The scoped resets only appear once their block has something to
               clear, so a fresh screen shows just the toolbar's ↺. */}
           {!conditionsAtDefault && (
             <ConfirmTextAction
-              label="Reset"
+              label={labels.reset}
               onConfirm={resetConditions}
               title="Set both winds back to 東 and turn off every declaration (莊, 自摸, 叮 …)"
             />
@@ -9049,7 +9056,7 @@ function ScoringPanel({
               </span>
             ))
           ) : (
-            <span className="hint">No declarations</span>
+            <span className="hint">{labels.noDeclarations}</span>
           )}
         </button>
       </CollapsiblePanel>
@@ -9057,8 +9064,8 @@ function ScoringPanel({
       <CollapsiblePanel open={!situationCollapsed}>
         <div className="card">
           <div className="wind-pickers">
-            <WindPicker label="Round wind" zh="圈風" value={roundWind} onChange={setRoundWind} />
-            <WindPicker label="Seat wind" zh="門風" value={seatWind} onChange={setSeatWind} />
+            <WindPicker label={labels.roundWind} value={roundWind} onChange={setRoundWind} />
+            <WindPicker label={labels.seatWind} value={seatWind} onChange={setSeatWind} />
           </div>
 
           {StyleSituation && <StyleSituation value={styleSituation} onChange={setStyleSituation} concealed={!hasDeclaredMeld} closed={declaredMelds.every((m) => m.concealed)} kongs={kongCount} rules={situationRules} seatWind={seatWind} />}
@@ -9283,7 +9290,7 @@ function ScoringPanel({
         />
       )}
       {styleScoring?.ok && styleScoring.result.isWin && canRecord && recordRulesDiffer && !(recordScoring?.ok && recordScoring.result.isWin) && (
-        <p className="calc-help">Not a win under this Ledger game's own 設定, so it can't be recorded there.</p>
+        <p className="calc-help">{labels.notLedgerWin}</p>
       )}
       {styleScoring?.ok && styleScoring.result.isWin && canRecord && recordScoring?.ok && recordScoring.result.isWin && (
         <button
@@ -9309,7 +9316,7 @@ function ScoringPanel({
             });
           }}
         >
-          {forScores ? "Back to Ledger" : "Record to Ledger ›"}
+          {forScores ? labels.backToLedger : `${labels.toLedger} ›`}
         </button>
       )}
 
@@ -9321,15 +9328,15 @@ function ScoringPanel({
               share the hand, it's the top row of Recent below.) */}
           <div className="result-total" ref={resultRef} onClick={jumpToResult}>
             <span className="result-total-label">
-              Total
+              {labels.total}
               {/* How this total was worked out, when it isn't the plain house list. */}
               {scoring.result.engineFallback ? (
                 <button type="button" className="rules-badge is-warning" onClick={(e) => (e.stopPropagation(), setRulesOpen(true))}>
-                  Original rules · custom scoring failed
+                  {labels.originalFallback}
                 </button>
               ) : taiRules.rules.engine === "legacy" ? (
                 <button type="button" className="rules-badge" onClick={(e) => (e.stopPropagation(), setRulesOpen(true))}>
-                  Original rules
+                  {labels.originalRules}
                 </button>
               ) : (
                 rulesAffectScoring(taiRules.rules) && (
@@ -9371,7 +9378,7 @@ function ScoringPanel({
                 });
               }}
             >
-              {forScores ? "Back to Ledger" : "Record to Ledger ›"}
+              {forScores ? labels.backToLedger : `${labels.toLedger} ›`}
             </button>
           )}
 
@@ -9410,8 +9417,7 @@ function ScoringPanel({
         <>
           <div className="section-head">
             <span className="section-title">
-              聽牌 <span className="section-title-en">Waits</span>
-              {displayedProjectedWaits.length > 0 && <span className="section-meta">tap a wait for its score</span>}
+              {labels.waits}
             </span>
             {displayedProjectedWaits.length > 1 && (
               <button
@@ -9422,17 +9428,17 @@ function ScoringPanel({
                   projectedSort === "score" ? "Sorted by score — tap to sort by tile" : "Sorted by tile — tap to sort by score"
                 }
               >
-                {projectedSort === "score" ? "Sort: score" : "Sort: tile"}
+                {projectedSort === "score" ? labels.sortScore : labels.sortTile}
               </button>
             )}
           </div>
           <div className="waits projected-waits">
             {displayedProjectedWaits.length === 0 ? (
-              <span className="waits-label">Not tenpai — no tile completes this hand.</span>
+              <span className="waits-label">{labels.notReady}</span>
             ) : (
               <>
                 {isUniversalWait(displayedProjectedWaits.length, concealedTiles) && (
-                  <span className="waits-label universal-wait">Universal wait — any tile completes this hand.</span>
+                  <span className="waits-label universal-wait">{labels.anyTileWins}</span>
                 )}
                 {displayedProjectedWaits.map((pw) => (
                   <ProjectedWaitRow key={tileKey(pw.wait)} projected={pw} declaredCount={declaredMelds.length} ctx={ctx} styleLabel={otherStyle ? engine.label : undefined} />
@@ -9449,10 +9455,10 @@ function ScoringPanel({
             {(() => {
               const caption = (
                 <>
-                  打牌 <span className="section-title-en">Discards</span>
+                  {labels.discards}
                   {displayedDiscardOptions.length > 0 && (
                     <span className="section-meta">
-                      {displayedDiscardOptions.length} keep tenpai
+                      {labels.keepTenpai.replace("{n}", String(displayedDiscardOptions.length))}
                     </span>
                   )}
                 </>
@@ -9485,7 +9491,7 @@ function ScoringPanel({
                       : `Sorted by live tiles — tap to sort by best ${otherStyle ? engine.label.unit : "farn"}`
                   }
                 >
-                  {discardSort === "score" ? `Sort: ${otherStyle ? engine.label.unit : "farn"}` : "Sort: left"}
+                  {discardSort === "score" ? labels.sortScore : labels.sortLeft}
                 </button>
               )}
               {discardsFoldable && (
@@ -9496,10 +9502,10 @@ function ScoringPanel({
           <div className="waits projected-waits">
             {discardsFolded && displayedDiscardOptions.length > 0 ? (
               <button type="button" className="show-more-row" onClick={() => setWhatIfOpen(true)}>
-                What if I discard…
+                {labels.whatIf}
               </button>
             ) : displayedDiscardOptions.length === 0 ? (
-              <span className="waits-label">No discard leaves this hand tenpai.</span>
+              <span className="waits-label">{labels.noTenpaiDiscards}</span>
             ) : (
               <>
                 {/* The best few, then the rest on request - a long list would
@@ -9509,7 +9515,7 @@ function ScoringPanel({
                 ))}
                 {displayedDiscardOptions.length > DISCARDS_SHOWN && (
                   <button type="button" className="show-more-row" onClick={toggleShowAllDiscards}>
-                    {showAllDiscards ? "Show fewer" : `Show all ${displayedDiscardOptions.length}`}
+                    {showAllDiscards ? labels.showFewer : labels.showAll.replace("{n}", String(displayedDiscardOptions.length))}
                   </button>
                 )}
               </>
@@ -9528,11 +9534,11 @@ function ScoringPanel({
               aria-expanded={!recentCollapsed}
               title={recentCollapsed ? "Show recent hands" : "Hide recent hands"}
             >
-              最近 <span className="section-title-en">Recent</span>
+              {labels.recent}
               {recentCollapsed && <span className="section-meta">{recentHands.length}</span>}
             </button>
             <span className="section-head-actions">
-              {!recentCollapsed && <ConfirmTextAction label="Clear" onConfirm={clearRecentHands} title="Forget every recent hand" />}
+              {!recentCollapsed && <ConfirmTextAction label={labels.clear} onConfirm={clearRecentHands} title="Forget every recent hand" />}
               <PickerCollapseToggle
                 collapsed={recentCollapsed}
                 onToggle={() => setRecentCollapsed((c) => !c)}
@@ -10694,6 +10700,9 @@ function SheetSwitch({ on, onChange, label }: { on: boolean; onChange: (on: bool
 // alone, never games, scores or rule sets.
 const RESETTABLE_SETTINGS = [
   "mjwaits.tileStyle",
+  "mjwaits.language",
+  "mjwaits.style",
+  "mjwaits.playStyle",
   "mjwaits.pickerLayout",
   "mjwaits.debugLayout",
   "mjwaits.sheetView",
@@ -10711,25 +10720,10 @@ const RESETTABLE_SETTINGS = [
 // The developer sheet's Tools tab: layout and device diagnostics, hand
 // notation in and out of Scoring, calculation timings, Trainer switches,
 // the last scan's raw detections, and a reset for saved settings.
-// The developer sheet's Style section: which styles past HKTW are shown
-// (in Play, the Ledger and online tables too), and the tools' style.
-type DevStyles = {
-  shown: readonly MjStyle[];
-  appStyle: MjStyle;
-  onAppStyle: (style: MjStyle) => void;
-  onShown: (style: MjStyle, on: boolean) => void;
-};
-
 function DeveloperTools({
   onLoadNotation,
-  tileStyle,
-  onTileStyleChange,
-  styles,
 }: {
   onLoadNotation: (notation: string) => void;
-  tileStyle: TileStyle;
-  onTileStyleChange: (style: TileStyle) => void;
-  styles: DevStyles;
 }) {
   const debug = useDebug();
   const [notation, setNotation] = useState("");
@@ -10805,53 +10799,7 @@ function DeveloperTools({
   return (
     <div className="dev-tools">
       <section className="dev-section">
-        <h3 className="dev-heading">Style</h3>
-        {STYLES.filter((st) => st !== DEFAULT_STYLE).map((st) => (
-          <SheetSwitch
-            key={st}
-            on={styles.shown.includes(st)}
-            onChange={(on) => styles.onShown(st, on)}
-            label={`Show ${STYLE_LABEL[st].zh} ${STYLE_LABEL[st].en}`}
-          />
-        ))}
-        <span className="dev-note">A style shown is offered in Play, the Ledger and online tables, and below.</span>
-        {styles.shown.length > 1 && (
-          <div className="sheet-setting">
-            <span className="sheet-setting-label">Scoring, Waits and Drills</span>
-            <div className="segmented" role="group" aria-label="Tools' style">
-              {styles.shown.map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  className={styles.appStyle === st ? "toggle-on" : undefined}
-                  aria-pressed={styles.appStyle === st}
-                  onClick={() => styles.onAppStyle(st)}
-                >
-                  {STYLE_LABEL[st].zh}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-      <section className="dev-section">
         <h3 className="dev-heading">Display</h3>
-        <div className="sheet-setting">
-          <span className="sheet-setting-label">Tile style</span>
-          <div className="segmented" role="group" aria-label="Tile style">
-            {TILE_STYLES.map(({ value, label }) => (
-              <button
-                key={value}
-                type="button"
-                className={tileStyle === value ? "toggle-on" : undefined}
-                aria-pressed={tileStyle === value}
-                onClick={() => onTileStyleChange(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
         <SheetSwitch on={debug.layoutOverlay} onChange={(on) => setDebug({ layoutOverlay: on })} label="Layout overlay" />
         <span className="dev-note">Page height, bottom spacer and space below the footer, live; the spacer shows striped.</span>
       </section>
@@ -11027,15 +10975,9 @@ function LayoutOverlay() {
 function TestHandsSheet({
   onPick,
   onClose,
-  tileStyle,
-  onTileStyleChange,
-  styles,
 }: {
   onPick: (hand: TestHand) => void;
   onClose: () => void;
-  tileStyle: TileStyle;
-  onTileStyleChange: (style: TileStyle) => void;
-  styles: DevStyles;
 }) {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"hands" | "tools">("hands");
@@ -11095,9 +11037,6 @@ function TestHandsSheet({
           <div className="sheet-list">
             <DeveloperTools
               onLoadNotation={(hand) => onPick({ group: "", name: "Pasted hand", hand, ctx: {} })}
-              tileStyle={tileStyle}
-              onTileStyleChange={onTileStyleChange}
-              styles={styles}
             />
           </div>
         ) : (
@@ -11347,10 +11286,9 @@ const TAB_ICON_PROPS = {
 
 // Phones fit five tabs, so the ones marked `more` fold into a More menu
 // there; wide screens show every tab in the row.
-const TAB_ITEMS: { id: Exclude<AppMode, "table">; label: string; icon: ReactNode; more?: true }[] = [
+const TAB_ITEMS: { id: Exclude<AppMode, "table">; icon: ReactNode; more?: true }[] = [
   {
     id: "scoring",
-    label: "Scoring",
     icon: (
       <svg {...TAB_ICON_PROPS}>
         <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
@@ -11361,7 +11299,6 @@ const TAB_ITEMS: { id: Exclude<AppMode, "table">; label: string; icon: ReactNode
   },
   {
     id: "scores",
-    label: "Ledger",
     icon: (
       <svg {...TAB_ICON_PROPS}>
         {/* A podium: 1st in the middle with a star, 2nd and 3rd either side. */}
@@ -11372,7 +11309,6 @@ const TAB_ITEMS: { id: Exclude<AppMode, "table">; label: string; icon: ReactNode
   },
   {
     id: "play",
-    label: "Play",
     icon: (
       <svg {...TAB_ICON_PROPS}>
         {/* Two tiles leaning in to clink, sparks above where they meet. */}
@@ -11385,7 +11321,6 @@ const TAB_ITEMS: { id: Exclude<AppMode, "table">; label: string; icon: ReactNode
   {
     id: "trainer",
     more: true,
-    label: "Drills",
     icon: (
       <svg {...TAB_ICON_PROPS}>
         <circle cx="12" cy="12" r="8.5" />
@@ -11396,7 +11331,6 @@ const TAB_ITEMS: { id: Exclude<AppMode, "table">; label: string; icon: ReactNode
   },
   {
     id: "calculator",
-    label: "Waits",
     icon: (
       <svg {...TAB_ICON_PROPS}>
         <rect x="5" y="3" width="14" height="18" rx="2.5" />
@@ -11408,7 +11342,6 @@ const TAB_ITEMS: { id: Exclude<AppMode, "table">; label: string; icon: ReactNode
   {
     id: "dice",
     more: true,
-    label: "Dice",
     icon: (
       <svg {...TAB_ICON_PROPS}>
         <rect x="4" y="4" width="16" height="16" rx="3.5" />
@@ -11440,6 +11373,7 @@ function PlayIntro({
   onMore: () => void;
 }) {
   const saved = savedSummary();
+  const newStyle = loadPlayStyle(saved?.style); // (what a new game deals; the saved one can differ)
   // On a phone the page is sized to the screen while this is up, so it
   // doesn't scroll (see html.play-intro-shown).
   useEffect(() => {
@@ -11459,7 +11393,7 @@ function PlayIntro({
           </div>
           <h2 className="play-intro-title">
             <span lang="zh-Hant">麻雀</span>
-            <small>Play · {styleTagline(saved ? saved.style : loadPlayStyle()).replace(" · ", " ")}</small>
+            <small>Play · {styleTagline(newStyle).replace(" · ", " ")}</small>
           </h2>
         </div>
 
@@ -11470,7 +11404,7 @@ function PlayIntro({
               <span className="ph-item-text">
                 <strong>Continue</strong>
                 <small>
-                  {saved.style ? `${STYLE_LABEL[saved.style].zh} · ` : ""}{saved.round} · You {saved.you > 0 && !saved.points ? `+${saved.you}` : saved.you}
+                  {saved.style || newStyle !== DEFAULT_STYLE ? `${STYLE_LABEL[saved.style ?? DEFAULT_STYLE].zh} · ` : ""}{saved.round} · You {saved.you > 0 && !saved.points ? `+${saved.you}` : saved.you}
                 </small>
               </span>
               <IntroChevron />
@@ -11516,27 +11450,20 @@ function App() {
   useEffect(() => {
     if (tableCode) startInstallAtInvite(tableCode);
   }, [tableCode]);
-  // The tools' style (Scoring now; Waits and Drills to follow) and each
-  // registry style's table rules. Styles past HKTW show once flagged on (the
-  // developer sheet's Style switches, or ?styles=hk) - until then the app is
-  // exactly HKTW.
-  const [shownStyles, setShownStyles] = useState(() => enabledStyles());
-  // (A Waits link from a style shown here opens in it - not saved as the tools' style. A
+  // The app's style, picked on the Settings page (what Scoring, Waits and
+  // Drills use, and a new game starts as), and each style's table rules.
+  // (A Waits link opens in its own style - not saved as the tools' style. A
   // Scoring link, ?h=, is HKTW's hand: it opens in HKTW.)
   const [appStyle, setAppStyleState] = useState<MjStyle>(() => {
     const linked = readCalcStyle(window.location.search) ?? (readSharedHand(window.location.search) ? DEFAULT_STYLE : null);
-    return linked && shownStyles.includes(linked) ? linked : loadAppStyle(shownStyles);
+    return linked ?? loadAppStyle();
   });
   const setAppStyle = (style: MjStyle) => {
     setAppStyleState(style);
     saveAppStyle(style);
   };
-  const setStyleShown = (style: MjStyle, on: boolean) => {
-    setShownStyles(showStyle(style, on));
-    if (!on && appStyle === style) setAppStyle(DEFAULT_STYLE);
-  };
   // (Each read once: the same object every render, so memos keyed on it hold.)
-  const [styleRules, setStyleRulesState] = useState<Partial<Record<MjStyle, unknown>>>(() => Object.fromEntries(shownStyles.map((s) => [s, loadStyleRules(s)])));
+  const [styleRules, setStyleRulesState] = useState<Partial<Record<MjStyle, unknown>>>(() => Object.fromEntries(STYLES.map((s) => [s, loadStyleRules(s)])));
   const rulesFor = (style: MjStyle) => (style in styleRules ? styleRules[style] : loadStyleRules(style));
   const setRulesFor = (style: MjStyle, rules: unknown) => {
     setStyleRulesState((all) => ({ ...all, [style]: rules }));
@@ -11550,7 +11477,7 @@ function App() {
   useEffect(() => {
     setStyleRulesState((all) => {
       let next = all;
-      for (const s of shownStyles) {
+      for (const s of STYLES) {
         const saved = loadStyleRules(s);
         if (JSON.stringify(saved) !== JSON.stringify(all[s])) next = { ...next, [s]: saved };
       }
@@ -11592,6 +11519,7 @@ function App() {
       live = false;
     };
   }, [hashSeen]);
+  const [language, setLanguage] = useState<Language>(() => loadLanguage());
   // The Scoring tab's tai rule sets and scoring engine (設定), saved in
   // localStorage - here so a shared rules link reaches them. taiRules is
   // what scoring uses: the active set, under the chosen engine.
@@ -11599,8 +11527,8 @@ function App() {
   const [rulesEngine, setRulesEngine] = useState(loadEngine);
   const taiRules = useMemo(() => {
     const set = activeSet(ruleSets.store);
-    return { rules: { ...rulesOfSet(set), engine: rulesEngine }, corrupt: ruleSets.corrupt, name: set?.name ?? HOUSE_RULES_NAME };
-  }, [ruleSets, rulesEngine]);
+    return { rules: { ...rulesOfSet(set), engine: rulesEngine }, corrupt: ruleSets.corrupt, name: set?.name ?? wordsIn(RULES_WORDS, language).houseRules };
+  }, [ruleSets, rulesEngine, language]);
   const saveRuleStore = (store: RuleSetStore, engine: TaiRules["engine"]) => {
     saveRuleSets(store);
     setRuleSets({ store, corrupt: false });
@@ -11743,6 +11671,13 @@ function App() {
   // of the last) open it; picking a hand switches to Scoring and loads it.
   const [testHandsOpen, setTestHandsOpen] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const changeLanguage = (next: Language) => {
+    setLanguage(next);
+    saveLanguage(next);
+  };
+  const settingsWord = wordsIn(SETTINGS_WORDS, language).title;
+  const tabNames = wordsIn(TAB_WORDS, language);
   const [tileStyle, setTileStyle] = useState<TileStyle>(loadTileStyle);
   const changeTileStyle = (style: TileStyle) => {
     setTileStyle(style);
@@ -11762,14 +11697,8 @@ function App() {
   // doesn't load it over whatever was entered since.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    // (?styles= too: applied once at startup - left in the address, every later read would undo
-    // a Style switch flipped in the developer sheet.)
     if (params.has("h") || params.has("calc") || params.has("room")) {
       rewriteAddress(window.location.pathname + window.location.hash);
-    } else if (params.has("styles")) {
-      params.delete("styles");
-      const rest = params.toString();
-      rewriteAddress(window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
     }
   }, []);
   const debug = useDebug();
@@ -11830,6 +11759,7 @@ function App() {
   };
 
   return (
+    <LanguageContext.Provider value={language}>
     <TileStyleContext.Provider value={tileStyle}>
     <div className="page">
       <header className="app-header" ref={headerRef}>
@@ -11849,7 +11779,7 @@ function App() {
           screens, a fixed translucent iOS-style tab bar on phones (see
           .tab-bar in App.css). Same buttons either way. */}
       <nav className="tab-bar" aria-label="Sections">
-        {TAB_ITEMS.map(({ id, label, icon, more }) => (
+        {TAB_ITEMS.map(({ id, icon, more }) => (
           <button
             key={id}
             type="button"
@@ -11860,7 +11790,7 @@ function App() {
             <span className="tab-bar-icon" aria-hidden="true">
               {icon}
             </span>
-            <span className="tab-bar-label">{label}</span>
+            <span className="tab-bar-label">{tabNames[id]}</span>
           </button>
         ))}
         <button
@@ -11877,14 +11807,14 @@ function App() {
               <circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none" />
             </svg>
           </span>
-          <span className="tab-bar-label">More</span>
+          <span className="tab-bar-label">{tabNames.more}</span>
         </button>
       </nav>
       {moreOpen && (
         <>
           <div className="tab-more-backdrop" onClick={() => setMoreOpen(false)} />
           <div className="tab-more-menu" role="menu">
-            {TAB_ITEMS.filter((item) => item.more).map(({ id, label, icon }) => (
+            {TAB_ITEMS.filter((item) => item.more).map(({ id, icon }) => (
               <button
                 key={id}
                 type="button"
@@ -11895,7 +11825,7 @@ function App() {
                 <span className="tab-bar-icon" aria-hidden="true">
                   {icon}
                 </span>
-                <span>{label}</span>
+                <span>{tabNames[id]}</span>
                 {!sharedScores && mode === id && (
                   <svg className="tab-more-check" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
@@ -11909,17 +11839,17 @@ function App() {
               className="tab-more-secondary"
               onClick={() => {
                 setMoreOpen(false);
-                setCreditsOpen(true);
+                setSettingsOpen(true);
               }}
             >
               <span className="tab-bar-icon" aria-hidden="true">
                 <svg {...TAB_ICON_PROPS}>
-                  <circle cx="12" cy="12" r="8.5" />
-                  <path d="M12 11v5.5" />
-                  <circle cx="12" cy="7.8" r="1.2" fill="currentColor" stroke="none" />
+                  <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+                  <circle cx="15" cy="7" r="2" />
+                  <circle cx="9" cy="17" r="2" />
                 </svg>
               </span>
-              <span>Credits</span>
+              <span>{settingsWord}</span>
             </button>
           </div>
         </>
@@ -12013,7 +11943,7 @@ function App() {
       )}
       {!sharedScores && mode === "scores" && (
         <ScoresPanel
-          styles={shownStyles}
+          styles={STYLES}
           appStyle={appStyle}
           rulesFor={rulesFor}
           store={scoreStore}
@@ -12141,8 +12071,12 @@ function App() {
         </a>
         <span className="footer-fine">
           v{__BUILD_TIME__}
-          {/* On phones Credits lives in the tab bar's More menu instead. */}
+          {/* On phones Settings (and Credits, in it) is in the tab bar's More menu instead. */}
           <span className="footer-credits">
+            {" · "}
+            <button type="button" className="footer-link" onClick={() => setSettingsOpen(true)}>
+              {settingsWord}
+            </button>
             {" · "}
             <button type="button" className="footer-link" onClick={() => setCreditsOpen(true)}>
               Credits
@@ -12152,21 +12086,31 @@ function App() {
       </footer>
       {debug.layoutOverlay && <LayoutOverlay />}
       <UpdateBar />
+      {/* (Credits opened from it closes back to it.) */}
+      {settingsOpen && !creditsOpen && (
+        <SettingsSheet
+          onLanguage={changeLanguage}
+          style={appStyle}
+          onStyle={setAppStyle}
+          tileStyle={tileStyle}
+          onTileStyle={changeTileStyle}
+          onCredits={() => setCreditsOpen(true)}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
       {creditsOpen && <CreditsSheet onClose={() => setCreditsOpen(false)} />}
       {offlineOpen && <OfflineSheet onClose={() => setOfflineOpen(false)} />}
       {testHandsOpen && (
         <TestHandsSheet
           onPick={pickTestHand}
           onClose={() => setTestHandsOpen(false)}
-          tileStyle={tileStyle}
-          onTileStyleChange={changeTileStyle}
-          styles={{ shown: shownStyles, appStyle, onAppStyle: setAppStyle, onShown: setStyleShown }}
         />
       )}
       {/* Last, so it sits above any sheet a link was tapped in. */}
       <ExternalLinkConfirm />
     </div>
     </TileStyleContext.Provider>
+    </LanguageContext.Provider>
   );
 }
 

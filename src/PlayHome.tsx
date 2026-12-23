@@ -11,8 +11,8 @@ import { RecordSheet } from "./PlayRecord";
 import { loadRecord } from "./lib/playRecord";
 import { isMuted, setMuted, wakeAudio } from "./lib/sound";
 import { endKept, keptGames, resumeKept, styleTagline, type SavedSummary } from "./lib/playSaved";
-import { STYLE_LABEL } from "@mjwaits/shared/engine/styles/index";
-import { enabledStyles, loadPlayStyle } from "./lib/appStyle";
+import { DEFAULT_STYLE, STYLE_LABEL } from "@mjwaits/shared/engine/styles/index";
+import { loadPlayStyle } from "./lib/appStyle";
 import { LearnSheet } from "./learn/LearnSheet";
 import { LESSONS } from "./learn/lessons";
 import { loadLearn } from "./learn/progress";
@@ -54,8 +54,9 @@ export function PlayHome({
   // takes a second tap.
   const [kept, setKept] = useState(keptGames);
   const [confirmEnd, setConfirmEnd] = useState<string | null>(null);
-  // 入門 Learn 日麻 - while 日麻 is a style shown.
-  const learnShown = !!onLearn && enabledStyles().includes("jp");
+  const newStyle = loadPlayStyle(saved?.style); // (what a new game deals; the saved one can differ)
+  // 入門 Learn 日麻.
+  const learnShown = !!onLearn;
   const [learnSheet, setLearnSheet] = useState(learnShown && learnOpen);
   const learnDone = useMemo(() => loadLearn().done.length, [learnSheet]);
   useEffect(() => {
@@ -85,7 +86,7 @@ export function PlayHome({
             <span className="ph-title-zh">麻雀</span>
             <span className="ph-title-en">MJWaits</span>
           </h1>
-          <p className="ph-tagline">{styleTagline(saved ? saved.style : loadPlayStyle())}</p>
+          <p className="ph-tagline">{styleTagline(newStyle)}</p>
         </div>
 
         <nav className="ph-menu" aria-label="Play">
@@ -95,7 +96,7 @@ export function PlayHome({
               <span className="ph-item-text">
                 <strong>Continue</strong>
                 <small>
-                  {saved.style ? `${STYLE_LABEL[saved.style].zh} · ` : ""}
+                  {saved.style || newStyle !== DEFAULT_STYLE ? `${STYLE_LABEL[saved.style ?? DEFAULT_STYLE].zh} · ` : ""}
                   {saved.round} · You {saved.points ? saved.you : signed(saved.you)}
                 </small>
               </span>

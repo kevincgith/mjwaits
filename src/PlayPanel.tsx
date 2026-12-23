@@ -138,9 +138,11 @@ import {
 import { RIVALS } from "@mjwaits/shared/engine/lines/rivals";
 import { getTalk, getYourVoice, isAloud, sayAloud, sayLineAloud, setAloud, setTalk, setYourVoice, tableVoices, warmVoices, type Talk, type VoiceCall, type YourVoice } from "./lib/voice";
 import { winScoreView, type ResultView, type ScoreView } from "@mjwaits/shared/engine/view";
-import { DEFAULT_STYLE, STYLE_LABEL, STYLE_SHAPE, engineFor, type MjStyle, type PlayFeatures } from "@mjwaits/shared/engine/styles/index";
-import { enabledStyles, loadPlayStyle, loadStyleRules, savePlayStyle, saveStyleRules } from "./lib/appStyle";
+import { DEFAULT_STYLE, STYLES, STYLE_LABEL, STYLE_SHAPE, engineFor, type MjStyle, type PlayFeatures } from "@mjwaits/shared/engine/styles/index";
+import { loadPlayStyle, loadStyleRules, savePlayStyle, saveStyleRules } from "./lib/appStyle";
 import { STYLE_UI } from "./styles/index";
+import { PLAY_MENU_WORDS } from "./i18n/playMenu";
+import { useWords } from "./i18n/words";
 import { MYSTERY_BOT, REACTIONS, type Reaction, type TableClientMessage, type TableState } from "@mjwaits/shared/protocol/table";
 import type { VoiceView } from "./lib/tableVoice";
 import { TableChat, type OnlineChat } from "./TableChat";
@@ -349,13 +351,11 @@ interface Saved {
   ledger?: ScoreGame;
 }
 
-// The style a first deal plays, from the settings saved (if it's still shown)
+// The style a first deal plays, as Play's style state has it (loadPlayStyle)
 // - with its rules as its 設定 has them.
-// (The same rule as Play's style state: saved, else the saved game's, else the style last picked.)
 function newStyleOpts(saved: Saved | null): { style?: MjStyle; styleRules?: unknown } {
-  const shown = enabledStyles();
-  const style = saved?.style ?? saved?.game?.style ?? loadPlayStyle(shown);
-  if (!style || style === DEFAULT_STYLE || !shown.includes(style)) return {};
+  const style = loadPlayStyle(saved?.style ?? saved?.game?.style);
+  if (style === DEFAULT_STYLE) return {};
   return { style, styleRules: loadStyleRules(style) };
 }
 
@@ -625,14 +625,15 @@ function burstSound(label: string): Sound {
 // the row (Compact, saved as "bar"), or the tiles since on a new row.
 type DingMarks = "off" | "bar" | "row";
 function DingMarksRow({ value, set, word = "叮" }: { value: DingMarks; set: (v: DingMarks) => void; word?: string }) {
+  const words = useWords(PLAY_MENU_WORDS);
   const choices: [DingMarks, string][] = [
-    ["off", "Off"],
-    ["bar", "Compact"],
-    ["row", "New row"],
+    ["off", words.off],
+    ["bar", words.marksCompact],
+    ["row", words.marksRow],
   ];
   return (
     <div className="play-menu-row">
-      <span>{word} marks</span>
+      <span>{word === "叮" ? words.dingMarks : words.riichiMarks}</span>
       <span className="play-menu-seg">
         {choices.map(([v, label]) => (
           <button key={v} type="button" className={value === v ? "toggle-on" : undefined} aria-pressed={value === v} onClick={() => set(v)}>
@@ -647,13 +648,14 @@ function DingMarksRow({ value, set, word = "叮" }: { value: DingMarks; set: (v:
 // 枱邊講嘢: how much the bots talk - and 講出聲, whether their calls are said
 // aloud - in either menu, after Sound.
 function TalkRows() {
+  const words = useWords(PLAY_MENU_WORDS);
   const [talk, setTalkState] = useState<Talk>(getTalk);
   const [aloud, setAloudState] = useState(isAloud);
   const [yours, setYours] = useState<YourVoice>(getYourVoice);
   const talks: [Talk, string][] = [
     ["chatty", "Chatty"],
     ["quiet", "Quiet"],
-    ["off", "Off"],
+    ["off", words.off],
   ];
   return (
     <>
@@ -681,7 +683,7 @@ function TalkRows() {
               aria-pressed={aloud === on}
               onClick={() => (setAloud(on), setAloudState(on))}
             >
-              {on ? "On" : "Off"}
+              {on ? words.on : words.off}
             </button>
           ))}
         </span>
@@ -750,6 +752,7 @@ function TalkButton({ voice }: { voice: OnlineVoice }) {
 // 對講: whose voice this phone plays - one row for each other person at the
 // table, the players and then whoever's watching.
 function VoiceRows({ table, voice, me }: { table: TableState; voice: OnlineVoice; me: string | null }) {
+  const words = useWords(PLAY_MENU_WORDS);
   const people = [
     ...table.seats.flatMap((s) => (s?.kind === "human" ? [{ id: s.id, name: s.name }] : [])),
     ...(table.watcherIds ?? []).map((id, i) => ({ id, name: `${table.watchers?.[i] ?? "?"} (watching)` })),
@@ -763,7 +766,7 @@ function VoiceRows({ table, voice, me }: { table: TableState; voice: OnlineVoice
             <span className="play-menu-seg">
               {[false, true].map((on) => (
                 <button key={String(on)} type="button" className={voice.muted.includes(s.id) !== on ? "toggle-on" : undefined} aria-pressed={voice.muted.includes(s.id) !== on} onClick={() => voice.muted.includes(s.id) === on && voice.toggleMute(s.id)}>
-                  {on ? "On" : "Off"}
+                  {on ? words.on : words.off}
                 </button>
               ))}
             </span>
@@ -776,6 +779,7 @@ function VoiceRows({ table, voice, me }: { table: TableState; voice: OnlineVoice
 
 // 音效: sound on or off, in either menu.
 function SoundRow() {
+  const words = useWords(PLAY_MENU_WORDS);
   const [off, setOff] = useState(isMuted);
   return (
     <div className="play-menu-row">
@@ -793,7 +797,7 @@ function SoundRow() {
               if (on) wakeAudio();
             }}
           >
-            {on ? "On" : "Off"}
+            {on ? words.on : words.off}
           </button>
         ))}
       </span>
@@ -1297,6 +1301,7 @@ export function PlayPanel({
   /** 入門: a lesson's table - dealt as it's laid out, never saved, the coach saying what to do. */
   lesson?: LessonPlay;
 }) {
+  const menuWords = useWords(PLAY_MENU_WORDS);
   // The status bar in the table's dark room while it's up.
   useEffect(() => holdStatusBar(STATUS_TABLE), []);
   const saved = useMemo(loadSaved, []);
@@ -1619,13 +1624,9 @@ export function PlayPanel({
   }, []);
   // 獎池: each draw everyone puts this in the pot; a 自摸 takes it all. 0: off.
   const [jackpot, setJackpot] = useState(() => saved?.jackpot ?? 5); // (5 till you choose)
-  // The style a new game plays - HKTW, or (behind ?styles=) HK…; its rules
+  // The style a new game plays - HKTW, HK…; its rules
   // are that style's 設定, read at the deal. The game in progress keeps its own.
-  const shownStyles = useMemo(() => enabledStyles(), []);
-  const [playStyle, setPlayStyle] = useState<MjStyle>(() => {
-    const s = saved?.style ?? saved?.game?.style ?? loadPlayStyle(shownStyles);
-    return shownStyles.includes(s) ? s : DEFAULT_STYLE;
-  });
+  const [playStyle, setPlayStyle] = useState<MjStyle>(() => loadPlayStyle(saved?.style ?? saved?.game?.style));
   // Kept with the style they're for: a style switch reads its own 設定 in
   // the same render (no frame of the old style's rules under the new one).
   const [styleRulesOf, setStyleRulesOf] = useState(() => ({ style: playStyle, rules: loadStyleRules(playStyle) }));
@@ -3982,15 +3983,15 @@ export function PlayPanel({
   const styleSummary = STYLE_UI[playStyle].rulesSummary;
   const ruleRows = (
     <>
-              {/* The style - only where more than HKTW is shown, and only for a new game. */}
-              {setupOpen && !online && shownStyles.length > 1 && (
+              {/* The style - only for a new game. */}
+              {setupOpen && !online && (
                 <div className="play-menu-row play-menu-wide">
                   <span>
                     玩法 Style
                     <span className="play-menu-note"> · {`${STYLE_LABEL[playStyle].name}, ${STYLE_SHAPE[playStyle].handSize} tiles, ${STYLE_LABEL[playStyle].unit}`}</span>
                   </span>
                   <span className="play-menu-seg">
-                    {shownStyles.map((st) => (
+                    {STYLES.map((st) => (
                       <button key={st} type="button" className={playStyle === st ? "toggle-on" : undefined} aria-pressed={playStyle === st} onClick={() => {
                         setPlayStyle(st);
                         savePlayStyle(st);
@@ -4767,45 +4768,45 @@ export function PlayPanel({
               {seated && (
                 <>
                 <div className="play-menu-row">
-                  <span>提示 Hints</span>
+                  <span>{menuWords.hints}</span>
                   <span className="play-menu-seg">
                     {[false, true].map((on) => (
                       <button key={String(on)} type="button" className={hint === on ? "toggle-on" : undefined} aria-pressed={hint === on} onClick={() => setHint(on)}>
-                        {on ? "On" : "Off"}
+                        {on ? menuWords.on : menuWords.off}
                       </button>
                     ))}
                   </span>
                 </div>
                 <div className="play-menu-row">
-                  <span>一按打牌 One-tap discard</span>
+                  <span>{menuWords.oneTap}</span>
                   <span className="play-menu-seg">
                     {[false, true].map((on) => (
                       <button key={String(on)} type="button" className={oneTap === on ? "toggle-on" : undefined} aria-pressed={oneTap === on} onClick={() => setOneTap(on)}>
-                        {on ? "On" : "Off"}
+                        {on ? menuWords.on : menuWords.off}
                       </button>
                     ))}
                   </span>
                 </div>
                 <div className="play-menu-row">
-                  <span>聽 Waits</span>
+                  <span>{menuWords.waits}</span>
                   <span className="play-menu-seg">
                     {[false, true].map((on) => (
                       <button key={String(on)} type="button" className={showWaits === on ? "toggle-on" : undefined} aria-pressed={showWaits === on} onClick={() => setShowWaits(on)}>
-                        {on ? "On" : "Off"}
+                        {on ? menuWords.on : menuWords.off}
                       </button>
                     ))}
                   </span>
                 </div>
                 <div className="play-menu-row">
-                  <span>排序 Sort order</span>
+                  <span>{menuWords.sort}</span>
                   {sortOrderChips}
                 </div>
                 <div className="play-menu-row">
-                  <span>見牌 Seen copies</span>
+                  <span>{menuWords.seen}</span>
                   <span className="play-menu-seg">
                     {[false, true].map((on) => (
                       <button key={String(on)} type="button" className={seenCopies === on ? "toggle-on" : undefined} aria-pressed={seenCopies === on} onClick={() => setSeenCopies(on)}>
-                        {on ? "On" : "Off"}
+                        {on ? menuWords.on : menuWords.off}
                       </button>
                     ))}
                   </span>
@@ -4822,7 +4823,7 @@ export function PlayPanel({
                     setRecordOpen(true);
                   }}
                 >
-                  <span>我的紀錄 Your record</span>
+                  <span>{menuWords.record}</span>
                   <span className="play-menu-value">
                     {playRecord.hands ? `${playRecord.wins} ${playRecord.wins === 1 ? "win" : "wins"} / ${playRecord.hands}` : "–"} ›
                   </span>
@@ -4859,45 +4860,45 @@ export function PlayPanel({
           {menuOpen && !online && (
             <div className="play-menu">
               <div className="play-menu-row">
-                <span>提示 Hints</span>
+                <span>{menuWords.hints}</span>
                 <span className="play-menu-seg">
                   {[false, true].map((on) => (
                     <button key={String(on)} type="button" className={hint === on ? "toggle-on" : undefined} aria-pressed={hint === on} onClick={() => setHint(on)}>
-                      {on ? "On" : "Off"}
+                      {on ? menuWords.on : menuWords.off}
                     </button>
                   ))}
                 </span>
               </div>
               <div className="play-menu-row">
-                <span>一按打牌 One-tap discard</span>
+                <span>{menuWords.oneTap}</span>
                 <span className="play-menu-seg">
                   {[false, true].map((on) => (
                     <button key={String(on)} type="button" className={oneTap === on ? "toggle-on" : undefined} aria-pressed={oneTap === on} onClick={() => setOneTap(on)}>
-                      {on ? "On" : "Off"}
+                      {on ? menuWords.on : menuWords.off}
                     </button>
                   ))}
                 </span>
               </div>
               <div className="play-menu-row">
-                <span>聽 Waits</span>
+                <span>{menuWords.waits}</span>
                 <span className="play-menu-seg">
                   {[false, true].map((on) => (
                     <button key={String(on)} type="button" className={showWaits === on ? "toggle-on" : undefined} aria-pressed={showWaits === on} onClick={() => setShowWaits(on)}>
-                      {on ? "On" : "Off"}
+                      {on ? menuWords.on : menuWords.off}
                     </button>
                   ))}
                 </span>
               </div>
               <div className="play-menu-row">
-                <span>排序 Sort order</span>
+                <span>{menuWords.sort}</span>
                 {sortOrderChips}
               </div>
               <div className="play-menu-row">
-                <span>見牌 Seen copies</span>
+                <span>{menuWords.seen}</span>
                 <span className="play-menu-seg">
                   {[false, true].map((on) => (
                     <button key={String(on)} type="button" className={seenCopies === on ? "toggle-on" : undefined} aria-pressed={seenCopies === on} onClick={() => setSeenCopies(on)}>
-                      {on ? "On" : "Off"}
+                      {on ? menuWords.on : menuWords.off}
                     </button>
                   ))}
                 </span>
@@ -4911,7 +4912,7 @@ export function PlayPanel({
                   setRecordOpen(true);
                 }}
               >
-                <span>我的紀錄 Your record</span>
+                <span>{menuWords.record}</span>
                 <span className="play-menu-value">
                   {playRecord.hands ? `${playRecord.wins} ${playRecord.wins === 1 ? "win" : "wins"} / ${playRecord.hands}` : "–"} ›
                 </span>
@@ -4931,7 +4932,7 @@ export function PlayPanel({
                 <span className="play-menu-seg">
                   {TIMER_CHOICES.map((t) => (
                     <button key={t} type="button" className={timer === t ? "toggle-on" : undefined} aria-pressed={timer === t} onClick={() => setTimer(t)}>
-                      {t === 0 ? "Off" : `${t}s`}
+                      {t === 0 ? menuWords.off : `${t}s`}
                     </button>
                   ))}
                 </span>

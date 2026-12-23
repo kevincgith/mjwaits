@@ -14,8 +14,8 @@ import { cleanNickname, normalizeRoomCode, ROOM_CODE_LENGTH } from "@mjwaits/sha
 import { rewriteAddress } from "./lib/backButton";
 import { BOT_SPEEDS, JACKPOTS, MYSTERY_BOT, TABLE_BOTS, type BotSpeed, type ChatMessage, TURN_TIMERS, type TableBot, type TableClientMessage, type TableSettings, type TableState } from "@mjwaits/shared/protocol/table";
 import { DEFAULT_SWAP_RULES } from "@mjwaits/shared/engine/swap";
-import { DEFAULT_STYLE, STYLE_LABEL, STYLE_SHAPE, engineFor, type MjStyle } from "@mjwaits/shared/engine/styles/index";
-import { enabledStyles, loadStyleRules, saveStyleRules } from "./lib/appStyle";
+import { DEFAULT_STYLE, STYLES, STYLE_LABEL, STYLE_SHAPE, engineFor, type MjStyle } from "@mjwaits/shared/engine/styles/index";
+import { loadPlayStyle, loadStyleRules, saveStyleRules } from "./lib/appStyle";
 import { STYLE_UI } from "./styles/index";
 import { SWAP_PRESETS } from "./PlaySwap";
 import { defaultNickname, isRecent, type ConnectionStatus } from "./lib/online";
@@ -278,6 +278,8 @@ export function OnlineTable({ initialCode, onExit }: { initialCode: string | nul
     return rid;
   };
 
+  // The table you've just made, till its lobby has set it up (see Lobby).
+  const justMade = useRef<string | null>(null);
   // Joining: the nickname first, kept for next time.
   const enter = async (target: string | "new", watch = false) => {
     const nick = cleanNickname(name);
@@ -288,7 +290,9 @@ export function OnlineTable({ initialCode, onExit }: { initialCode: string | nul
     if (target !== "new") return setCode(target);
     setBusy(true);
     try {
-      setCode(await createTable());
+      const made = await createTable();
+      justMade.current = made;
+      setCode(made);
     } catch (e) {
       say(e instanceof Error ? e.message : "Couldn't make a table");
     } finally {
@@ -371,7 +375,7 @@ export function OnlineTable({ initialCode, onExit }: { initialCode: string | nul
             </button>
           </div>
         ) : table.phase === "lobby" ? (
-          <Lobby table={table} me={you} send={send} onLeave={leave} />
+          <Lobby table={table} me={you} justMade={justMade} send={send} onLeave={leave} />
         ) : table.phase === "ended" ? (
           <Ended table={table} scores={scores} onLeave={leave} host={you.host} onRematch={() => send({ t: "rematch" })} />
         ) : null}
@@ -670,7 +674,7 @@ const sortedJson = (v: unknown): string =>
     : JSON.stringify(v);
 const sameSettings = (a: TableSettings, b: TableSettings) => sortedJson(a) === sortedJson(b);
 
-function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; send: (m: Send) => void; onLeave: () => void }) {
+function Lobby({ table, me, justMade, send, onLeave }: { table: TableState; me: Welcome; justMade: React.RefObject<string | null>; send: (m: Send) => void; onLeave: () => void }) {
   const mySeat = table.seats.findIndex((s) => s?.kind === "human" && s.id === me.id);
   const full = table.seats.every(Boolean);
   const filled = table.seats.filter(Boolean).length;
@@ -693,11 +697,10 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
     const t = window.setTimeout(() => setDraft(null), DRAFT_MS);
     return () => window.clearTimeout(t);
   }, [draft]);
-  // The style (HKTW, or behind ?styles= HK…): the host's pick, its rules
+  // The style (HKTW, HK…): the host's pick, its rules
   // as the host's 設定 has them. Everyone sees which; each table row shows
   // only where the style plays it (its PlayFeatures; 反雪 rides on HKTW's
   // own 拉 money).
-  const shownStyles = useMemo(() => enabledStyles(), []);
   const style: MjStyle = s.style ?? DEFAULT_STYLE;
   const builtIn = engineFor(style).builtIn;
   const feats = playFeatures({ style, styleRules: s.styleRules });
@@ -708,6 +711,12 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
   // (The host's to pick, and only a change: a guest's tap on the table's own style
   // would load their own saved rules into the draft.)
   const pickStyle = (st: MjStyle) => !me.host || st === style ? undefined : setup(st === DEFAULT_STYLE ? { style: undefined, styleRules: undefined } : { style: st, styleRules: loadStyleRules(st) as TableSettings["styleRules"] });
+  // A table just made starts as the host's own style.
+  useEffect(() => {
+    if (!me.host || justMade.current !== table.code) return;
+    justMade.current = null;
+    pickStyle(loadPlayStyle());
+  });
   const link = tableLink(table.code);
   const [shared, setShared] = useState(false);
   const share = async () => {
@@ -842,20 +851,18 @@ function Lobby({ table, me, send, onLeave }: { table: TableState; me: Welcome; s
             枱例 Table rules
             {!me.host && <small> · set by the host</small>}
           </h2>
-          {(shownStyles.length > 1 || !builtIn) && (
-            <Setting label="玩法 Style" note={`${STYLE_LABEL[style].name} · ${styleUi.rulesSummary?.(s.styleRules) ?? `${STYLE_SHAPE[style].handSize} tiles · ${STYLE_LABEL[style].unit}`}`}>
-              {(me.host ? shownStyles : [style]).map((st) => (
-                <Seg key={st} on={style === st} disabled={!me.host} onClick={() => pickStyle(st)}>
-                  {STYLE_LABEL[st].zh}
-                </Seg>
-              ))}
-              {me.host && StyleRules && (
-                <Seg on={false} disabled={false} onClick={() => setStyleRulesOpen(true)}>
-                  設定 ›
-                </Seg>
-              )}
-            </Setting>
-          )}
+          <Setting label="玩法 Style" note={`${STYLE_LABEL[style].name} · ${styleUi.rulesSummary?.(s.styleRules) ?? `${STYLE_SHAPE[style].handSize} tiles · ${STYLE_LABEL[style].unit}`}`}>
+            {(me.host ? STYLES : [style]).map((st) => (
+              <Seg key={st} on={style === st} disabled={!me.host} onClick={() => pickStyle(st)}>
+                {STYLE_LABEL[st].zh}
+              </Seg>
+            ))}
+            {me.host && StyleRules && (
+              <Seg on={false} disabled={false} onClick={() => setStyleRulesOpen(true)}>
+                設定 ›
+              </Seg>
+            )}
+          </Setting>
           {styleRulesOpen && StyleRules && (
             <StyleRules
               rules={s.styleRules}

@@ -1,16 +1,9 @@
-// The app's style (港台 HKTW / 港式 HK / …) for the tools that aren't a game
-// - Scoring, Waits, Drills - and each style's table rules as its 設定 sheet
+// The app's style (港台 HKTW / 港式 HK / …), picked on the Settings page: what
+// Scoring, Waits and Drills use, and what a new game starts as - and each style's table rules as its 設定 sheet
 // saved them. A game (Ledger, Play, an online table) keeps its own style.
-//
-// Styles other than HKTW are still being tried, so each hides behind a
-// flag: the developer sheet's Style switches (three taps on the logo, then
-// Tools), or the app opened once with ?styles=hk (a comma list; ?styles=off
-// for none). A style shown is offered in Play, the Ledger and online tables,
-// and the developer sheet picks the tools' style among those shown.
 
-import { DEFAULT_STYLE, STYLES, engineFor, isStyle, styleOf, type MjStyle } from "@mjwaits/shared/engine/styles/index";
+import { engineFor, isStyle, styleOf, type MjStyle } from "@mjwaits/shared/engine/styles/index";
 
-const FLAG_KEY = "mjwaits.styles";
 const STYLE_KEY = "mjwaits.style";
 const PLAY_STYLE_KEY = "mjwaits.playStyle";
 const rulesKey = (style: MjStyle) => `mjwaits.rules.${style}`;
@@ -30,40 +23,23 @@ const write = (key: string, value: string) => {
   }
 };
 
-/** The styles shown: HKTW always, others once ?styles= turned them on. */
-export function enabledStyles(search: string = typeof window === "undefined" ? "" : window.location.search): MjStyle[] {
-  const asked = new URLSearchParams(search).get("styles");
-  if (asked !== null) write(FLAG_KEY, asked === "off" ? "" : asked);
-  const on = new Set((read(FLAG_KEY) ?? "").split(",").filter(isStyle));
-  return STYLES.filter((s) => s === DEFAULT_STYLE || on.has(s));
-}
-
-/** Shows a style past HKTW, or hides it again (HKTW is always shown). */
-export function showStyle(style: MjStyle, on: boolean): MjStyle[] {
-  const shown = new Set(enabledStyles(""));
-  if (on) shown.add(style);
-  else shown.delete(style);
-  write(FLAG_KEY, STYLES.filter((s) => s !== DEFAULT_STYLE && shown.has(s)).join(","));
-  return enabledStyles("");
-}
-
-/** The tools' style, if it's still shown. */
-export function loadAppStyle(enabled: readonly MjStyle[]): MjStyle {
-  const s = styleOf(read(STYLE_KEY));
-  return enabled.includes(s) ? s : DEFAULT_STYLE;
+/** The app's style as picked: HKTW till one is. */
+export function loadAppStyle(): MjStyle {
+  return styleOf(read(STYLE_KEY));
 }
 
 export function saveAppStyle(style: MjStyle): void {
   write(STYLE_KEY, style);
+  savePlayStyle(style);
 }
 
 /**
- * The style last picked for a new Play game, if it's still shown - what
- * Play's home and setup show before any game of it is saved.
+ * The style a new Play game (or online table) starts as: the one last picked,
+ * in Play's setup or on the Settings page - else the saved game's.
  */
-export function loadPlayStyle(enabled: readonly MjStyle[] = enabledStyles()): MjStyle {
-  const s = styleOf(read(PLAY_STYLE_KEY));
-  return enabled.includes(s) ? s : DEFAULT_STYLE;
+export function loadPlayStyle(savedStyle?: MjStyle | null): MjStyle {
+  const picked = read(PLAY_STYLE_KEY);
+  return isStyle(picked) ? picked : styleOf(savedStyle);
 }
 
 export function savePlayStyle(style: MjStyle): void {

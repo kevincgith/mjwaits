@@ -31,7 +31,8 @@ const GROUPS = PATTERN_FAMILIES.map((f) => {
   const singles = PATTERNS.map((p) => p.id).filter((id) => PATTERN_CATALOG[id].family === f.id && !ON_LADDER.has(id));
   // Ladder patterns top rung first, then the rest in list order.
   const ids = [...ladders.flatMap((l) => [...l.rungs].reverse().flat()), ...singles];
-  return { ...f, ladders, ids };
+  // (The printed page is still in both languages.)
+  return { ...f, label: f.en === f.zh ? f.zh : `${f.zh} ${f.en}`, ladders, ids };
 }).filter((g) => g.ids.length > 0);
 
 // Page 1's four columns, split here rather than by CSS multi-column, which

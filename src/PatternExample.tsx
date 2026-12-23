@@ -9,6 +9,8 @@ import { PATTERN_EXAMPLES } from "./lib/patternExamples";
 import { parseScoringHand, PATTERNS, scoreParsedHand, waitsBeforeWin, type GameContext, type TaiRules } from "@mjwaits/shared/engine/scoring";
 import { PATTERN_CATALOG } from "@mjwaits/shared/engine/taiCatalog";
 import { exampleRulesFor } from "@mjwaits/shared/engine/taiRules";
+import { RULES_WORDS } from "./i18n/rules";
+import { useWords } from "./i18n/words";
 import { TEST_HAND_BASE_CONTEXT } from "./lib/testHandContext";
 
 const WINDS = ["東", "南", "西", "北"];
@@ -44,6 +46,8 @@ const WAIT_PATTERN_IDS: ReadonlySet<string> = new Set(["genuine-single-wait", "f
 // something declared rather than in the tiles (自摸, 叮, 莊…). Then what it's
 // worth there under the set being edited.
 export function PatternExampleView({ id, rules }: { id: string; rules: TaiRules }) {
+  const words = useWords(RULES_WORDS);
+  const [beforeWorth, afterWorth] = words.worth.split("{n}");
   const example = PATTERN_EXAMPLES[id];
   const scored = useMemo(() => {
     if (!example) return null;
@@ -177,7 +181,7 @@ export function PatternExampleView({ id, rules }: { id: string; rules: TaiRules 
       )}
       {waitPattern && scored.waits && (
         <div className="tr-example-waits">
-          <span className="tr-example-waits-label">{scored.waits.length === 1 ? "Waited on only" : "Waited on"}</span>
+          <span className="tr-example-waits-label">{scored.waits.length === 1 ? words.onlyWait : words.waits}</span>
           {scored.waits.map((t, i) => (
             <TileGlyphSpan key={i} tile={t} highlight={t.suit === winning?.suit && t.rank === winning?.rank} />
           ))}
@@ -186,7 +190,9 @@ export function PatternExampleView({ id, rules }: { id: string; rules: TaiRules 
       <div className="tr-example-worth">
         {worth === null ? null : worth > 0 ? (
           <>
-            Worth <strong>{worth}</strong> farn here
+            {beforeWorth}
+            <strong>{worth}</strong>
+            {afterWorth}
           </>
         ) : (
           "Doesn't count here under this set"

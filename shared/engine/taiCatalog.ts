@@ -44,29 +44,29 @@ export type PatternFamily =
   | "meta";
 
 /** Editor order and labels. */
-export const PATTERN_FAMILIES: { id: PatternFamily; label: string }[] = [
-  { id: "foundation", label: "基本 Foundation" },
-  { id: "bonus", label: "花 Bonus tiles" },
-  { id: "purity", label: "字 Suit purity" },
-  { id: "winds", label: "風 Wind melds" },
-  { id: "dragons", label: "三元 Dragon melds" },
-  { id: "shape", label: "胡型 Hand shape" },
-  { id: "hidden", label: "暗刻 Concealed triplets" },
-  { id: "completion", label: "食胡 Completion shape" },
-  { id: "situation", label: "情況 Situation" },
-  { id: "four-returns", label: "四歸 Four returns" },
-  { id: "sequences", label: "般高/步步高 Sequences" },
-  { id: "consecutive", label: "連刻 Consecutive triplets" },
-  { id: "cross-suit", label: "相逢/兄弟 Cross-suit" },
-  { id: "flush", label: "一色 Flush" },
-  { id: "straights", label: "龍 Straights" },
-  { id: "common-rank", label: "帶 Common rank" },
-  { id: "coverage", label: "門齊 Suit coverage" },
-  { id: "range", label: "範圍 Range" },
-  { id: "pair", label: "將 Pair" },
-  { id: "compound", label: "複合 Compound" },
-  { id: "meta", label: "大雞/大鴨" },
-  { id: "special", label: "特殊 Special hands" },
+export const PATTERN_FAMILIES: { id: PatternFamily; en: string; zh: string }[] = [
+  { id: "foundation", en: "Foundation", zh: "基本" },
+  { id: "bonus", en: "Bonus tiles", zh: "花" },
+  { id: "purity", en: "Suit purity", zh: "字牌" },
+  { id: "winds", en: "Wind melds", zh: "風" },
+  { id: "dragons", en: "Dragon melds", zh: "三元" },
+  { id: "shape", en: "Hand shape", zh: "胡型" },
+  { id: "hidden", en: "Concealed triplets", zh: "暗刻" },
+  { id: "completion", en: "Completion shape", zh: "聽牌" },
+  { id: "situation", en: "Situation", zh: "情況" },
+  { id: "four-returns", en: "Four returns", zh: "四歸" },
+  { id: "sequences", en: "Sequences", zh: "般高/步步高" },
+  { id: "consecutive", en: "Consecutive triplets", zh: "連刻" },
+  { id: "cross-suit", en: "Cross-suit", zh: "相逢/兄弟" },
+  { id: "flush", en: "Flush", zh: "一色" },
+  { id: "straights", en: "Straights", zh: "龍" },
+  { id: "common-rank", en: "Common rank", zh: "混帶/全帶" },
+  { id: "coverage", en: "Suit coverage", zh: "門" },
+  { id: "range", en: "Range", zh: "數字" },
+  { id: "pair", en: "Pair", zh: "將眼" },
+  { id: "compound", en: "Compound", zh: "複合" },
+  { id: "meta", en: "大雞/大鴨", zh: "大雞/大鴨" },
+  { id: "special", en: "Special hands", zh: "特殊牌型" },
 ];
 
 export type PatternValue =
@@ -295,7 +295,7 @@ export interface Ladder {
 export const LADDERS: Ladder[] = [
   {
     id: "consecutive",
-    label: "連刻 Consecutive triplets",
+    label: "連刻",
     kind: "windows",
     rungs: [
       ["consecutive-triplet-pair"],
@@ -307,7 +307,7 @@ export const LADDERS: Ladder[] = [
   },
   {
     id: "winds",
-    label: "風 Winds",
+    label: "風",
     rungs: [
       ["wrong-seat-wind", "correct-seat-wind", "correct-round-wind"],
       ["small-three-winds"],
@@ -318,7 +318,7 @@ export const LADDERS: Ladder[] = [
   },
   {
     id: "dragons",
-    label: "三元 Dragons",
+    label: "三元",
     rungs: [
       ["dragon-tile"],
       ["small-three-dragons"],
